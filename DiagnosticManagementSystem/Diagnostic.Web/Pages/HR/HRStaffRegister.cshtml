@@ -1,0 +1,105 @@
+@page
+@model Diagnostic.Web.Pages.HR.HRStaffRegisterModel
+@{
+    ViewData["Title"] = "Register Staff";
+}
+
+<div class="page-title-bar">
+    <h5><i class="bi bi-person-plus me-2 text-primary"></i>Register New Staff</h5>
+    <a href="/HR/HRStaffList" class="btn btn-sm btn-light">
+        <i class="bi bi-arrow-left me-1"></i>Back to Staff List
+    </a>
+</div>
+
+<div class="page-content">
+    @if (!string.IsNullOrEmpty(Model.SuccessMessage))
+    {
+        <div class="alert alert-success d-flex align-items-center gap-2 mb-3">
+            <i class="bi bi-check-circle-fill"></i> @Model.SuccessMessage
+        </div>
+    }
+    @if (!string.IsNullOrEmpty(Model.ErrorMessage))
+    {
+        <div class="alert alert-danger d-flex align-items-center gap-2 mb-3">
+            <i class="bi bi-exclamation-circle-fill"></i> @Model.ErrorMessage
+        </div>
+    }
+
+    <div class="row justify-content-center">
+        <div class="col-lg-8">
+            <form method="post">
+                @Html.AntiForgeryToken()
+                <div class="card mb-3">
+                    <div class="card-header"><i class="bi bi-person-badge me-2 text-primary"></i>Personal Information</div>
+                    <div class="card-body">
+                        <div class="row g-3">
+                            <div class="col-md-6">
+                                <label class="form-label">First Name <span class="text-danger">*</span></label>
+                                <input asp-for="Staff.FirstName" class="form-control" required />
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label">Last Name <span class="text-danger">*</span></label>
+                                <input asp-for="Staff.LastName" class="form-control" required />
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label">Phone</label>
+                                <input asp-for="Staff.Phone" class="form-control" placeholder="01XXXXXXXXX" />
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label">Email</label>
+                                <input asp-for="Staff.Email" type="email" class="form-control" />
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label">NID Number</label>
+                                <input asp-for="Staff.NID" class="form-control" />
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="card mb-3">
+                    <div class="card-header"><i class="bi bi-briefcase me-2 text-primary"></i>Job Information</div>
+                    <div class="card-body">
+                        <div class="row g-3">
+                            <div class="col-md-6">
+                                <label class="form-label">Role <span class="text-danger">*</span></label>
+                                <select asp-for="Staff.RoleLookupId" class="form-select" required>
+                                    <option value="">— Select Role —</option>
+                                    <option value="1">Doctor</option>
+                                    <option value="2">Nurse</option>
+                                    <option value="3">Lab Technician</option>
+                                    <option value="4">Receptionist</option>
+                                    <option value="5">Accountant</option>
+                                    <option value="6">Admin</option>
+                                    <option value="7">Cleaner</option>
+                                    <option value="8">Other</option>
+                                </select>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label">Department</label>
+                                <input asp-for="Staff.Department" class="form-control" placeholder="e.g. Pathology" />
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label">Joining Date <span class="text-danger">*</span></label>
+                                <input asp-for="Staff.JoiningDate" type="date" class="form-control" required />
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label">Basic Salary (৳) <span class="text-danger">*</span></label>
+                                <input asp-for="Staff.BasicSalary" type="number" step="0.01" class="form-control" required />
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="d-flex gap-2">
+                    <button type="submit" class="btn btn-primary px-4">
+                        <i class="bi bi-check-circle me-1"></i>Save Staff
+                    </button>
+                    <a href="/HR/HRStaffList" class="btn btn-outline-secondary px-4">
+                        <i class="bi bi-x-circle me-1"></i>Cancel
+                    </a>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>

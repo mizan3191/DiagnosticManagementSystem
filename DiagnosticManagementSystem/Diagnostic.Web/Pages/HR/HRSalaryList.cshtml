@@ -1,0 +1,134 @@
+@page "{staffId?}"
+@model Diagnostic.Web.Pages.HR.HRSalaryListModel
+@{
+    ViewData["Title"] = "Salary Records";
+    var months = new[] { "January","February","March","April","May","June","July","August","September","October","November","December" };
+}
+
+<div class="page-title-bar">
+    <h5><i class="bi bi-cash-coin me-2 text-primary"></i>Salary Records</h5>
+    <a href="/HR/HRSalaryGenerate" class="btn btn-primary btn-sm">
+        <i class="bi bi-plus-lg me-1"></i>Generate Salary
+    </a>
+</div>
+
+<div class="page-content">
+    <div class="card mb-3">
+        <div class="card-body py-3">
+            <form method="get">
+                <div class="row g-2 align-items-end">
+                    <div class="col-md-2">
+                        <label class="form-label mb-1" style="font-size:12px;">Month</label>
+                        <select name="month" class="form-select form-select-sm" asp-for="SelectedMonth">
+                            @for (int m = 1; m <= 12; m++)
+                            {
+                                if (m == Model.SelectedMonth)
+                                {
+                                    <option value="@m" selected>@months[m - 1]</option>
+                                }
+                                else
+                                {
+                                    <option value="@m">@months[m - 1]</option>
+                                }
+                            }
+                        </select>
+                    </div>
+                    <div class="col-md-2">
+                        <label class="form-label mb-1" style="font-size:12px;">Year</label>
+                        <select name="year" class="form-select form-select-sm" asp-for="SelectedYear">
+                            @for (int y = DateTime.Now.Year; y >= DateTime.Now.Year - 3; y--)
+                            {
+                                if (y == Model.SelectedYear)
+                                {
+                                    <option value="@y" selected>@y</option>
+                                }
+                                else
+                                {
+                                    <option value="@y">@y</option>
+                                }
+                            }
+                        </select>
+                    </div>
+                    <div class="col-md-2">
+                        <button type="submit" class="btn btn-primary btn-sm w-100">
+                            <i class="bi bi-search me-1"></i>Filter
+                        </button>
+                    </div>
+                    <div class="col-md-4 ms-auto text-end">
+                        <div class="fw-bold" style="font-size:14px;">
+                            Total Net Pay: <span class="text-primary">৳@Model.SalaryList.Sum(x => x.NetPay).ToString("N0")</span>
+                        </div>
+                    </div>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <div class="card">
+        <div class="card-header">
+            @months[Model.SelectedMonth - 1] @Model.SelectedYear — Salary Sheet
+        </div>
+        <div class="card-body p-0">
+            @if (Model.SalaryList?.Count > 0)
+            {
+                <div class="table-responsive">
+                    <table class="table table-hover mb-0">
+                        <thead>
+                            <tr>
+                                <th>#</th>
+                                <th>Staff Name</th>
+                                <th>Role</th>
+                                <th>Basic (৳)</th>
+                                <th>Allowances (৳)</th>
+                                <th>Deductions (৳)</th>
+                                <th>Net Pay (৳)</th>
+                                <th>Paid On</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @{ int i = 1; }
+                            @foreach (var s in Model.SalaryList)
+                            {
+                                <tr>
+                                    <td class="text-muted">@i++</td>
+                                    <td class="fw-semibold" style="font-size:13px;">@s.StaffName</td>
+                                    <td><span class="badge bg-primary bg-opacity-10 text-primary">@s.Role</span></td>
+                                    <td>@s.BasicSalary.ToString("N0")</td>
+                                    <td class="text-success">@s.Allowances.ToString("N0")</td>
+                                    <td class="text-danger">@s.Deductions.ToString("N0")</td>
+                                    <td class="fw-bold">@s.NetPay.ToString("N0")</td>
+                                    <td style="font-size:12px;">
+                                        @(s.PaidOn.HasValue ? s.PaidOn.Value.ToString("dd MMM yyyy") : "—")
+                                    </td>
+                                    <td>
+                                        <a href="/HR/HRSalarySlip/@s.Id" class="btn btn-sm btn-light" title="Print Slip">
+                                            <i class="bi bi-printer"></i>
+                                        </a>
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                        <tfoot class="table-light">
+                            <tr class="fw-bold">
+                                <td colspan="3">Total</td>
+                                <td>৳@Model.SalaryList.Sum(x => x.BasicSalary).ToString("N0")</td>
+                                <td class="text-success">৳@Model.SalaryList.Sum(x => x.Allowances).ToString("N0")</td>
+                                <td class="text-danger">৳@Model.SalaryList.Sum(x => x.Deductions).ToString("N0")</td>
+                                <td class="text-primary">৳@Model.SalaryList.Sum(x => x.NetPay).ToString("N0")</td>
+                                <td colspan="2"></td>
+                            </tr>
+                        </tfoot>
+                    </table>
+                </div>
+            }
+            else
+            {
+                <div class="text-center py-5 text-muted">
+                    <i class="bi bi-cash-coin fs-1 opacity-25 d-block mb-2"></i>
+                    <strong>No salary records found for this period.</strong>
+                </div>
+            }
+        </div>
+    </div>
+</div>

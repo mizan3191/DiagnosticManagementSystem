@@ -1,0 +1,138 @@
+@page "{id:int?}"
+@model Diagnostic.Web.Pages.RPT.RPTTemplateEditorModel
+@{
+    ViewData["Title"] = Model.IsEdit ? "Edit Template" : "New Template";
+}
+
+<div class="page-title-bar">
+    <h5>
+        <i class="bi bi-file-earmark-plus me-2 text-primary"></i>
+        @(Model.IsEdit ? "Edit Report Template" : "New Report Template")
+    </h5>
+    <a href="/RPT/RPTTemplateList" class="btn btn-sm btn-light">
+        <i class="bi bi-arrow-left me-1"></i>Back to Templates
+    </a>
+</div>
+
+<div class="page-content">
+    @if (!string.IsNullOrEmpty(Model.ErrorMessage))
+    {
+        <div class="alert alert-danger d-flex align-items-center gap-2 mb-3">
+            <i class="bi bi-exclamation-circle-fill"></i> @Model.ErrorMessage
+        </div>
+    }
+
+    <div class="row justify-content-center">
+        <div class="col-lg-9">
+            <form method="post">
+                @Html.AntiForgeryToken()
+                <input type="hidden" asp-for="Template.Id" />
+                <input type="hidden" asp-for="Template.FieldsJson" id="fieldsJsonInput" />
+                <input type="hidden" asp-for="Template.ReferenceRangesJson" id="refRangesJsonInput" />
+
+                <div class="card mb-3">
+                    <div class="card-header"><i class="bi bi-info-circle me-2"></i>Template Info</div>
+                    <div class="card-body">
+                        <div class="row g-3">
+                            <div class="col-md-6">
+                                <label class="form-label">Template Name <span class="text-danger">*</span></label>
+                                <input asp-for="Template.TemplateName" class="form-control" required />
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label">Associated Test <span class="text-danger">*</span></label>
+                                <select asp-for="Template.TestId" class="form-select" required>
+                                    <option value="">— Select Test —</option>
+                                    @foreach (var t in Model.TestList)
+                                    {
+                                        <option value="@t.Id">@t.TestName (@t.TestCode)</option>
+                                    }
+                                </select>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="card mb-3">
+                    <div class="card-header d-flex justify-content-between align-items-center">
+                        <span><i class="bi bi-list-ul me-2"></i>Report Fields</span>
+                        <button type="button" class="btn btn-sm btn-primary" onclick="addField()">
+                            <i class="bi bi-plus-circle me-1"></i>Add Field
+                        </button>
+                    </div>
+                    <div class="card-body">
+                        <div id="fieldsContainer">
+                            <!-- Fields rendered by JS -->
+                        </div>
+                        <p id="noFieldsMsg" class="text-muted text-center py-2">No fields added yet. Click "Add Field" to begin.</p>
+                    </div>
+                </div>
+
+                <div class="d-flex gap-2 mt-2">
+                    <button type="submit" class="btn btn-primary px-4">
+                        <i class="bi bi-check-circle me-1"></i>@(Model.IsEdit ? "Update Template" : "Save Template")
+                    </button>
+                    <a href="/RPT/RPTTemplateList" class="btn btn-outline-secondary px-4">
+                        <i class="bi bi-x-circle me-1"></i>Cancel
+                    </a>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+<script>
+    let fields = @Html.Raw(Model.Template.FieldsJson ?? "[]");
+    let fieldIdx = 0;
+
+    function renderFields() {
+        const container = document.getElementById('fieldsContainer');
+        container.innerHTML = '';
+        const noMsg = document.getElementById('noFieldsMsg');
+        if (fields.length === 0) { noMsg.style.display = ''; return; }
+        noMsg.style.display = 'none';
+        fields.forEach((f, i) => {
+            container.insertAdjacentHTML('beforeend', `
+            <div class="row g-2 align-items-center border rounded p-2 mb-2" id="frow_${i}">
+                <div class="col-md-4">
+                    <input class="form-control form-control-sm" placeholder="Field label (e.g. Hemoglobin)"
+                        value="${f.label||''}" onchange="fields[${i}].label=this.value;syncJson()" required />
+                </div>
+                <div class="col-md-3">
+                    <select class="form-select form-select-sm" onchange="fields[${i}].type=this.value;syncJson()">
+                        <option value="text" ${f.type==='text'?'selected':''}>Text</option>
+                        <option value="number" ${f.type==='number'?'selected':''}>Number</option>
+                        <option value="textarea" ${f.type==='textarea'?'selected':''}>Textarea</option>
+                    </select>
+                </div>
+                <div class="col-md-3">
+                    <input class="form-control form-control-sm" placeholder="Unit (e.g. g/dL)"
+                        value="${f.unit||''}" onchange="fields[${i}].unit=this.value;syncJson()" />
+                </div>
+                <div class="col-md-2 text-end">
+                    <button type="button" class="btn btn-sm btn-outline-danger py-0" onclick="removeField(${i})">
+                        <i class="bi bi-trash"></i>
+                    </button>
+                </div>
+            </div>`);
+        });
+        syncJson();
+    }
+
+    function addField() {
+        fields.push({ label: '', type: 'text', unit: '' });
+        renderFields();
+    }
+
+    function removeField(i) {
+        fields.splice(i, 1);
+        renderFields();
+    }
+
+    function syncJson() {
+        document.getElementById('fieldsJsonInput').value = JSON.stringify(fields);
+    }
+
+    renderFields();
+</script>
+}

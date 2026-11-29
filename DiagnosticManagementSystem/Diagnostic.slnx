@@ -1,0 +1,6 @@
+<Solution>
+  <Project Path="Diagnostic.Common/Diagnostic.Common.csproj" />
+  <Project Path="Diagnostic.DataAccess/Diagnostic.DataAccess.csproj" />
+  <Project Path="Diagnostic.Domain/Diagnostic.Domain.csproj" />
+  <Project Path="Diagnostic.Web/Diagnostic.Web.csproj" />
+</Solution>

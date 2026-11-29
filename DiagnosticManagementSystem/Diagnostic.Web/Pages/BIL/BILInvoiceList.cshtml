@@ -1,0 +1,123 @@
+@page
+@model Diagnostic.Web.Pages.BIL.BILInvoiceListModel
+@{
+    ViewData["Title"] = "Billing & Invoices";
+}
+
+<div class="page-title-bar">
+    <h5><i class="bi bi-receipt me-2 text-primary"></i>Billing & Invoices</h5>
+    <a href="/BIL/BILInvoiceNew" class="btn btn-primary btn-sm">
+        <i class="bi bi-plus-lg me-1"></i>New Invoice
+    </a>
+</div>
+
+<div class="page-content">
+    <!-- Summary Row -->
+    <div class="row g-3 mb-3">
+        <div class="col-md-4">
+            <div class="stat-card">
+                <div class="d-flex align-items-center gap-3">
+                    <div class="stat-icon" style="background:#dcfce7;color:#16a34a;"><i class="bi bi-check-circle-fill"></i></div>
+                    <div>
+                        <div class="fs-5 fw-bold">৳@Model.TotalPaid.ToString("N0")</div>
+                        <div class="text-muted" style="font-size:12px;">Total Collected</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="stat-card">
+                <div class="d-flex align-items-center gap-3">
+                    <div class="stat-icon" style="background:#fee2e2;color:#dc2626;"><i class="bi bi-exclamation-circle-fill"></i></div>
+                    <div>
+                        <div class="fs-5 fw-bold">৳@Model.TotalDue.ToString("N0")</div>
+                        <div class="text-muted" style="font-size:12px;">Total Due</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="stat-card">
+                <div class="d-flex align-items-center gap-3">
+                    <div class="stat-icon" style="background:#dbeafe;color:#2563eb;"><i class="bi bi-receipt-cutoff"></i></div>
+                    <div>
+                        <div class="fs-5 fw-bold">@Model.InvoiceList?.Count</div>
+                        <div class="text-muted" style="font-size:12px;">Total Invoices</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="card">
+        <div class="card-header d-flex align-items-center justify-content-between">
+            <span>All Invoices</span>
+            <input type="text" id="searchInput" class="form-control form-control-sm" placeholder="Search..." style="width:200px;" />
+        </div>
+        <div class="card-body p-0">
+            @if (Model.InvoiceList?.Count > 0)
+            {
+                <div class="table-responsive">
+                    <table class="table table-hover mb-0" id="invoiceTable">
+                        <thead>
+                            <tr>
+                                <th>Invoice No</th>
+                                <th>Patient</th>
+                                <th>Date</th>
+                                <th>Total (৳)</th>
+                                <th>Paid (৳)</th>
+                                <th>Due (৳)</th>
+                                <th>Payment</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var inv in Model.InvoiceList)
+                            {
+                                <tr>
+                                    <td><span class="badge bg-primary bg-opacity-10 text-primary fw-semibold">@inv.InvoiceNo</span></td>
+                                    <td>
+                                        <div class="fw-semibold" style="font-size:13px;">@inv.PatientName</div>
+                                        <div class="text-muted" style="font-size:11px;">@inv.PatientCode</div>
+                                    </td>
+                                    <td style="font-size:13px;">@inv.InvoiceDate.ToString("dd MMM yyyy")</td>
+                                    <td class="fw-semibold">@inv.TotalAmount.ToString("N0")</td>
+                                    <td class="text-success fw-semibold">@inv.PaidAmount.ToString("N0")</td>
+                                    <td class="@(inv.DueAmount > 0 ? "text-danger" : "text-success") fw-semibold">@inv.DueAmount.ToString("N0")</td>
+                                    <td style="font-size:12px;">@inv.PaymentMethod</td>
+                                    <td>
+                                        <div class="d-flex gap-1">
+                                            <a href="/BIL/BILInvoiceDetail/@inv.Id" class="btn btn-sm btn-light" title="View"><i class="bi bi-eye"></i></a>
+                                            @if (inv.DueAmount > 0)
+                                            {
+                                                <a href="/BIL/BILPaymentEntry/@inv.Id" class="btn btn-sm btn-success" title="Collect Payment"><i class="bi bi-cash"></i></a>
+                                            }
+                                        </div>
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            }
+            else
+            {
+                <div class="text-center py-5 text-muted">
+                    <i class="bi bi-receipt fs-1 opacity-25 d-block mb-2"></i>
+                    <strong>No records were found.</strong>
+                </div>
+            }
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+<script>
+    document.getElementById('searchInput').addEventListener('keyup', function () {
+        const filter = this.value.toLowerCase();
+        document.querySelectorAll('#invoiceTable tbody tr').forEach(row => {
+            row.style.display = row.textContent.toLowerCase().includes(filter) ? '' : 'none';
+        });
+    });
+</script>
+}

@@ -1,0 +1,57 @@
+namespace Diagnostic.Domain.APT
+{
+    public class APT_Prescription
+    {
+        public int Id { get; set; }
+        public int AppointmentId { get; set; }
+        public string? ChiefComplaint { get; set; }
+        public string? Diagnosis { get; set; }
+        public string? Advice { get; set; }
+        public DateTime? FollowUpDate { get; set; }
+        public bool IsActive { get; set; } = true;
+        public string RecordedBy { get; set; } = string.Empty;
+        public DateTime RecordedOn { get; set; } = DateTime.Now;
+    }
+
+    public class APT_PrescriptionItem
+    {
+        public int Id { get; set; }
+        public int PrescriptionId { get; set; }
+        public string MedicineName { get; set; } = string.Empty;
+        public string? Dose { get; set; }
+        public string? Frequency { get; set; }
+        public string? Duration { get; set; }
+        public string? Instructions { get; set; }
+        public bool IsActive { get; set; } = true;
+        public string RecordedBy { get; set; } = string.Empty;
+        public DateTime RecordedOn { get; set; } = DateTime.Now;
+    }
+
+    public class APT_PrescriptionDetailDTO
+    {
+        public int Id { get; set; }
+        public int AppointmentId { get; set; }
+        public string PatientName { get; set; } = string.Empty;
+        public string PatientCode { get; set; } = string.Empty;
+        public int PatientAge { get; set; }
+        public string? Gender { get; set; }
+        public string DoctorName { get; set; } = string.Empty;
+        public string? DoctorSpecialization { get; set; }
+        public DateTime AppointmentDate { get; set; }
+        public string? ChiefComplaint { get; set; }
+        public string? Diagnosis { get; set; }
+        public string? Advice { get; set; }
+        public DateTime? FollowUpDate { get; set; }
+        public IList<APT_PrescriptionItemDTO> Items { get; set; } = new List<APT_PrescriptionItemDTO>();
+    }
+
+    public class APT_PrescriptionItemDTO
+    {
+        public int Id { get; set; }
+        public string MedicineName { get; set; } = string.Empty;
+        public string? Dose { get; set; }
+        public string? Frequency { get; set; }
+        public string? Duration { get; set; }
+        public string? Instructions { get; set; }
+    }
+}

@@ -1,0 +1,124 @@
+@page "{id:int}"
+@model Diagnostic.Web.Pages.LAB.LABTestOrderDetailModel
+@{
+    ViewData["Title"] = "Lab Order Detail";
+}
+
+<div class="page-title-bar">
+    <h5><i class="bi bi-flask me-2 text-info"></i>Lab Order Detail</h5>
+    <a href="/LAB/LABTestOrderList" class="btn btn-sm btn-light">
+        <i class="bi bi-arrow-left me-1"></i>Back to Orders
+    </a>
+</div>
+
+<div class="page-content">
+    @if (!string.IsNullOrEmpty(Model.SuccessMessage))
+    {
+        <div class="alert alert-success d-flex align-items-center gap-2 mb-3">
+            <i class="bi bi-check-circle-fill"></i> @Model.SuccessMessage
+        </div>
+    }
+
+    @if (Model.Order == null)
+    {
+        <div class="alert alert-warning">Order not found.</div>
+    }
+    else
+    {
+        <div class="row g-3">
+            <div class="col-lg-8">
+                <div class="card">
+                    <div class="card-header d-flex justify-content-between align-items-center">
+                        <span><i class="bi bi-list-check me-2 text-info"></i>Test Items</span>
+                        <span class="badge bg-secondary">Order #@Model.Order.Id</span>
+                    </div>
+                    <div class="card-body p-0">
+                        <div class="table-responsive">
+                            <table class="table table-hover mb-0">
+                                <thead class="table-light">
+                                    <tr>
+                                        <th>Test Code</th>
+                                        <th>Test Name</th>
+                                        <th>Sample</th>
+                                        <th>Price</th>
+                                        <th>Status</th>
+                                        <th>Action</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    @foreach (var item in Model.Items)
+                                    {
+                                        <tr>
+                                            <td><span class="badge bg-secondary">@item.TestCode</span></td>
+                                            <td class="fw-semibold">@item.TestName</td>
+                                            <td>@(item.SampleType ?? "—")</td>
+                                            <td>৳@item.Price.ToString("N2")</td>
+                                            <td>
+                                                @{
+                                                    var sc = item.Status switch
+                                                    {
+                                                        "Pending" => "bg-warning text-dark",
+                                                        "In Progress" => "bg-info text-dark",
+                                                        "Completed" => "bg-success",
+                                                        _ => "bg-secondary"
+                                                    };
+                                                }
+                                                <span class="badge @sc">@item.Status</span>
+                                            </td>
+                                            <td>
+                                                <form method="post" class="d-inline">
+                                                    @Html.AntiForgeryToken()
+                                                    <input type="hidden" name="itemId" value="@item.Id" />
+                                                    <select name="newStatus" class="form-select form-select-sm d-inline" style="width:auto;" onchange="this.form.submit()">
+                                                        <option value="">Change...</option>
+                                                        <option value="1">Pending</option>
+                                                        <option value="2">In Progress</option>
+                                                        <option value="3">Completed</option>
+                                                    </select>
+                                                </form>
+                                            </td>
+                                        </tr>
+                                    }
+                                </tbody>
+                                <tfoot class="table-light">
+                                    <tr>
+                                        <td colspan="3" class="text-end fw-semibold">Total:</td>
+                                        <td class="fw-bold text-primary">৳@Model.Order.TotalAmount.ToString("N2")</td>
+                                        <td colspan="2"></td>
+                                    </tr>
+                                </tfoot>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-lg-4">
+                <div class="card">
+                    <div class="card-header"><i class="bi bi-info-circle me-2"></i>Order Info</div>
+                    <div class="card-body">
+                        <div class="mb-2">
+                            <span class="text-muted small">Date:</span>
+                            <div class="fw-semibold">@Model.Order.OrderDate.ToString("dd MMM yyyy")</div>
+                        </div>
+                        <div class="mb-2">
+                            <span class="text-muted small">Total Items:</span>
+                            <div class="fw-semibold">@Model.Items.Count</div>
+                        </div>
+                        <div class="mb-2">
+                            <span class="text-muted small">Total Amount:</span>
+                            <div class="fw-semibold text-primary fs-5">৳@Model.Order.TotalAmount.ToString("N2")</div>
+                        </div>
+                        <hr />
+                        <a href="/RPT/RPTReportEntry?orderId=@Model.Order.Id" class="btn btn-outline-success btn-sm w-100 mb-2">
+                            <i class="bi bi-file-earmark-text me-1"></i>Enter Report Results
+                        </a>
+                        <a href="/BIL/BILInvoiceNew?patientId=@Model.Order.PatientId&orderId=@Model.Order.Id" class="btn btn-outline-primary btn-sm w-100">
+                            <i class="bi bi-receipt me-1"></i>Generate Invoice
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    }
+</div>

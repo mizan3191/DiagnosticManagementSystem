@@ -1,0 +1,116 @@
+@page "{id:int}"
+@model Diagnostic.Web.Pages.PT.PTPatientEditModel
+@{
+    ViewData["Title"] = "Edit Patient";
+}
+
+<div class="page-title-bar">
+    <h5><i class="bi bi-pencil-square me-2 text-warning"></i>Edit Patient</h5>
+    <a href="/PT/PTPatientList" class="btn btn-sm btn-light">
+        <i class="bi bi-arrow-left me-1"></i>Back to List
+    </a>
+</div>
+
+<div class="page-content">
+    @if (!string.IsNullOrEmpty(Model.SuccessMessage))
+    {
+        <div class="alert alert-success d-flex align-items-center gap-2 mb-3">
+            <i class="bi bi-check-circle-fill"></i> @Model.SuccessMessage
+        </div>
+    }
+    @if (!string.IsNullOrEmpty(Model.ErrorMessage))
+    {
+        <div class="alert alert-danger d-flex align-items-center gap-2 mb-3">
+            <i class="bi bi-exclamation-circle-fill"></i> @Model.ErrorMessage
+        </div>
+    }
+
+    @if (Model.Patient != null)
+    {
+        <form method="post">
+            @Html.AntiForgeryToken()
+            <input type="hidden" asp-for="Patient.Id" />
+            <input type="hidden" asp-for="Patient.PatientCode" />
+            <input type="hidden" asp-for="Patient.RecordedBy" />
+            <input type="hidden" asp-for="Patient.RecordedOn" />
+
+            <div class="row g-3">
+                <div class="col-lg-8">
+                    <div class="card">
+                        <div class="card-header"><i class="bi bi-person-vcard me-2 text-warning"></i>Personal Information</div>
+                        <div class="card-body">
+                            <div class="row g-3">
+                                <div class="col-md-6">
+                                    <label class="form-label">First Name <span class="text-danger">*</span></label>
+                                    <input asp-for="Patient.FirstName" class="form-control" required />
+                                </div>
+                                <div class="col-md-6">
+                                    <label class="form-label">Last Name <span class="text-danger">*</span></label>
+                                    <input asp-for="Patient.LastName" class="form-control" required />
+                                </div>
+                                <div class="col-md-6">
+                                    <label class="form-label">Date of Birth <span class="text-danger">*</span></label>
+                                    <input asp-for="Patient.DateOfBirth" type="date" class="form-control" required />
+                                </div>
+                                <div class="col-md-6">
+                                    <label class="form-label">Gender</label>
+                                    <select asp-for="Patient.GenderLookupId" class="form-select">
+                                        <option value="">— Select Gender —</option>
+                                        <option value="1">Male</option>
+                                        <option value="2">Female</option>
+                                        <option value="3">Other</option>
+                                    </select>
+                                </div>
+                                <div class="col-md-6">
+                                    <label class="form-label">Blood Group</label>
+                                    <select asp-for="Patient.BloodGroup" class="form-select">
+                                        <option value="">— Select —</option>
+                                        <option>A+</option><option>A-</option>
+                                        <option>B+</option><option>B-</option>
+                                        <option>AB+</option><option>AB-</option>
+                                        <option>O+</option><option>O-</option>
+                                    </select>
+                                </div>
+                                <div class="col-md-6">
+                                    <label class="form-label">Phone <span class="text-danger">*</span></label>
+                                    <input asp-for="Patient.Phone" class="form-control" required />
+                                </div>
+                                <div class="col-md-6">
+                                    <label class="form-label">Email</label>
+                                    <input asp-for="Patient.Email" type="email" class="form-control" />
+                                </div>
+                                <div class="col-12">
+                                    <label class="form-label">Address</label>
+                                    <textarea asp-for="Patient.Address" class="form-control" rows="2"></textarea>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-lg-4">
+                    <div class="card">
+                        <div class="card-header"><i class="bi bi-info-circle me-2 text-warning"></i>Patient ID</div>
+                        <div class="card-body">
+                            <label class="form-label">Patient Code</label>
+                            <input type="text" value="@Model.Patient.PatientCode" class="form-control bg-light" readonly />
+                        </div>
+                    </div>
+                    <div class="card mt-3">
+                        <div class="card-body">
+                            <button type="submit" class="btn btn-warning w-100 mb-2">
+                                <i class="bi bi-check-lg me-1"></i>Update Patient
+                            </button>
+                            <a href="/PT/PTPatientList" class="btn btn-light w-100">
+                                <i class="bi bi-x me-1"></i>Cancel
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </form>
+    }
+    else
+    {
+        <div class="alert alert-warning">Patient not found.</div>
+    }
+</div>

@@ -1,0 +1,110 @@
+@page
+@model Diagnostic.Web.Pages.APT.APTAppointmentListModel
+@{
+    ViewData["Title"] = "Appointments";
+}
+
+<div class="page-title-bar">
+    <h5><i class="bi bi-calendar-check me-2 text-primary"></i>Appointments</h5>
+    <a href="/APT/APTAppointmentNew" class="btn btn-primary btn-sm">
+        <i class="bi bi-calendar-plus me-1"></i>Book Appointment
+    </a>
+</div>
+
+<div class="page-content">
+    <!-- Filter Bar -->
+    <div class="card mb-3">
+        <div class="card-body py-3">
+            <div class="row g-2 align-items-end">
+                <div class="col-md-3">
+                    <label class="form-label mb-1" style="font-size:12px;">Date</label>
+                    <input type="date" id="filterDate" class="form-control form-control-sm" value="@DateTime.Today.ToString("yyyy-MM-dd")" />
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label mb-1" style="font-size:12px;">Search</label>
+                    <input type="text" id="searchInput" class="form-control form-control-sm" placeholder="Patient / Doctor..." />
+                </div>
+                <div class="col-md-2">
+                    <button class="btn btn-primary btn-sm w-100">
+                        <i class="bi bi-search me-1"></i>Filter
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="card">
+        <div class="card-header">All Appointments</div>
+        <div class="card-body p-0">
+            @if (Model.AppointmentList?.Count > 0)
+            {
+                <div class="table-responsive">
+                    <table class="table table-hover mb-0" id="aptTable">
+                        <thead>
+                            <tr>
+                                <th>#</th>
+                                <th>Patient</th>
+                                <th>Doctor</th>
+                                <th>Date</th>
+                                <th>Time</th>
+                                <th>Status</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @{ int i = 1; }
+                            @foreach (var apt in Model.AppointmentList)
+                            {
+                                <tr>
+                                    <td class="text-muted">@i++</td>
+                                    <td>
+                                        <div class="fw-semibold" style="font-size:13px;">@apt.PatientName</div>
+                                        <div class="text-muted" style="font-size:11px;">@apt.PatientCode</div>
+                                    </td>
+                                    <td style="font-size:13px;">@apt.DoctorName</td>
+                                    <td style="font-size:13px;">@apt.AppointmentDate.ToString("dd MMM yyyy")</td>
+                                    <td style="font-size:13px;">@apt.AppointmentTime</td>
+                                    <td>
+                                        @{
+                                            var cls = apt.Status switch {
+                                                "Completed" => "bg-success",
+                                                "Cancelled" => "bg-danger",
+                                                "Confirmed" => "bg-primary",
+                                                _ => "bg-warning text-dark"
+                                            };
+                                        }
+                                        <span class="badge @cls badge-status">@apt.Status</span>
+                                    </td>
+                                    <td>
+                                        <div class="d-flex gap-1">
+                                            <a href="/APT/APTAppointmentDetail/@apt.Id" class="btn btn-sm btn-light"><i class="bi bi-eye"></i></a>
+                                            <a href="/APT/APTConsultation/@apt.Id" class="btn btn-sm btn-primary" title="Consultation"><i class="bi bi-clipboard2-heart"></i></a>
+                                        </div>
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            }
+            else
+            {
+                <div class="text-center py-5 text-muted">
+                    <i class="bi bi-calendar-x fs-1 opacity-25 d-block mb-2"></i>
+                    <strong>No records were found.</strong>
+                </div>
+            }
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+<script>
+    document.getElementById('searchInput').addEventListener('keyup', function () {
+        const filter = this.value.toLowerCase();
+        document.querySelectorAll('#aptTable tbody tr').forEach(row => {
+            row.style.display = row.textContent.toLowerCase().includes(filter) ? '' : 'none';
+        });
+    });
+</script>
+}

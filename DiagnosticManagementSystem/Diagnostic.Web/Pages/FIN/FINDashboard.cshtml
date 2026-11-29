@@ -1,0 +1,141 @@
+@page
+@model Diagnostic.Web.Pages.FIN.FINDashboardModel
+@{
+    ViewData["Title"] = "Finance Dashboard";
+}
+
+<div class="page-title-bar">
+    <h5><i class="bi bi-graph-up-arrow me-2 text-primary"></i>Finance Dashboard</h5>
+    <div class="d-flex gap-2">
+        <input type="date" id="filterDate" class="form-control form-control-sm" value="@DateTime.Today.ToString("yyyy-MM-dd")" style="width:160px;" />
+        <a href="/FIN/FINExpenseList" class="btn btn-sm btn-outline-secondary">
+            <i class="bi bi-list me-1"></i>All Expenses
+        </a>
+        <a href="/FIN/FINExpenseNew" class="btn btn-sm btn-primary">
+            <i class="bi bi-plus-lg me-1"></i>Add Expense
+        </a>
+    </div>
+</div>
+
+<div class="page-content">
+    <!-- Daily Summary Cards -->
+    <div class="row g-3 mb-4">
+        <div class="col-md-4">
+            <div class="stat-card">
+                <div class="d-flex align-items-center justify-content-between mb-3">
+                    <div class="stat-icon" style="background:#dcfce7;color:#16a34a;">
+                        <i class="bi bi-arrow-up-circle-fill"></i>
+                    </div>
+                    <span class="badge fw-semibold" style="background:#dcfce7;color:#16a34a;font-size:11px;">Income</span>
+                </div>
+                <div class="fs-3 fw-bold text-dark">৳@Model.DailySummary.TotalIncome.ToString("N0")</div>
+                <div class="text-muted mt-1" style="font-size:13px;">Total Income Today</div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="stat-card">
+                <div class="d-flex align-items-center justify-content-between mb-3">
+                    <div class="stat-icon" style="background:#fee2e2;color:#dc2626;">
+                        <i class="bi bi-arrow-down-circle-fill"></i>
+                    </div>
+                    <span class="badge fw-semibold" style="background:#fee2e2;color:#dc2626;font-size:11px;">Expense</span>
+                </div>
+                <div class="fs-3 fw-bold text-dark">৳@Model.DailySummary.TotalExpense.ToString("N0")</div>
+                <div class="text-muted mt-1" style="font-size:13px;">Total Expense Today</div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="stat-card">
+                <div class="d-flex align-items-center justify-content-between mb-3">
+                    <div class="stat-icon" style="background:#dbeafe;color:#2563eb;">
+                        <i class="bi bi-wallet2"></i>
+                    </div>
+                    @{
+                        var net = Model.DailySummary.NetAmount;
+                        var netCls = net >= 0 ? "background:#dcfce7;color:#16a34a;" : "background:#fee2e2;color:#dc2626;";
+                    }
+                    <span class="badge fw-semibold" style="@netCls font-size:11px;">Net</span>
+                </div>
+                <div class="fs-3 fw-bold @(net >= 0 ? "text-success" : "text-danger")">৳@net.ToString("N0")</div>
+                <div class="text-muted mt-1" style="font-size:13px;">Net Profit / Loss</div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row g-3">
+        <!-- Today's Expenses -->
+        <div class="col-lg-6">
+            <div class="card">
+                <div class="card-header d-flex align-items-center justify-content-between">
+                    <span><i class="bi bi-dash-circle me-2 text-danger"></i>Today's Expenses</span>
+                    <a href="/FIN/FINExpenseNew" class="btn btn-sm btn-light" style="font-size:12px;">+ Add</a>
+                </div>
+                <div class="card-body p-0">
+                    @if (Model.TodayExpenses?.Count > 0)
+                    {
+                        <div class="table-responsive">
+                            <table class="table table-hover mb-0">
+                                <thead>
+                                    <tr><th>Category</th><th>Description</th><th>Amount (৳)</th></tr>
+                                </thead>
+                                <tbody>
+                                    @foreach (var e in Model.TodayExpenses)
+                                    {
+                                        <tr>
+                                            <td><span class="badge bg-secondary bg-opacity-10 text-secondary">@e.Category</span></td>
+                                            <td style="font-size:13px;">@e.Description</td>
+                                            <td class="fw-semibold text-danger">@e.Amount.ToString("N0")</td>
+                                        </tr>
+                                    }
+                                </tbody>
+                            </table>
+                        </div>
+                    }
+                    else
+                    {
+                        <div class="text-center py-4 text-muted">
+                            <i class="bi bi-check-circle opacity-25 fs-1 d-block mb-1"></i>
+                            <p class="mb-0" style="font-size:13px;">No expenses recorded today</p>
+                        </div>
+                    }
+                </div>
+            </div>
+        </div>
+
+        <!-- Monthly Summary -->
+        <div class="col-lg-6">
+            <div class="card">
+                <div class="card-header">
+                    <i class="bi bi-bar-chart me-2 text-primary"></i>Monthly Summary — @DateTime.Now.ToString("MMMM yyyy")
+                </div>
+                <div class="card-body">
+                    @if (Model.MonthlySummary?.Count > 0)
+                    {
+                        @foreach (var m in Model.MonthlySummary)
+                        {
+                            var totalWidth = m.TotalIncome > 0 ? (int)((m.TotalIncome / (m.TotalIncome + m.TotalExpense)) * 100) : 0;
+                            <div class="mb-3">
+                                <div class="d-flex justify-content-between mb-1" style="font-size:13px;">
+                                    <span class="fw-semibold">Month @m.Month</span>
+                                    <span class="text-muted">৳@m.NetAmount.ToString("N0") net</span>
+                                </div>
+                                <div class="progress" style="height:8px;border-radius:4px;">
+                                    <div class="progress-bar bg-success" style="width:@totalWidth%"></div>
+                                    <div class="progress-bar bg-danger" style="width:@(100 - totalWidth)%"></div>
+                                </div>
+                                <div class="d-flex justify-content-between mt-1" style="font-size:11px;color:#94a3b8;">
+                                    <span>Income: ৳@m.TotalIncome.ToString("N0")</span>
+                                    <span>Expense: ৳@m.TotalExpense.ToString("N0")</span>
+                                </div>
+                            </div>
+                        }
+                    }
+                    else
+                    {
+                        <div class="text-center py-4 text-muted" style="font-size:13px;">No data available</div>
+                    }
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

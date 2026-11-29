@@ -1,0 +1,14 @@
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h5 class="mb-0 fw-semibold text-dark">@ViewData["FormTitle"]</h5>
+    <nav aria-label="breadcrumb">
+        <ol class="breadcrumb mb-0">
+            <li class="breadcrumb-item"><a href="/" class="text-decoration-none">Dashboard</a></li>
+            @if (ViewData["BreadcrumbParent"] != null)
+            {
+                <li class="breadcrumb-item"><a href="@ViewData["BreadcrumbParentUrl"]" class="text-decoration-none">@ViewData["BreadcrumbParent"]</a></li>
+            }
+            <li class="breadcrumb-item active" aria-current="page">@ViewData["FormTitle"]</li>
+        </ol>
+    </nav>
+</div>
+<hr class="mt-0 mb-4" />

@@ -1,0 +1,177 @@
+@page "{appointmentId:int}"
+@model Diagnostic.Web.Pages.APT.APTConsultationModel
+@{
+    ViewData["Title"] = "Consultation & Prescription";
+}
+
+<div class="page-title-bar">
+    <h5><i class="bi bi-clipboard2-pulse me-2 text-success"></i>Consultation & Prescription</h5>
+    <a href="/APT/APTAppointmentDetail/@Model.AppointmentId" class="btn btn-sm btn-light">
+        <i class="bi bi-arrow-left me-1"></i>Back to Appointment
+    </a>
+</div>
+
+<div class="page-content">
+    @if (!string.IsNullOrEmpty(Model.SuccessMessage))
+    {
+        <div class="alert alert-success d-flex align-items-center gap-2 mb-3">
+            <i class="bi bi-check-circle-fill"></i> @Model.SuccessMessage
+            @if (Model.NewPrescriptionId > 0)
+            {
+                <a href="/APT/APTPrescriptionView/@Model.NewPrescriptionId" class="btn btn-sm btn-outline-success ms-2">
+                    <i class="bi bi-printer me-1"></i>Print Prescription
+                </a>
+            }
+        </div>
+    }
+    @if (!string.IsNullOrEmpty(Model.ErrorMessage))
+    {
+        <div class="alert alert-danger d-flex align-items-center gap-2 mb-3">
+            <i class="bi bi-exclamation-circle-fill"></i> @Model.ErrorMessage
+        </div>
+    }
+
+    @if (Model.AppointmentDetail != null)
+    {
+        <!-- Patient Info Bar -->
+        <div class="card mb-3 border-primary">
+            <div class="card-body py-2">
+                <div class="row align-items-center">
+                    <div class="col-md-4">
+                        <span class="text-muted small">Patient:</span>
+                        <strong class="ms-1">@Model.AppointmentDetail.PatientName</strong>
+                        <span class="badge bg-primary ms-1">@Model.AppointmentDetail.PatientCode</span>
+                    </div>
+                    <div class="col-md-4">
+                        <span class="text-muted small">Doctor:</span>
+                        <strong class="ms-1">Dr. @Model.AppointmentDetail.DoctorName</strong>
+                    </div>
+                    <div class="col-md-4">
+                        <span class="text-muted small">Date:</span>
+                        <strong class="ms-1">@Model.AppointmentDetail.AppointmentDate.ToString("dd MMM yyyy")</strong>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <form method="post" id="prescriptionForm">
+            @Html.AntiForgeryToken()
+            <input type="hidden" asp-for="Prescription.AppointmentId" value="@Model.AppointmentId" />
+
+            <div class="row g-3">
+                <div class="col-lg-8">
+                    <!-- Chief Complaint & Diagnosis -->
+                    <div class="card mb-3">
+                        <div class="card-header"><i class="bi bi-chat-square-text me-2 text-primary"></i>Clinical Notes</div>
+                        <div class="card-body">
+                            <div class="mb-3">
+                                <label class="form-label fw-semibold">Chief Complaint</label>
+                                <textarea asp-for="Prescription.ChiefComplaint" class="form-control" rows="2" placeholder="Patient's chief complaint..."></textarea>
+                            </div>
+                            <div class="mb-3">
+                                <label class="form-label fw-semibold">Diagnosis</label>
+                                <textarea asp-for="Prescription.Diagnosis" class="form-control" rows="2" placeholder="Clinical diagnosis..."></textarea>
+                            </div>
+                            <div class="mb-0">
+                                <label class="form-label fw-semibold">Advice / Instructions</label>
+                                <textarea asp-for="Prescription.Advice" class="form-control" rows="2" placeholder="Medical advice, lifestyle instructions..."></textarea>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Medicine Items -->
+                    <div class="card">
+                        <div class="card-header d-flex justify-content-between align-items-center">
+                            <span><i class="bi bi-capsule me-2 text-success"></i>Medicines / Rx</span>
+                            <button type="button" class="btn btn-sm btn-success" onclick="addMedicineRow()">
+                                <i class="bi bi-plus-circle me-1"></i>Add Medicine
+                            </button>
+                        </div>
+                        <div class="card-body p-0">
+                            <div class="table-responsive">
+                                <table class="table table-bordered mb-0" id="medicineTable">
+                                    <thead class="table-light">
+                                        <tr>
+                                            <th style="width:30%">Medicine Name</th>
+                                            <th style="width:15%">Dose</th>
+                                            <th style="width:20%">Frequency</th>
+                                            <th style="width:15%">Duration</th>
+                                            <th style="width:15%">Instructions</th>
+                                            <th style="width:5%"></th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="medicineRows">
+                                        <!-- JS will populate -->
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="col-lg-4">
+                    <div class="card">
+                        <div class="card-header"><i class="bi bi-calendar-check me-2 text-info"></i>Follow-up</div>
+                        <div class="card-body">
+                            <label class="form-label">Follow-up Date (Optional)</label>
+                            <input asp-for="Prescription.FollowUpDate" type="date" class="form-control" />
+                        </div>
+                    </div>
+
+                    <div class="card mt-3">
+                        <div class="card-body d-grid gap-2">
+                            <button type="submit" class="btn btn-primary">
+                                <i class="bi bi-check-circle me-1"></i>Save Prescription
+                            </button>
+                            <a href="/APT/APTAppointmentDetail/@Model.AppointmentId" class="btn btn-light">
+                                <i class="bi bi-x me-1"></i>Cancel
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </form>
+    }
+</div>
+
+@section Scripts {
+<script>
+    let rowIndex = 0;
+
+    function addMedicineRow(medicine = '', dose = '', freq = '', dur = '', inst = '') {
+        const idx = rowIndex++;
+        const row = `
+        <tr id="row_${idx}">
+            <td><input type="text" name="MedicineItems[${idx}].MedicineName" class="form-control form-control-sm" value="${medicine}" placeholder="e.g. Paracetamol 500mg" required /></td>
+            <td><input type="text" name="MedicineItems[${idx}].Dose" class="form-control form-control-sm" value="${dose}" placeholder="e.g. 1 tab" /></td>
+            <td>
+                <select name="MedicineItems[${idx}].Frequency" class="form-select form-select-sm">
+                    <option value="">—</option>
+                    <option value="Once daily" ${freq==='Once daily'?'selected':''}>Once daily</option>
+                    <option value="Twice daily" ${freq==='Twice daily'?'selected':''}>Twice daily</option>
+                    <option value="3x daily" ${freq==='3x daily'?'selected':''}>3x daily</option>
+                    <option value="4x daily" ${freq==='4x daily'?'selected':''}>4x daily</option>
+                    <option value="As needed" ${freq==='As needed'?'selected':''}>As needed</option>
+                    <option value="Stat" ${freq==='Stat'?'selected':''}>Stat</option>
+                </select>
+            </td>
+            <td><input type="text" name="MedicineItems[${idx}].Duration" class="form-control form-control-sm" value="${dur}" placeholder="e.g. 5 days" /></td>
+            <td><input type="text" name="MedicineItems[${idx}].Instructions" class="form-control form-control-sm" value="${inst}" placeholder="After meals" /></td>
+            <td class="text-center">
+                <button type="button" class="btn btn-sm btn-outline-danger py-0" onclick="removeRow(${idx})">
+                    <i class="bi bi-trash"></i>
+                </button>
+            </td>
+        </tr>`;
+        document.getElementById('medicineRows').insertAdjacentHTML('beforeend', row);
+    }
+
+    function removeRow(idx) {
+        const row = document.getElementById('row_' + idx);
+        if (row) row.remove();
+    }
+
+    // Add one empty row on load
+    addMedicineRow();
+</script>
+}

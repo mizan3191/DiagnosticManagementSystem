@@ -1,0 +1,89 @@
+@page
+@model Diagnostic.Web.Pages.LAB.LABTestOrderListModel
+@{
+    ViewData["Title"] = "Lab Test Orders";
+}
+
+<div class="page-title-bar">
+    <h5><i class="bi bi-clipboard2-pulse me-2 text-primary"></i>Lab Test Orders</h5>
+    <a href="/LAB/LABTestOrderNew" class="btn btn-primary btn-sm">
+        <i class="bi bi-plus-lg me-1"></i>New Test Order
+    </a>
+</div>
+
+<div class="page-content">
+    <div class="card">
+        <div class="card-header d-flex align-items-center justify-content-between">
+            <span>All Test Orders</span>
+            <input type="text" id="searchInput" class="form-control form-control-sm" placeholder="Search..." style="width:200px;" />
+        </div>
+        <div class="card-body p-0">
+            @if (Model.OrderList?.Count > 0)
+            {
+                <div class="table-responsive">
+                    <table class="table table-hover mb-0" id="orderTable">
+                        <thead>
+                            <tr>
+                                <th>#</th>
+                                <th>Patient</th>
+                                <th>Order Date</th>
+                                <th>Tests</th>
+                                <th>Total (৳)</th>
+                                <th>Status</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @{ int i = 1; }
+                            @foreach (var o in Model.OrderList)
+                            {
+                                <tr>
+                                    <td class="text-muted">@i++</td>
+                                    <td>
+                                        <div class="fw-semibold" style="font-size:13px;">@o.PatientName</div>
+                                        <div class="text-muted" style="font-size:11px;">@o.PatientCode</div>
+                                    </td>
+                                    <td style="font-size:13px;">@o.OrderDate.ToString("dd MMM yyyy")</td>
+                                    <td><span class="badge bg-secondary bg-opacity-10 text-secondary">@o.ItemCount tests</span></td>
+                                    <td class="fw-semibold">@o.TotalAmount.ToString("N2")</td>
+                                    <td>
+                                        @{
+                                            var cls = o.Status switch {
+                                                "Done" => "bg-success",
+                                                "Processing" => "bg-primary",
+                                                "Sample Collected" => "bg-info",
+                                                _ => "bg-warning text-dark"
+                                            };
+                                        }
+                                        <span class="badge @cls badge-status">@o.Status</span>
+                                    </td>
+                                    <td>
+                                        <a href="/LAB/LABTestOrderDetail/@o.Id" class="btn btn-sm btn-light"><i class="bi bi-eye"></i></a>
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            }
+            else
+            {
+                <div class="text-center py-5 text-muted">
+                    <i class="bi bi-clipboard2-x fs-1 opacity-25 d-block mb-2"></i>
+                    <strong>No records were found.</strong>
+                </div>
+            }
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+<script>
+    document.getElementById('searchInput').addEventListener('keyup', function () {
+        const filter = this.value.toLowerCase();
+        document.querySelectorAll('#orderTable tbody tr').forEach(row => {
+            row.style.display = row.textContent.toLowerCase().includes(filter) ? '' : 'none';
+        });
+    });
+</script>
+}

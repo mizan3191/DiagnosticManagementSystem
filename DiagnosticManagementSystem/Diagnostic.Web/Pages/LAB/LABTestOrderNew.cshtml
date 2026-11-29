@@ -1,0 +1,119 @@
+@page
+@model Diagnostic.Web.Pages.LAB.LABTestOrderNewModel
+@{
+    ViewData["Title"] = "New Lab Order";
+}
+
+<div class="page-title-bar">
+    <h5><i class="bi bi-flask me-2 text-info"></i>New Lab Test Order</h5>
+    <a href="/LAB/LABTestOrderList" class="btn btn-sm btn-light">
+        <i class="bi bi-arrow-left me-1"></i>Back to Orders
+    </a>
+</div>
+
+<div class="page-content">
+    @if (!string.IsNullOrEmpty(Model.ErrorMessage))
+    {
+        <div class="alert alert-danger d-flex align-items-center gap-2 mb-3">
+            <i class="bi bi-exclamation-circle-fill"></i> @Model.ErrorMessage
+        </div>
+    }
+
+    <form method="post" id="orderForm">
+        @Html.AntiForgeryToken()
+        <input type="hidden" asp-for="Order.AppointmentId" />
+
+        <div class="row g-3">
+            <div class="col-lg-8">
+                <!-- Patient Selection -->
+                <div class="card mb-3">
+                    <div class="card-header"><i class="bi bi-person me-2 text-primary"></i>Patient</div>
+                    <div class="card-body">
+                        <select asp-for="Order.PatientId" class="form-select" required>
+                            <option value="">— Select Patient —</option>
+                            @foreach (var pt in Model.PatientList)
+                            {
+                                <option value="@pt.Id">@pt.PatientCode — @pt.FullName (@pt.Phone)</option>
+                            }
+                        </select>
+                    </div>
+                </div>
+
+                <!-- Test Selection -->
+                <div class="card">
+                    <div class="card-header d-flex justify-content-between align-items-center">
+                        <span><i class="bi bi-flask me-2 text-info"></i>Select Tests</span>
+                        <span class="badge bg-info text-dark" id="selectedCount">0 selected</span>
+                    </div>
+                    <div class="card-body">
+                        @foreach (var cat in Model.Categories)
+                        {
+                            var catTests = Model.Tests.Where(t => t.CategoryName == cat.Name).ToList();
+                            if (catTests.Count > 0)
+                            {
+                                <div class="mb-3">
+                                    <div class="fw-semibold text-muted small mb-2 text-uppercase">
+                                        <i class="bi bi-folder2 me-1"></i>@cat.Name
+                                    </div>
+                                    <div class="row g-2">
+                                        @foreach (var test in catTests)
+                                        {
+                                            <div class="col-md-6">
+                                                <label class="d-flex align-items-center gap-2 p-2 border rounded cursor-pointer test-item" style="cursor:pointer;">
+                                                    <input type="checkbox" name="SelectedTestIds" value="@test.Id"
+                                                           class="form-check-input test-checkbox"
+                                                           data-price="@test.Price" onchange="updateTotal()" />
+                                                    <div class="flex-grow-1">
+                                                        <div class="fw-semibold small">@test.TestName</div>
+                                                        <div class="text-muted" style="font-size:11px;">@test.TestCode · ৳@test.Price.ToString("N2")</div>
+                                                    </div>
+                                                </label>
+                                            </div>
+                                        }
+                                    </div>
+                                </div>
+                            }
+                        }
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-lg-4">
+                <div class="card sticky-top" style="top:80px;">
+                    <div class="card-header"><i class="bi bi-receipt me-2 text-success"></i>Order Summary</div>
+                    <div class="card-body">
+                        <div class="d-flex justify-content-between mb-2">
+                            <span class="text-muted">Tests Selected:</span>
+                            <strong id="summaryCount">0</strong>
+                        </div>
+                        <div class="d-flex justify-content-between mb-3">
+                            <span class="text-muted">Total Amount:</span>
+                            <strong class="text-primary fs-5" id="summaryTotal">৳0.00</strong>
+                        </div>
+                        <input type="hidden" asp-for="Order.TotalAmount" id="totalAmountInput" value="0" />
+                        <div class="d-grid gap-2">
+                            <button type="submit" class="btn btn-primary">
+                                <i class="bi bi-check-circle me-1"></i>Place Order
+                            </button>
+                            <a href="/LAB/LABTestOrderList" class="btn btn-light">Cancel</a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </form>
+</div>
+
+@section Scripts {
+<script>
+    function updateTotal() {
+        const checked = document.querySelectorAll('.test-checkbox:checked');
+        let total = 0;
+        checked.forEach(cb => total += parseFloat(cb.dataset.price));
+        document.getElementById('summaryCount').textContent = checked.length;
+        document.getElementById('selectedCount').textContent = checked.length + ' selected';
+        document.getElementById('summaryTotal').textContent = '৳' + total.toFixed(2);
+        document.getElementById('totalAmountInput').value = total.toFixed(2);
+    }
+</script>
+}

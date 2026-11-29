@@ -1,0 +1,86 @@
+@page
+@model Diagnostic.Web.Pages.FIN.FINExpenseListModel
+@{
+    ViewData["Title"] = "Expense Management";
+}
+
+<div class="page-title-bar">
+    <h5><i class="bi bi-dash-circle me-2 text-danger"></i>Expense Management</h5>
+    <a href="/FIN/FINExpenseNew" class="btn btn-primary btn-sm">
+        <i class="bi bi-plus-lg me-1"></i>Add Expense
+    </a>
+</div>
+
+<div class="page-content">
+    <div class="card">
+        <div class="card-header d-flex align-items-center justify-content-between">
+            <span>All Expenses</span>
+            <div class="d-flex gap-2">
+                <input type="date" id="filterDate" class="form-control form-control-sm" style="width:160px;" />
+                <input type="text" id="searchInput" class="form-control form-control-sm" placeholder="Search..." style="width:180px;" />
+            </div>
+        </div>
+        <div class="card-body p-0">
+            @if (Model.ExpenseList?.Count > 0)
+            {
+                <div class="table-responsive">
+                    <table class="table table-hover mb-0" id="expenseTable">
+                        <thead>
+                            <tr>
+                                <th>#</th>
+                                <th>Category</th>
+                                <th>Description</th>
+                                <th>Amount (৳)</th>
+                                <th>Date</th>
+                                <th>Paid By</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @{ int i = 1; }
+                            @foreach (var e in Model.ExpenseList)
+                            {
+                                <tr>
+                                    <td class="text-muted">@i++</td>
+                                    <td><span class="badge bg-secondary bg-opacity-10 text-secondary">@e.Category</span></td>
+                                    <td style="font-size:13px;">@e.Description</td>
+                                    <td class="fw-semibold text-danger">@e.Amount.ToString("N2")</td>
+                                    <td style="font-size:13px;">@e.ExpenseDate.ToString("dd MMM yyyy")</td>
+                                    <td style="font-size:13px;">@e.PaidBy</td>
+                                    <td>
+                                        <a href="/FIN/FINExpenseEdit/@e.Id" class="btn btn-sm btn-light"><i class="bi bi-pencil"></i></a>
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                        <tfoot class="table-light">
+                            <tr class="fw-bold">
+                                <td colspan="3">Total</td>
+                                <td class="text-danger">৳@Model.ExpenseList.Sum(x => x.Amount).ToString("N2")</td>
+                                <td colspan="3"></td>
+                            </tr>
+                        </tfoot>
+                    </table>
+                </div>
+            }
+            else
+            {
+                <div class="text-center py-5 text-muted">
+                    <i class="bi bi-dash-circle fs-1 opacity-25 d-block mb-2"></i>
+                    <strong>No records were found.</strong>
+                </div>
+            }
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+<script>
+    document.getElementById('searchInput').addEventListener('keyup', function () {
+        const filter = this.value.toLowerCase();
+        document.querySelectorAll('#expenseTable tbody tr').forEach(row => {
+            row.style.display = row.textContent.toLowerCase().includes(filter) ? '' : 'none';
+        });
+    });
+</script>
+}

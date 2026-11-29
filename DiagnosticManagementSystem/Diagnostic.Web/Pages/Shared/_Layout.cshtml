@@ -1,0 +1,335 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@ViewData["Title"] — DiagnosticPro</title>
+
+    <!-- Bootstrap 5 -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet" />
+    <!-- Bootstrap Icons -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet" />
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
+
+    <style>
+        :root {
+            --sidebar-bg: #0f172a;
+            --sidebar-hover: #1e293b;
+            --sidebar-active: #2563eb;
+            --sidebar-width: 260px;
+            --topbar-height: 65px;
+            --accent: #2563eb;
+            --accent-light: #dbeafe;
+        }
+
+        * { font-family: 'Inter', sans-serif; }
+
+        body { background: #f1f5f9; }
+
+        /* ===== SIDEBAR ===== */
+        #sidebar {
+            width: var(--sidebar-width);
+            min-height: 100vh;
+            background: var(--sidebar-bg);
+            position: fixed;
+            top: 0; left: 0;
+            z-index: 1000;
+            transition: transform 0.3s ease;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .sidebar-logo {
+            padding: 20px 20px 16px;
+            border-bottom: 1px solid rgba(255,255,255,0.08);
+        }
+
+        .sidebar-logo .logo-icon {
+            width: 40px; height: 40px;
+            background: var(--accent);
+            border-radius: 10px;
+            display: flex; align-items: center; justify-content: center;
+            font-size: 20px;
+        }
+
+        .sidebar-logo .logo-text { color: #fff; font-weight: 700; font-size: 15px; line-height: 1.2; }
+        .sidebar-logo .logo-sub { color: #94a3b8; font-size: 11px; }
+
+        .nav-section-label {
+            font-size: 10px;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.08em;
+            color: #475569;
+            padding: 16px 20px 6px;
+        }
+
+        .sidebar-nav .nav-link {
+            color: #94a3b8;
+            font-size: 13.5px;
+            font-weight: 500;
+            padding: 9px 20px;
+            border-radius: 8px;
+            margin: 1px 10px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            transition: all 0.15s ease;
+        }
+
+        .sidebar-nav .nav-link:hover {
+            background: var(--sidebar-hover);
+            color: #e2e8f0;
+        }
+
+        .sidebar-nav .nav-link.active {
+            background: var(--sidebar-active);
+            color: #fff;
+        }
+
+        .sidebar-nav .nav-link i { font-size: 16px; width: 20px; }
+
+        .sidebar-footer {
+            padding: 16px 20px;
+            border-top: 1px solid rgba(255,255,255,0.08);
+            margin-top: auto;
+        }
+
+        .sidebar-user-avatar {
+            width: 36px; height: 36px;
+            background: var(--accent);
+            border-radius: 50%;
+            display: flex; align-items: center; justify-content: center;
+            color: #fff; font-weight: 700; font-size: 14px;
+        }
+
+        /* ===== TOPBAR ===== */
+        #topbar {
+            height: var(--topbar-height);
+            background: #fff;
+            border-bottom: 1px solid #e2e8f0;
+            position: fixed;
+            top: 0;
+            left: var(--sidebar-width);
+            right: 0;
+            z-index: 999;
+            display: flex;
+            align-items: center;
+            padding: 0 24px;
+            justify-content: space-between;
+        }
+
+        /* ===== MAIN CONTENT ===== */
+        #main-content {
+            margin-left: var(--sidebar-width);
+            padding-top: var(--topbar-height);
+            min-height: 100vh;
+        }
+
+        .page-content { padding: 24px; }
+
+        /* ===== CARDS ===== */
+        .card {
+            border: 1px solid #e2e8f0;
+            border-radius: 12px;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+        }
+
+        .card-header {
+            background: #fff;
+            border-bottom: 1px solid #f1f5f9;
+            border-radius: 12px 12px 0 0 !important;
+            padding: 16px 20px;
+            font-weight: 600;
+            font-size: 14px;
+            color: #1e293b;
+        }
+
+        /* ===== STAT CARDS ===== */
+        .stat-card {
+            background: #fff;
+            border-radius: 12px;
+            border: 1px solid #e2e8f0;
+            padding: 20px;
+            transition: box-shadow 0.2s;
+        }
+
+        .stat-card:hover { box-shadow: 0 4px 12px rgba(0,0,0,0.08); }
+
+        .stat-icon {
+            width: 48px; height: 48px;
+            border-radius: 12px;
+            display: flex; align-items: center; justify-content: center;
+            font-size: 22px;
+        }
+
+        /* ===== TABLES ===== */
+        .table { font-size: 13.5px; }
+        .table thead th {
+            background: #f8fafc;
+            font-weight: 600;
+            font-size: 12px;
+            text-transform: uppercase;
+            letter-spacing: 0.04em;
+            color: #64748b;
+            border-bottom: 1px solid #e2e8f0;
+            padding: 12px 16px;
+        }
+
+        .table tbody td { padding: 12px 16px; vertical-align: middle; color: #374151; }
+        .table tbody tr:hover { background: #f8fafc; }
+
+        /* ===== BADGES ===== */
+        .badge-status {
+            font-size: 11px;
+            font-weight: 600;
+            padding: 4px 10px;
+            border-radius: 20px;
+        }
+
+        /* ===== FORMS ===== */
+        .form-control, .form-select {
+            border: 1px solid #e2e8f0;
+            border-radius: 8px;
+            font-size: 13.5px;
+            padding: 9px 12px;
+            color: #1e293b;
+        }
+
+        .form-control:focus, .form-select:focus {
+            border-color: var(--accent);
+            box-shadow: 0 0 0 3px rgba(37,99,235,0.1);
+        }
+
+        .form-label { font-size: 13px; font-weight: 500; color: #374151; margin-bottom: 6px; }
+
+        /* ===== BUTTONS ===== */
+        .btn { font-size: 13.5px; font-weight: 500; border-radius: 8px; padding: 8px 16px; }
+        .btn-primary { background: var(--accent); border-color: var(--accent); }
+        .btn-primary:hover { background: #1d4ed8; border-color: #1d4ed8; }
+
+        /* ===== PAGE TITLE ===== */
+        .page-title-bar {
+            background: #fff;
+            border-bottom: 1px solid #e2e8f0;
+            padding: 14px 24px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .page-title-bar h5 { font-weight: 600; color: #1e293b; margin: 0; font-size: 15px; }
+
+        /* ===== ALERTS ===== */
+        .alert { border-radius: 10px; font-size: 13.5px; }
+    </style>
+</head>
+<body>
+
+<!-- Sidebar -->
+<nav id="sidebar">
+    <div class="sidebar-logo d-flex align-items-center gap-2">
+        <div class="logo-icon">🏥</div>
+        <div>
+            <div class="logo-text">DiagnosticPro</div>
+            <div class="logo-sub">Management System</div>
+        </div>
+    </div>
+
+    <div class="sidebar-nav flex-grow-1 overflow-auto py-2">
+
+        <a href="/" class="nav-link @(Context.Request.Path == "/" ? "active" : "")">
+            <i class="bi bi-grid-1x2"></i> Dashboard
+        </a>
+
+        <div class="nav-section-label">Patients & Doctors</div>
+        <a href="/PT/PTPatientList" class="nav-link @(Context.Request.Path.StartsWithSegments("/PT") ? "active" : "")">
+            <i class="bi bi-people"></i> Patients
+        </a>
+        <a href="/APT/APTAppointmentList" class="nav-link @(Context.Request.Path.StartsWithSegments("/APT") ? "active" : "")">
+            <i class="bi bi-calendar-check"></i> Appointments
+        </a>
+
+        <div class="nav-section-label">Laboratory</div>
+        <a href="/LAB/LABTestOrderList" class="nav-link @(Context.Request.Path.Value?.Contains("TestOrder") == true ? "active" : "")">
+            <i class="bi bi-clipboard2-pulse"></i> Lab Orders
+        </a>
+        <a href="/LAB/LABTestCatalog" class="nav-link @(Context.Request.Path.Value?.Contains("TestCatalog") == true ? "active" : "")">
+            <i class="bi bi-journals"></i> Test Catalog
+        </a>
+        <a href="/RPT/RPTReportList" class="nav-link @(Context.Request.Path.StartsWithSegments("/RPT") ? "active" : "")">
+            <i class="bi bi-file-earmark-bar-graph"></i> Reports
+        </a>
+
+        <div class="nav-section-label">Finance & HR</div>
+        <a href="/BIL/BILInvoiceList" class="nav-link @(Context.Request.Path.StartsWithSegments("/BIL") ? "active" : "")">
+            <i class="bi bi-receipt"></i> Billing
+        </a>
+        <a href="/HR/HRStaffList" class="nav-link @(Context.Request.Path.Value?.Contains("/HR/HRStaff") == true ? "active" : "")">
+            <i class="bi bi-person-badge"></i> Staff
+        </a>
+        <a href="/HR/HRSalaryList" class="nav-link @(Context.Request.Path.Value?.Contains("Salary") == true ? "active" : "")">
+            <i class="bi bi-cash-coin"></i> Salary
+        </a>
+        <a href="/FIN/FINDashboard" class="nav-link @(Context.Request.Path.StartsWithSegments("/FIN") ? "active" : "")">
+            <i class="bi bi-graph-up-arrow"></i> Finance
+        </a>
+    </div>
+
+    <div class="sidebar-footer">
+        <div class="d-flex align-items-center gap-2">
+            <div class="sidebar-user-avatar">@(User.Identity?.Name?.Substring(0,1).ToUpper() ?? "A")</div>
+            <div>
+                <div class="text-white fw-semibold" style="font-size:13px;">@User.Identity?.Name</div>
+                <div class="text-secondary" style="font-size:11px;">Administrator</div>
+            </div>
+        </div>
+    </div>
+</nav>
+
+<!-- Topbar -->
+<div id="topbar">
+    <div class="d-flex align-items-center gap-3">
+        <button class="btn btn-sm btn-light" onclick="toggleSidebar()">
+            <i class="bi bi-list fs-5"></i>
+        </button>
+        <span class="fw-semibold text-dark" style="font-size:15px;">@ViewData["Title"]</span>
+    </div>
+    <div class="d-flex align-items-center gap-3">
+        <span class="text-muted" style="font-size:13px;"><i class="bi bi-calendar3 me-1"></i>@DateTime.Now.ToString("dd MMM yyyy")</span>
+        <form method="post" action="/Security/Logout" class="m-0">
+            @Html.AntiForgeryToken()
+            <button type="submit" class="btn btn-sm btn-outline-danger">
+                <i class="bi bi-box-arrow-right me-1"></i>Logout
+            </button>
+        </form>
+    </div>
+</div>
+
+<!-- Main Content -->
+<div id="main-content">
+    @RenderBody()
+</div>
+
+<!-- Bootstrap JS -->
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<script>
+    function toggleSidebar() {
+        const sidebar = document.getElementById('sidebar');
+        const main = document.getElementById('main-content');
+        const topbar = document.getElementById('topbar');
+        if (sidebar.style.transform === 'translateX(-260px)') {
+            sidebar.style.transform = '';
+            main.style.marginLeft = '260px';
+            topbar.style.left = '260px';
+        } else {
+            sidebar.style.transform = 'translateX(-260px)';
+            main.style.marginLeft = '0';
+            topbar.style.left = '0';
+        }
+    }
+</script>
+@RenderSection("Scripts", required: false)
+</body>
+</html>

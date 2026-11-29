@@ -1,0 +1,215 @@
+@page "{id:int}"
+@model Diagnostic.Web.Pages.PT.PTPatientProfileModel
+@{
+    ViewData["Title"] = "Patient Profile";
+}
+
+<div class="page-title-bar">
+    <h5><i class="bi bi-person-circle me-2 text-primary"></i>Patient Profile</h5>
+    <div class="d-flex gap-2">
+        <a href="/PT/PTPatientEdit/@Model.Detail?.Id" class="btn btn-sm btn-warning">
+            <i class="bi bi-pencil me-1"></i>Edit
+        </a>
+        <a href="/PT/PTPatientList" class="btn btn-sm btn-light">
+            <i class="bi bi-arrow-left me-1"></i>Back
+        </a>
+    </div>
+</div>
+
+<div class="page-content">
+    @if (Model.Detail == null)
+    {
+        <div class="alert alert-warning">Patient not found.</div>
+    }
+    else
+    {
+        <div class="row g-3">
+            <!-- Patient Info Card -->
+            <div class="col-lg-4">
+                <div class="card text-center">
+                    <div class="card-body py-4">
+                        <div class="rounded-circle bg-primary bg-opacity-10 d-inline-flex align-items-center justify-content-center mb-3" style="width:80px;height:80px;">
+                            <i class="bi bi-person-fill fs-2 text-primary"></i>
+                        </div>
+                        <h5 class="mb-1">@Model.Detail.FirstName @Model.Detail.LastName</h5>
+                        <span class="badge bg-primary mb-2">@Model.Detail.PatientCode</span>
+                        <div class="text-muted small mb-1"><i class="bi bi-telephone me-1"></i>@Model.Detail.Phone</div>
+                        @if (!string.IsNullOrEmpty(Model.Detail.Email))
+                        {
+                            <div class="text-muted small mb-1"><i class="bi bi-envelope me-1"></i>@Model.Detail.Email</div>
+                        }
+                        @if (!string.IsNullOrEmpty(Model.Detail.BloodGroup))
+                        {
+                            <span class="badge bg-danger mt-1">Blood: @Model.Detail.BloodGroup</span>
+                        }
+                    </div>
+                    <div class="card-footer text-start small">
+                        <div class="row g-2">
+                            <div class="col-6">
+                                <div class="text-muted">Date of Birth</div>
+                                <strong>@Model.Detail.DateOfBirth.ToString("dd MMM yyyy")</strong>
+                            </div>
+                            <div class="col-6">
+                                <div class="text-muted">Gender</div>
+                                <strong>@(Model.Detail.Gender ?? "—")</strong>
+                            </div>
+                            <div class="col-12">
+                                <div class="text-muted">Address</div>
+                                <strong>@(Model.Detail.Address ?? "—")</strong>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="d-grid gap-2 mt-3">
+                    <a href="/APT/APTAppointmentNew?patientId=@Model.Detail.Id" class="btn btn-primary btn-sm">
+                        <i class="bi bi-calendar-plus me-1"></i>Book Appointment
+                    </a>
+                    <a href="/LAB/LABTestOrderNew?patientId=@Model.Detail.Id" class="btn btn-info btn-sm text-white">
+                        <i class="bi bi-flask me-1"></i>New Lab Order
+                    </a>
+                    <a href="/BIL/BILInvoiceNew?patientId=@Model.Detail.Id" class="btn btn-success btn-sm">
+                        <i class="bi bi-receipt me-1"></i>Create Invoice
+                    </a>
+                </div>
+            </div>
+
+            <!-- History Tabs -->
+            <div class="col-lg-8">
+                <div class="card">
+                    <div class="card-header p-0">
+                        <ul class="nav nav-tabs border-0 px-3 pt-2" id="profileTabs">
+                            <li class="nav-item">
+                                <a class="nav-link active" data-bs-toggle="tab" href="#appointments">
+                                    <i class="bi bi-calendar-check me-1"></i>Appointments
+                                </a>
+                            </li>
+                            <li class="nav-item">
+                                <a class="nav-link" data-bs-toggle="tab" href="#labtests">
+                                    <i class="bi bi-flask me-1"></i>Lab Tests
+                                </a>
+                            </li>
+                            <li class="nav-item">
+                                <a class="nav-link" data-bs-toggle="tab" href="#invoices">
+                                    <i class="bi bi-receipt me-1"></i>Invoices
+                                </a>
+                            </li>
+                        </ul>
+                    </div>
+                    <div class="card-body">
+                        <div class="tab-content">
+                            <div class="tab-pane fade show active" id="appointments">
+                                @if (Model.Appointments.Count == 0)
+                                {
+                                    <p class="text-muted text-center py-3">No appointments found.</p>
+                                }
+                                else
+                                {
+                                    <div class="table-responsive">
+                                        <table class="table table-hover table-sm">
+                                            <thead class="table-light">
+                                                <tr>
+                                                    <th>Date</th>
+                                                    <th>Doctor</th>
+                                                    <th>Status</th>
+                                                    <th></th>
+                                                </tr>
+                                            </thead>
+                                            <tbody>
+                                                @foreach (var apt in Model.Appointments)
+                                                {
+                                                    <tr>
+                                                        <td>@apt.AppointmentDate.ToString("dd MMM yyyy HH:mm")</td>
+                                                        <td>@apt.DoctorName</td>
+                                                        <td><span class="badge bg-secondary">@apt.Status</span></td>
+                                                        <td>
+                                                            <a href="/APT/APTAppointmentDetail/@apt.Id" class="btn btn-xs btn-outline-primary btn-sm py-0">View</a>
+                                                        </td>
+                                                    </tr>
+                                                }
+                                            </tbody>
+                                        </table>
+                                    </div>
+                                }
+                            </div>
+                            <div class="tab-pane fade" id="labtests">
+                                @if (Model.TestOrders.Count == 0)
+                                {
+                                    <p class="text-muted text-center py-3">No lab orders found.</p>
+                                }
+                                else
+                                {
+                                    <div class="table-responsive">
+                                        <table class="table table-hover table-sm">
+                                            <thead class="table-light">
+                                                <tr>
+                                                    <th>Order No</th>
+                                                    <th>Date</th>
+                                                    <th>Items</th>
+                                                    <th>Total</th>
+                                                    <th></th>
+                                                </tr>
+                                            </thead>
+                                            <tbody>
+                                                @foreach (var order in Model.TestOrders)
+                                                {
+                                                    <tr>
+                                                        <td><span class="badge bg-info text-dark">#@order.Id</span></td>
+                                                        <td>@order.OrderDate.ToString("dd MMM yyyy")</td>
+                                                        <td>@order.ItemCount</td>
+                                                        <td>৳@order.TotalAmount.ToString("N2")</td>
+                                                        <td>
+                                                            <a href="/LAB/LABTestOrderDetail/@order.Id" class="btn btn-sm btn-outline-info py-0">View</a>
+                                                        </td>
+                                                    </tr>
+                                                }
+                                            </tbody>
+                                        </table>
+                                    </div>
+                                }
+                            </div>
+                            <div class="tab-pane fade" id="invoices">
+                                @if (Model.Invoices.Count == 0)
+                                {
+                                    <p class="text-muted text-center py-3">No invoices found.</p>
+                                }
+                                else
+                                {
+                                    <div class="table-responsive">
+                                        <table class="table table-hover table-sm">
+                                            <thead class="table-light">
+                                                <tr>
+                                                    <th>Invoice No</th>
+                                                    <th>Date</th>
+                                                    <th>Total</th>
+                                                    <th>Paid</th>
+                                                    <th>Due</th>
+                                                    <th></th>
+                                                </tr>
+                                            </thead>
+                                            <tbody>
+                                                @foreach (var inv in Model.Invoices)
+                                                {
+                                                    <tr>
+                                                        <td><span class="badge bg-success">@inv.InvoiceNo</span></td>
+                                                        <td>@inv.InvoiceDate.ToString("dd MMM yyyy")</td>
+                                                        <td>৳@inv.TotalAmount.ToString("N2")</td>
+                                                        <td>৳@inv.PaidAmount.ToString("N2")</td>
+                                                        <td class="@(inv.DueAmount > 0 ? "text-danger fw-semibold" : "text-success")">৳@inv.DueAmount.ToString("N2")</td>
+                                                        <td>
+                                                            <a href="/BIL/BILInvoiceDetail/@inv.Id" class="btn btn-sm btn-outline-success py-0">View</a>
+                                                        </td>
+                                                    </tr>
+                                                }
+                                            </tbody>
+                                        </table>
+                                    </div>
+                                }
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    }
+</div>

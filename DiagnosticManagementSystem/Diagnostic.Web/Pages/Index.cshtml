@@ -1,0 +1,165 @@
+﻿@page
+@model Diagnostic.Web.Pages.IndexModel
+@{
+    ViewData["Title"] = "Dashboard";
+}
+
+<div class="page-title-bar">
+    <h5><i class="bi bi-grid-1x2 me-2 text-primary"></i>Dashboard</h5>
+    <span class="text-muted" style="font-size:13px;">@DateTime.Now.ToString("dddd, dd MMMM yyyy")</span>
+</div>
+
+<div class="page-content">
+
+    <!-- Stat Cards -->
+    <div class="row g-3 mb-4">
+        <div class="col-sm-6 col-xl-3">
+            <div class="stat-card">
+                <div class="d-flex align-items-center justify-content-between mb-3">
+                    <div class="stat-icon bg-primary bg-opacity-10 text-primary">
+                        <i class="bi bi-people-fill"></i>
+                    </div>
+                    <span class="badge bg-success bg-opacity-10 text-success fw-semibold" style="font-size:11px;">Active</span>
+                </div>
+                <div class="fs-3 fw-bold text-dark">@Model.TotalPatients</div>
+                <div class="text-muted mt-1" style="font-size:13px;">Total Patients</div>
+            </div>
+        </div>
+        <div class="col-sm-6 col-xl-3">
+            <div class="stat-card">
+                <div class="d-flex align-items-center justify-content-between mb-3">
+                    <div class="stat-icon bg-purple bg-opacity-10 text-purple" style="background:#f3e8ff;color:#7c3aed;">
+                        <i class="bi bi-calendar-check-fill"></i>
+                    </div>
+                    <span class="badge fw-semibold" style="font-size:11px;background:#ede9fe;color:#7c3aed;">Today</span>
+                </div>
+                <div class="fs-3 fw-bold text-dark">@Model.TodayAppointments</div>
+                <div class="text-muted mt-1" style="font-size:13px;">Appointments Today</div>
+            </div>
+        </div>
+        <div class="col-sm-6 col-xl-3">
+            <div class="stat-card">
+                <div class="d-flex align-items-center justify-content-between mb-3">
+                    <div class="stat-icon" style="background:#fef3c7;color:#d97706;">
+                        <i class="bi bi-clipboard2-pulse-fill"></i>
+                    </div>
+                    <span class="badge fw-semibold" style="font-size:11px;background:#fef3c7;color:#d97706;">Pending</span>
+                </div>
+                <div class="fs-3 fw-bold text-dark">@Model.PendingTests</div>
+                <div class="text-muted mt-1" style="font-size:13px;">Lab Tests Pending</div>
+            </div>
+        </div>
+        <div class="col-sm-6 col-xl-3">
+            <div class="stat-card">
+                <div class="d-flex align-items-center justify-content-between mb-3">
+                    <div class="stat-icon" style="background:#dcfce7;color:#16a34a;">
+                        <i class="bi bi-currency-dollar"></i>
+                    </div>
+                    <span class="badge fw-semibold" style="font-size:11px;background:#dcfce7;color:#16a34a;">Today</span>
+                </div>
+                <div class="fs-3 fw-bold text-dark">৳@Model.TodayRevenue.ToString("N0")</div>
+                <div class="text-muted mt-1" style="font-size:13px;">Revenue Today</div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row g-3">
+        <!-- Quick Actions -->
+        <div class="col-lg-4">
+            <div class="card">
+                <div class="card-header">
+                    <i class="bi bi-lightning-charge me-2 text-warning"></i>Quick Actions
+                </div>
+                <div class="card-body p-3">
+                    <div class="d-grid gap-2">
+                        <a href="/PT/PTPatientRegister" class="btn btn-outline-primary text-start d-flex align-items-center gap-2">
+                            <i class="bi bi-person-plus-fill"></i> Register New Patient
+                        </a>
+                        <a href="/APT/APTAppointmentNew" class="btn btn-outline-secondary text-start d-flex align-items-center gap-2">
+                            <i class="bi bi-calendar-plus-fill"></i> Book Appointment
+                        </a>
+                        <a href="/LAB/LABTestOrderNew" class="btn btn-outline-warning text-start d-flex align-items-center gap-2">
+                            <i class="bi bi-clipboard2-plus-fill"></i> New Test Order
+                        </a>
+                        <a href="/BIL/BILInvoiceNew" class="btn btn-outline-success text-start d-flex align-items-center gap-2">
+                            <i class="bi bi-receipt"></i> Create Invoice
+                        </a>
+                        <a href="/FIN/FINExpenseNew" class="btn btn-outline-danger text-start d-flex align-items-center gap-2">
+                            <i class="bi bi-dash-circle-fill"></i> Record Expense
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Today's Appointments -->
+        <div class="col-lg-8">
+            <div class="card">
+                <div class="card-header d-flex align-items-center justify-content-between">
+                    <span><i class="bi bi-calendar-check me-2 text-primary"></i>Today's Appointments</span>
+                    <a href="/APT/APTAppointmentList" class="btn btn-sm btn-light" style="font-size:12px;">View All →</a>
+                </div>
+                <div class="card-body p-0">
+                    @if (Model.TodayAppointmentList?.Count > 0)
+                    {
+                        <div class="table-responsive">
+                            <table class="table table-hover mb-0">
+                                <thead>
+                                    <tr>
+                                        <th>Patient</th>
+                                        <th>Doctor</th>
+                                        <th>Time</th>
+                                        <th>Status</th>
+                                        <th></th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    @foreach (var apt in Model.TodayAppointmentList.Take(8))
+                                    {
+                                        <tr>
+                                            <td>
+                                                <div class="d-flex align-items-center gap-2">
+                                                    <div class="d-flex align-items-center justify-content-center rounded-circle bg-primary text-white fw-bold"
+                                                         style="width:32px;height:32px;font-size:13px;">
+                                                        @apt.PatientName.Substring(0, 1)
+                                                    </div>
+                                                    <div>
+                                                        <div class="fw-semibold" style="font-size:13px;">@apt.PatientName</div>
+                                                        <div class="text-muted" style="font-size:11px;">@apt.PatientCode</div>
+                                                    </div>
+                                                </div>
+                                            </td>
+                                            <td style="font-size:13px;">@apt.DoctorName</td>
+                                            <td style="font-size:13px;">@apt.AppointmentTime</td>
+                                            <td>
+                                                @{
+                                                    var badgeClass = apt.Status switch {
+                                                        "Completed" => "bg-success",
+                                                        "Cancelled" => "bg-danger",
+                                                        "Confirmed" => "bg-primary",
+                                                        _ => "bg-warning text-dark"
+                                                    };
+                                                }
+                                                <span class="badge @badgeClass badge-status">@apt.Status</span>
+                                            </td>
+                                            <td>
+                                                <a href="/APT/APTAppointmentDetail/@apt.Id" class="btn btn-sm btn-light" style="font-size:11px;">View</a>
+                                            </td>
+                                        </tr>
+                                    }
+                                </tbody>
+                            </table>
+                        </div>
+                    }
+                    else
+                    {
+                        <div class="text-center py-5 text-muted">
+                            <i class="bi bi-calendar-x fs-1 opacity-25 d-block mb-2"></i>
+                            <p class="mb-0" style="font-size:13px;">No appointments scheduled for today</p>
+                        </div>
+                    }
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

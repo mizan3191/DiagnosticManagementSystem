@@ -1,0 +1,187 @@
+@page "{id:int}"
+@model Diagnostic.Web.Pages.BIL.BILInvoiceDetailModel
+@{
+    ViewData["Title"] = "Invoice Detail";
+}
+
+<div class="page-title-bar">
+    <h5><i class="bi bi-receipt me-2 text-success"></i>Invoice Detail</h5>
+    <div class="d-flex gap-2">
+        <button onclick="window.print()" class="btn btn-sm btn-outline-secondary">
+            <i class="bi bi-printer me-1"></i>Print
+        </button>
+        <a href="/BIL/BILInvoiceList" class="btn btn-sm btn-light">
+            <i class="bi bi-arrow-left me-1"></i>Back
+        </a>
+    </div>
+</div>
+
+<div class="page-content">
+    @if (!string.IsNullOrEmpty(Model.SuccessMessage))
+    {
+        <div class="alert alert-success d-flex align-items-center gap-2 mb-3">
+            <i class="bi bi-check-circle-fill"></i> @Model.SuccessMessage
+        </div>
+    }
+    @if (!string.IsNullOrEmpty(Model.ErrorMessage))
+    {
+        <div class="alert alert-danger d-flex align-items-center gap-2 mb-3">
+            <i class="bi bi-exclamation-circle-fill"></i> @Model.ErrorMessage
+        </div>
+    }
+
+    @if (Model.Invoice == null)
+    {
+        <div class="alert alert-warning">Invoice not found.</div>
+    }
+    else
+    {
+        <div class="row g-3">
+            <div class="col-lg-8">
+                <!-- Invoice Items -->
+                <div class="card mb-3">
+                    <div class="card-header d-flex justify-content-between">
+                        <span><i class="bi bi-list me-2 text-success"></i>Invoice Items</span>
+                        <span class="badge bg-success">@Model.Invoice.InvoiceNo</span>
+                    </div>
+                    <div class="card-body p-0">
+                        <div class="table-responsive">
+                            <table class="table mb-0">
+                                <thead class="table-light">
+                                    <tr>
+                                        <th>#</th>
+                                        <th>Description</th>
+                                        <th class="text-center">Qty</th>
+                                        <th class="text-end">Unit Price</th>
+                                        <th class="text-end">Total</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    @{int idx = 1;}
+                                    @foreach (var item in Model.Items)
+                                    {
+                                        <tr>
+                                            <td class="text-muted">@(idx++)</td>
+                                            <td>@item.Description</td>
+                                            <td class="text-center">@item.Quantity</td>
+                                            <td class="text-end">৳@item.UnitPrice.ToString("N2")</td>
+                                            <td class="text-end fw-semibold">৳@item.Total.ToString("N2")</td>
+                                        </tr>
+                                    }
+                                </tbody>
+                                <tfoot class="table-light">
+                                    <tr>
+                                        <td colspan="4" class="text-end fw-bold">Total Amount:</td>
+                                        <td class="text-end fw-bold text-primary fs-6">৳@Model.Invoice.TotalAmount.ToString("N2")</td>
+                                    </tr>
+                                    <tr>
+                                        <td colspan="4" class="text-end text-success">Total Paid:</td>
+                                        <td class="text-end text-success fw-semibold">৳@Model.Invoice.PaidAmount.ToString("N2")</td>
+                                    </tr>
+                                    <tr>
+                                        <td colspan="4" class="text-end @(Model.Invoice.DueAmount > 0 ? "text-danger" : "text-success") fw-bold">Due Amount:</td>
+                                        <td class="text-end @(Model.Invoice.DueAmount > 0 ? "text-danger" : "text-success") fw-bold fs-6">৳@Model.Invoice.DueAmount.ToString("N2")</td>
+                                    </tr>
+                                </tfoot>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Payment History -->
+                <div class="card">
+                    <div class="card-header"><i class="bi bi-clock-history me-2 text-info"></i>Payment History</div>
+                    <div class="card-body p-0">
+                        @if (Model.Payments.Count == 0)
+                        {
+                            <p class="text-muted text-center py-3">No payments recorded yet.</p>
+                        }
+                        else
+                        {
+                            <table class="table table-sm mb-0">
+                                <thead class="table-light">
+                                    <tr><th>Date</th><th>Amount</th><th>Method</th><th>Notes</th></tr>
+                                </thead>
+                                <tbody>
+                                    @foreach (var pay in Model.Payments)
+                                    {
+                                        <tr>
+                                            <td>@pay.PaymentDate.ToString("dd MMM yyyy")</td>
+                                            <td class="fw-semibold text-success">৳@pay.Amount.ToString("N2")</td>
+                                            <td>@(pay.PaymentMethodLookupId.HasValue ? pay.PaymentMethodLookupId.ToString() : "—")</td>
+                                            <td>@(pay.Notes ?? "—")</td>
+                                        </tr>
+                                    }
+                                </tbody>
+                            </table>
+                        }
+                    </div>
+                </div>
+            </div>
+
+            <!-- Right Panel -->
+            <div class="col-lg-4">
+                <div class="card mb-3">
+                    <div class="card-header"><i class="bi bi-info-circle me-2"></i>Invoice Info</div>
+                    <div class="card-body">
+                        <div class="mb-2">
+                            <span class="text-muted small">Invoice No:</span>
+                            <div class="fw-bold">@Model.Invoice.InvoiceNo</div>
+                        </div>
+                        <div class="mb-2">
+                            <span class="text-muted small">Date:</span>
+                            <div>@Model.Invoice.InvoiceDate.ToString("dd MMM yyyy")</div>
+                        </div>
+                        <div class="mb-2">
+                            <span class="text-muted small">Status:</span>
+                            <div>
+                                @if (Model.Invoice.DueAmount <= 0)
+                                {
+                                    <span class="badge bg-success">Paid</span>
+                                }
+                                else
+                                {
+                                    <span class="badge bg-warning text-dark">Due: ৳@Model.Invoice.DueAmount.ToString("N2")</span>
+                                }
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                @if (Model.Invoice.DueAmount > 0)
+                {
+                    <div class="card">
+                        <div class="card-header"><i class="bi bi-cash-coin me-2 text-success"></i>Record Payment</div>
+                        <div class="card-body">
+                            <form method="post">
+                                @Html.AntiForgeryToken()
+                                <input type="hidden" name="invoiceId" value="@Model.Invoice.Id" />
+                                <div class="mb-2">
+                                    <label class="form-label small">Amount <span class="text-danger">*</span></label>
+                                    <input type="number" step="0.01" name="amount" max="@Model.Invoice.DueAmount"
+                                           class="form-control" value="@Model.Invoice.DueAmount" required />
+                                </div>
+                                <div class="mb-2">
+                                    <label class="form-label small">Payment Method</label>
+                                    <select name="paymentMethod" class="form-select">
+                                        <option value="1">Cash</option>
+                                        <option value="2">Card</option>
+                                        <option value="3">Mobile Banking</option>
+                                        <option value="4">Bank Transfer</option>
+                                    </select>
+                                </div>
+                                <div class="mb-3">
+                                    <label class="form-label small">Notes</label>
+                                    <input type="text" name="notes" class="form-control" placeholder="Optional" />
+                                </div>
+                                <button type="submit" class="btn btn-success w-100">
+                                    <i class="bi bi-check-circle me-1"></i>Record Payment
+                                </button>
+                            </form>
+                        </div>
+                    </div>
+                }
+            </div>
+        </div>
+    }
+</div>

@@ -1,0 +1,88 @@
+@page
+@model Diagnostic.Web.Pages.APT.APTAppointmentNewModel
+@{
+    ViewData["Title"] = "Book Appointment";
+}
+
+<div class="page-title-bar">
+    <h5><i class="bi bi-calendar-plus me-2 text-primary"></i>Book New Appointment</h5>
+    <a href="/APT/APTAppointmentList" class="btn btn-sm btn-light">
+        <i class="bi bi-arrow-left me-1"></i>Back to List
+    </a>
+</div>
+
+<div class="page-content">
+    @if (!string.IsNullOrEmpty(Model.SuccessMessage))
+    {
+        <div class="alert alert-success d-flex align-items-center gap-2 mb-3">
+            <i class="bi bi-check-circle-fill"></i> @Model.SuccessMessage
+        </div>
+    }
+    @if (!string.IsNullOrEmpty(Model.ErrorMessage))
+    {
+        <div class="alert alert-danger d-flex align-items-center gap-2 mb-3">
+            <i class="bi bi-exclamation-circle-fill"></i> @Model.ErrorMessage
+        </div>
+    }
+
+    <div class="row justify-content-center">
+        <div class="col-lg-8">
+            <div class="card">
+                <div class="card-header"><i class="bi bi-calendar-event me-2 text-primary"></i>Appointment Details</div>
+                <div class="card-body">
+                    <form method="post">
+                        @Html.AntiForgeryToken()
+
+                        <div class="row g-3">
+                            <div class="col-md-12">
+                                <label class="form-label">Patient <span class="text-danger">*</span></label>
+                                <select asp-for="Appointment.PatientId" class="form-select" required>
+                                    <option value="">— Select Patient —</option>
+                                    @foreach (var pt in Model.PatientList)
+                                    {
+                                        <option value="@pt.Id">@pt.PatientCode — @pt.FullName (@pt.Phone)</option>
+                                    }
+                                </select>
+                            </div>
+
+                            <div class="col-md-12">
+                                <label class="form-label">Doctor <span class="text-danger">*</span></label>
+                                <select asp-for="Appointment.DoctorId" class="form-select" required>
+                                    <option value="">— Select Doctor —</option>
+                                    @foreach (var doc in Model.DoctorList)
+                                    {
+                                        <option value="@doc.Id">Dr. @doc.FullName — @(doc.Specialization ?? "General")</option>
+                                    }
+                                </select>
+                            </div>
+
+                            <div class="col-md-6">
+                                <label class="form-label">Appointment Date <span class="text-danger">*</span></label>
+                                <input asp-for="Appointment.AppointmentDate" type="date" class="form-control" required />
+                            </div>
+
+                            <div class="col-md-6">
+                                <label class="form-label">Appointment Time <span class="text-danger">*</span></label>
+                                <input asp-for="Appointment.AppointmentTime" type="time" class="form-control" required />
+                            </div>
+
+                            <div class="col-12">
+                                <label class="form-label">Notes</label>
+                                <textarea asp-for="Appointment.Notes" class="form-control" rows="3" placeholder="Chief complaint or any notes..."></textarea>
+                            </div>
+                        </div>
+
+                        <div class="d-flex gap-2 mt-4 pt-3 border-top">
+                            <button type="submit" class="btn btn-primary px-4">
+                                <i class="bi bi-check-circle me-1"></i>Book Appointment
+                            </button>
+                            <a href="/APT/APTAppointmentList" class="btn btn-outline-secondary px-4">
+                                <i class="bi bi-x-circle me-1"></i>Cancel
+                            </a>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
