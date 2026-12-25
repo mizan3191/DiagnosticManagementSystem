@@ -110,6 +110,21 @@ namespace Diagnostic.DataAccess.Managers.SEC
             catch (Exception ex) { Debug.WriteLine(ex.ToString()); throw; }
         }
 
+        public HashSet<int> GetLinkedDoctorIds(int? excludeUserId = null)
+        {
+            try
+            {
+                var query = dbModel.Set<SEC_User>()
+                    .Where(u => u.IsActive && u.DoctorId.HasValue);
+
+                if (excludeUserId.HasValue && excludeUserId.Value > 0)
+                    query = query.Where(u => u.Id != excludeUserId.Value);
+
+                return query.Select(u => u.DoctorId!.Value).ToHashSet();
+            }
+            catch (Exception ex) { Debug.WriteLine(ex.ToString()); throw; }
+        }
+
         #endregion Users
 
         #region Roles & permissions
@@ -137,6 +152,17 @@ namespace Diagnostic.DataAccess.Managers.SEC
             try
             {
                 return FindEntity<SEC_Role>(roleId);
+            }
+            catch (Exception ex) { Debug.WriteLine(ex.ToString()); throw; }
+        }
+
+        public SEC_Role? GetRoleByName(string roleName)
+        {
+            try
+            {
+                string trimmed = (roleName ?? string.Empty).Trim().ToLower();
+                return dbModel.Set<SEC_Role>().AsNoTracking()
+                    .FirstOrDefault(r => r.RoleName.ToLower() == trimmed);
             }
             catch (Exception ex) { Debug.WriteLine(ex.ToString()); throw; }
         }

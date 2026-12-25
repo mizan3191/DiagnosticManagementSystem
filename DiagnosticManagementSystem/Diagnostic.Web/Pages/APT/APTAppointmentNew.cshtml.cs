@@ -40,15 +40,19 @@ namespace Diagnostic.Web.Pages.APT
         private readonly IPTPatient m_Patient = patientMangr;
         private readonly IDbLogger m_Log = logger;
 
-        public void OnGet(int? patientId, int? doctorId)
+        public IActionResult OnGet(int? patientId, int? doctorId)
         {
+            if (IsDoctorLogin)
+                return RedirectToPage("/Security/AccessDenied", new { module = ModuleKey });
+
             try
             {
                 LoadDropdowns();
                 Settings = m_Appointment.GetSettings();
                 AppointmentDate = DateTime.Today;
                 if (patientId.HasValue) PatientId = patientId.Value;
-                DoctorId = CurrentDoctorId ?? doctorId ?? 0;
+                DoctorId = doctorId ?? 0;
+                return Page();
             }
             catch (Exception ex)
             {
@@ -60,6 +64,9 @@ namespace Diagnostic.Web.Pages.APT
         /// <summary>AJAX: dynamic slot grid for a doctor on a date (see GetDaySlots).</summary>
         public IActionResult OnGetSlots(int doctorId, string? date)
         {
+            if (IsDoctorLogin)
+                return new JsonResult(new { ok = false, message = "Access denied." });
+
             try
             {
                 if (doctorId <= 0) return new JsonResult(new { ok = false, message = "Please select a doctor." });
@@ -93,6 +100,9 @@ namespace Diagnostic.Web.Pages.APT
 
         public IActionResult OnPost()
         {
+            if (IsDoctorLogin)
+                return RedirectToPage("/Security/AccessDenied", new { module = ModuleKey });
+
             try
             {
                 LoadDropdowns();

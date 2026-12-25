@@ -6,7 +6,7 @@ using System.Security.Claims;
 namespace Diagnostic.Web.Pages.Security
 {
     [Authorize]
-    public class UserListModel(ISecurity security, IDbLogger logger) : SecurityPage
+    public class UserListModel(ISecurity security, IHRStaff staffMangr, IPTPatient patientMangr, IDbLogger logger) : SecurityPage
     {
         protected override string ModuleKey => SecurityModules.Users;
 
@@ -19,6 +19,8 @@ namespace Diagnostic.Web.Pages.Security
         public string? ErrorMessage { get; set; }
 
         private readonly ISecurity m_Security = security;
+        private readonly IHRStaff m_Staff = staffMangr;
+        private readonly IPTPatient m_Patient = patientMangr;
         private readonly IDbLogger m_Log = logger;
 
         private int CurrentUserId => int.TryParse(User.FindFirst(ClaimTypes.NameIdentifier)?.Value, out int id) ? id : 0;
@@ -55,6 +57,25 @@ namespace Diagnostic.Web.Pages.Security
 
                 user.IsActive = !user.IsActive;
                 m_Security.UpdateUser(user, null);
+
+                var staff = m_Staff.GetStaffByUserId(user.Id);
+                if (staff != null)
+                {
+                    staff.IsActive = user.IsActive;
+                    m_Staff.UpdateStaff(staff);
+                }
+
+                int? doctorId = user.DoctorId ?? staff?.DoctorId;
+                if (doctorId is > 0)
+                {
+                    var doc = m_Patient.GetDoctor(doctorId.Value);
+                    if (doc != null)
+                    {
+                        doc.IsActive = user.IsActive;
+                        m_Patient.UpdateDoctor(doc);
+                    }
+                }
+
                 SuccessMessage = $"User '{user.UserName}' is now {(user.IsActive ? "active" : "inactive")}.";
             }
             catch (Exception ex)

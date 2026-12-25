@@ -199,13 +199,17 @@
                                                             }
                                                         </td>
                                                         <td style="max-width:220px;">
-                                                            @if (!string.IsNullOrWhiteSpace(pr.Diagnosis))
-                                                            {
-                                                                @pr.Diagnosis
+                                                            @{
+                                                                var diagText = Diagnostic.Domain.RPT.ReportNotes.ToPlainText(pr.Diagnosis);
+                                                                var compText = Diagnostic.Domain.RPT.ReportNotes.ToPlainText(pr.ChiefComplaint);
                                                             }
-                                                            else if (!string.IsNullOrWhiteSpace(pr.ChiefComplaint))
+                                                            @if (!string.IsNullOrWhiteSpace(diagText))
                                                             {
-                                                                <span class="text-muted">@pr.ChiefComplaint</span>
+                                                                @diagText
+                                                            }
+                                                            else if (!string.IsNullOrWhiteSpace(compText))
+                                                            {
+                                                                <span class="text-muted">@compText</span>
                                                             }
                                                             else
                                                             {

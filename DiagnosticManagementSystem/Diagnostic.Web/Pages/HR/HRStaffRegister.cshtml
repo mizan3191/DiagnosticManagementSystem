@@ -65,19 +65,15 @@
                                 <label class="form-label">Role <span class="text-danger">*</span></label>
                                 <select asp-for="Staff.RoleLookupId" id="staffRole" class="form-select" required>
                                     <option value="">— Select Role —</option>
-                                    <option value="1">Admin</option>
-                                    <option value="2">Doctor</option>
-                                    <option value="3">Receptionist</option>
-                                    <option value="4">Lab Technician</option>
-                                    <option value="5">Accountant</option>
+                                    @foreach (var r in Model.StaffRoles)
+                                    {
+                                        <option value="@r.Id">@r.Name</option>
+                                    }
                                 </select>
                             </div>
                             <div class="col-md-6">
                                 <label class="form-label">Department</label>
                                 <input asp-for="Staff.Department" class="form-control" placeholder="e.g. Pathology" />
-                            </div>
-                            <div class="col-12 @(Model.Staff.RoleLookupId == 2 ? "" : "d-none")" id="doctorPickerWrap">
-                                <partial name="_DoctorPicker" model="Model.DoctorPicker" />
                             </div>
                             <div class="col-md-6">
                                 <label class="form-label">Joining Date <span class="text-danger">*</span></label>
@@ -86,6 +82,31 @@
                             <div class="col-md-6">
                                 <label class="form-label">Basic Salary (৳) <span class="text-danger">*</span></label>
                                 <input asp-for="Staff.BasicSalary" type="number" step="0.01" class="form-control" required />
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="@(Model.IsDoctorRole ? "" : "d-none")" id="doctorPickerWrap">
+                    <partial name="_DoctorPicker" model="Model.DoctorPicker" />
+                </div>
+
+                <div class="card mb-3">
+                    <div class="card-header d-flex align-items-center justify-content-between">
+                        <span><i class="bi bi-shield-lock me-2 text-primary"></i>Login Account</span>
+                        <span class="badge bg-primary bg-opacity-10 text-primary fw-semibold" style="font-size:11px;">Required</span>
+                    </div>
+                    <div class="card-body">
+                        <div class="row g-3">
+                            <div class="col-md-6">
+                                <label class="form-label" for="loginUserName">Username <span class="text-danger">*</span></label>
+                                <input asp-for="LoginUserName" id="loginUserName" class="form-control" placeholder="e.g. rahim.ahmed" autocomplete="off" required />
+                                <div class="form-text">Used by this staff member to sign in.</div>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label" for="loginPassword">Password <span class="text-danger">*</span></label>
+                                <input asp-for="LoginPassword" id="loginPassword" type="password" class="form-control" minlength="6" placeholder="Minimum 6 characters" autocomplete="new-password" required />
+                                <div class="form-text">Staff can change their password anytime from My Profile.</div>
                             </div>
                         </div>
                     </div>
@@ -103,3 +124,24 @@
         </div>
     </div>
 </div>
+
+<script>
+    (function () {
+        var first = document.getElementById('Staff_FirstName');
+        var last = document.getElementById('Staff_LastName');
+        var user = document.getElementById('loginUserName');
+        if (!first || !last || !user) return;
+        var touched = !!user.value.trim();
+        user.addEventListener('input', function () { touched = true; });
+        function suggest() {
+            if (touched) return;
+            var raw = (first.value + ' ' + last.value).trim().toLowerCase()
+                .replace(/^dr\.?\s+/, '')
+                .replace(/[^a-z0-9]+/g, '.')
+                .replace(/^\.+|\.+$/g, '');
+            user.value = raw;
+        }
+        first.addEventListener('input', suggest);
+        last.addEventListener('input', suggest);
+    })();
+</script>

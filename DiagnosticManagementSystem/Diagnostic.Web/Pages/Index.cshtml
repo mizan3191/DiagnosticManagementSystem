@@ -41,7 +41,7 @@
                         </div>
                     </div>
                     <div class="fs-3 fw-bold text-dark">@Model.TotalPatients</div>
-                    <div class="text-muted mt-1" style="font-size:13px;">Total Patients</div>
+                    <div class="text-muted mt-1" style="font-size:13px;">My Total Patients</div>
                 </div>
             </div>
         </div>
@@ -115,11 +115,8 @@
                             <a href="/APT/APTAppointmentList" class="btn btn-outline-primary text-start d-flex align-items-center gap-2">
                                 <i class="bi bi-calendar-check-fill"></i> My Appointments
                             </a>
-                            <a href="/APT/APTAppointmentNew" class="btn btn-outline-secondary text-start d-flex align-items-center gap-2">
-                                <i class="bi bi-calendar-plus-fill"></i> Book Appointment
-                            </a>
-                            <a href="/PT/PTPatientList" class="btn btn-outline-info text-start d-flex align-items-center gap-2">
-                                <i class="bi bi-people-fill"></i> Patient History
+                            <a href="/HR/MyProfile" class="btn btn-outline-secondary text-start d-flex align-items-center gap-2">
+                                <i class="bi bi-person-circle"></i> My Profile
                             </a>
                         </div>
                     }
@@ -165,7 +162,10 @@
                                 <thead>
                                     <tr>
                                         <th>Patient</th>
-                                        <th>Doctor</th>
+                                        @if (!Model.DoctorMode)
+                                        {
+                                            <th>Doctor</th>
+                                        }
                                         <th>Time</th>
                                         <th>Status</th>
                                         <th></th>
@@ -179,7 +179,7 @@
                                                 <div class="d-flex align-items-center gap-2">
                                                     <div class="d-flex align-items-center justify-content-center rounded-circle bg-primary text-white fw-bold"
                                                          style="width:32px;height:32px;font-size:13px;">
-                                                        @apt.PatientName.Substring(0, 1)
+                                                        @(string.IsNullOrEmpty(apt.PatientName) ? "P" : apt.PatientName.Substring(0, 1))
                                                     </div>
                                                     <div>
                                                         <div class="fw-semibold" style="font-size:13px;">@apt.PatientName</div>
@@ -187,7 +187,10 @@
                                                     </div>
                                                 </div>
                                             </td>
-                                            <td style="font-size:13px;">@apt.DoctorName</td>
+                                            @if (!Model.DoctorMode)
+                                            {
+                                                <td style="font-size:13px;">@apt.DoctorName</td>
+                                            }
                                             <td style="font-size:13px;">@apt.AppointmentTime</td>
                                             <td>
                                                 @{

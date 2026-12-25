@@ -112,7 +112,7 @@
                                 @foreach (var doc in Model.Doctors)
                                 {
                                     <option value="@doc.DoctorId" selected="@(Model.DoctorId == doc.DoctorId ? "selected" : null)">
-                                        Dr. @doc.DoctorName@(string.IsNullOrWhiteSpace(doc.Specialization) ? "" : " — " + doc.Specialization)
+                                        Dr. @doc.DoctorName@(string.IsNullOrWhiteSpace(doc.Specialization) ? "" : " — " + doc.Specialization)@(doc.HasCustomSchedule ? " (Saved)" : "")
                                     </option>
                                 }
                             </select>
@@ -147,7 +147,15 @@
                                     <div class="text-muted" style="font-size:12px;">@(string.IsNullOrWhiteSpace(sel.Specialization) ? "Doctor" : sel.Specialization)</div>
                                 </div>
                             </div>
-                            <div class="d-flex flex-wrap gap-2" style="font-size:12px;">
+                            <div class="d-flex flex-wrap gap-2 align-items-center" style="font-size:12px;">
+                                @if (sel.HasCustomSchedule)
+                                {
+                                    <span class="badge bg-success bg-opacity-10 text-success border border-success-subtle"><i class="bi bi-check-circle me-1"></i>Saved</span>
+                                }
+                                else
+                                {
+                                    <span class="badge bg-warning bg-opacity-10 text-warning border border-warning-subtle"><i class="bi bi-info-circle me-1"></i>Using Default</span>
+                                }
                                 <span class="badge bg-white text-primary border">Fee ৳@sel.Fee.ToString("0.##", inv)</span>
                                 <span class="badge bg-white text-primary border">@sel.SlotMinutes min slot</span>
                                 <span class="badge bg-white text-primary border">@sel.StartTime – @sel.EndTime</span>
@@ -159,7 +167,7 @@
                         </div>
 
                         <!-- Schedule form -->
-                        <form method="post" asp-page-handler="SaveDoctor">
+                        <form method="post" asp-page-handler="SaveDoctor" id="saveDoctorForm">
                             @Html.AntiForgeryToken()
                             <input type="hidden" name="DoctorId" value="@sel.DoctorId" />
                             <div class="row g-3">
@@ -231,10 +239,11 @@
 
                         <!-- Add off day for this doctor -->
                         <div class="fw-semibold mb-2" style="font-size:12.5px;color:#475569;"><i class="bi bi-calendar-plus me-1 text-danger"></i>Add an off day for Dr. @sel.DoctorName</div>
-                        <form method="post" asp-page-handler="AddLeave">
+                        <form method="post" asp-page-handler="AddLeave" id="addLeaveForm">
                             @Html.AntiForgeryToken()
                             <input type="hidden" name="LeaveDoctorId" value="@sel.DoctorId" />
                             <input type="hidden" name="DoctorId" value="@Model.DoctorId" />
+                            <div id="syncedScheduleFields"></div>
                             <div class="row g-2">
                                 <div class="col-md-4">
                                     <label class="form-label">Off Day Date <span class="text-danger">*</span></label>
@@ -251,6 +260,38 @@
                                 </div>
                             </div>
                         </form>
+                        <script>
+                            // Carry unsaved schedule edits when adding a date-wise off day so nothing typed is lost
+                            (function () {
+                                var leaveForm = document.getElementById('addLeaveForm');
+                                var schForm = document.getElementById('saveDoctorForm');
+                                var box = document.getElementById('syncedScheduleFields');
+                                if (!leaveForm || !schForm || !box) return;
+                                var scheduleDirty = false;
+                                schForm.addEventListener('input', function () { scheduleDirty = true; });
+                                schForm.addEventListener('change', function () { scheduleDirty = true; });
+                                leaveForm.addEventListener('submit', function () {
+                                    box.innerHTML = '';
+                                    if (!scheduleDirty) return;
+                                    ['DoctorFee', 'DoctorSlotMinutes', 'DoctorStartTime', 'DoctorEndTime'].forEach(function (name) {
+                                        var src = schForm.querySelector('[name="' + name + '"]');
+                                        if (!src) return;
+                                        var h = document.createElement('input');
+                                        h.type = 'hidden';
+                                        h.name = name;
+                                        h.value = src.value;
+                                        box.appendChild(h);
+                                    });
+                                    schForm.querySelectorAll('input[name="WeeklyOffDays"]:checked').forEach(function (cb) {
+                                        var h = document.createElement('input');
+                                        h.type = 'hidden';
+                                        h.name = 'WeeklyOffDays';
+                                        h.value = cb.value;
+                                        box.appendChild(h);
+                                    });
+                                });
+                            })();
+                        </script>
                     }
                 </div>
             </div>

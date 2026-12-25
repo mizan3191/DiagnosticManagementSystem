@@ -57,19 +57,6 @@
                                 }
                             </div>
                             <div class="col-md-6">
-                                <label class="form-label">Linked Doctor <span class="text-muted fw-normal">(for doctor login)</span></label>
-                                <select asp-for="DoctorId" class="form-select">
-                                    <option value="">— Not a doctor account —</option>
-                                    @foreach (var d in Model.Doctors)
-                                    {
-                                        <option value="@d.Id">Dr. @d.FullName@(string.IsNullOrWhiteSpace(d.Specialization) ? "" : " — " + d.Specialization)</option>
-                                    }
-                                </select>
-                                <div class="form-text">
-                                    A linked doctor can sign in and see only their own appointments, write prescriptions and view patient history.
-                                </div>
-                            </div>
-                            <div class="col-md-6">
                                 <label class="form-label">Password @if (!Model.IsEdit) { <span class="text-danger">*</span> }</label>
                                 <input asp-for="Password" type="password" class="form-control" autocomplete="new-password"
                                        required="@(Model.IsEdit ? null : "required")"

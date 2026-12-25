@@ -27,10 +27,10 @@ namespace Diagnostic.Web.Pages.APT
         // ---- Per-doctor schedule (form: SaveDoctor) ----
         // SupportsGet: the "Select Doctor" dropdown navigates with ?DoctorId=x so the card stays open
         [BindProperty(SupportsGet = true)] public int DoctorId { get; set; }
-        [BindProperty] public decimal DoctorFee { get; set; }
-        [BindProperty] public int DoctorSlotMinutes { get; set; }
-        [BindProperty] public string DoctorStartTime { get; set; } = "09:00";
-        [BindProperty] public string DoctorEndTime { get; set; } = "17:00";
+        [BindProperty] public decimal? DoctorFee { get; set; }
+        [BindProperty] public int? DoctorSlotMinutes { get; set; }
+        [BindProperty] public string? DoctorStartTime { get; set; }
+        [BindProperty] public string? DoctorEndTime { get; set; }
         [BindProperty] public List<int> WeeklyOffDays { get; set; } = new();
 
         // ---- Doctor off day (form: AddLeave) ----
@@ -44,8 +44,8 @@ namespace Diagnostic.Web.Pages.APT
         /// <summary>The doctor picked in the "Select Doctor" dropdown (null when none selected).</summary>
         public APT_DoctorScheduleDTO? SelectedDoctor { get; set; }
 
-        public string SuccessMessage { get; set; } = string.Empty;
-        public string ErrorMessage { get; set; } = string.Empty;
+        [TempData] public string? SuccessMessage { get; set; }
+        [TempData] public string? ErrorMessage { get; set; }
 
         private readonly IAPTAppointment m_Appointment = appointmentMangr;
         private readonly IDbLogger m_Log = logger;
@@ -73,12 +73,12 @@ namespace Diagnostic.Web.Pages.APT
         {
             try
             {
-                if (AppointmentFee < 0) return Fail("Appointment fee cannot be negative.");
-                if (SlotMinutes < 5 || SlotMinutes > 240) return Fail("Slot length must be between 5 and 240 minutes.");
+                if (AppointmentFee < 0) return RedirectWithError("Appointment fee cannot be negative.");
+                if (SlotMinutes < 5 || SlotMinutes > 240) return RedirectWithError("Slot length must be between 5 and 240 minutes.");
                 if (!TimeSpan.TryParse(StartTime, out TimeSpan start) || !TimeSpan.TryParse(EndTime, out TimeSpan end))
-                    return Fail("Please enter valid start and end times.");
-                if (start >= end) return Fail("End time must be after the start time.");
-                if (MaxDiscountPercent < 0 || MaxDiscountPercent > 100) return Fail("Maximum discount percent must be between 0 and 100 (0 = no limit).");
+                    return RedirectWithError("Please enter valid start and end times.");
+                if (start >= end) return RedirectWithError("End time must be after the start time.");
+                if (MaxDiscountPercent < 0 || MaxDiscountPercent > 100) return RedirectWithError("Maximum discount percent must be between 0 and 100 (0 = no limit).");
 
                 m_Appointment.SaveSettings(new APT_Settings
                 {
@@ -92,15 +92,12 @@ namespace Diagnostic.Web.Pages.APT
                 }, User.Identity?.Name ?? "system");
 
                 SuccessMessage = "Appointment settings saved.";
-                Load();
-                return Page();
+                return RedirectToPage(new { DoctorId = DoctorId > 0 ? (int?)DoctorId : null });
             }
             catch (Exception ex)
             {
                 m_Log.CriticalEntry(User.Identity?.Name ?? "unknown", ex.ToString());
-                ErrorMessage = "Could not save the settings. Please try again.";
-                Load();
-                return Page();
+                return RedirectWithError("Could not save the settings. Please try again.");
             }
         }
 
@@ -108,27 +105,24 @@ namespace Diagnostic.Web.Pages.APT
         {
             try
             {
-                if (DoctorId <= 0) return Fail("Doctor not found.");
-                if (DoctorFee < 0) return Fail("Doctor fee cannot be negative.");
-                if (DoctorSlotMinutes < 5 || DoctorSlotMinutes > 240) return Fail("Slot length must be between 5 and 240 minutes.");
+                if (DoctorId <= 0) return RedirectWithError("Doctor not found.");
+                if (!DoctorFee.HasValue || DoctorFee.Value < 0) return RedirectWithError("Doctor fee cannot be negative.");
+                if (!DoctorSlotMinutes.HasValue || DoctorSlotMinutes.Value < 5 || DoctorSlotMinutes.Value > 240)
+                    return RedirectWithError("Slot length must be between 5 and 240 minutes.");
                 if (!TimeSpan.TryParse(DoctorStartTime, out TimeSpan start) || !TimeSpan.TryParse(DoctorEndTime, out TimeSpan end))
-                    return Fail("Please enter valid start and end times.");
-                if (start >= end) return Fail("End time must be after the start time.");
+                    return RedirectWithError("Please enter valid start and end times.");
+                if (start >= end) return RedirectWithError("End time must be after the start time.");
 
-                string offDays = string.Join(",", (WeeklyOffDays ?? new List<int>())
-                    .Where(d => d >= 0 && d <= 6).Distinct().OrderBy(d => d));
+                string offDays = BuildOffDaysString(WeeklyOffDays);
+                m_Appointment.SaveDoctorSchedule(DoctorId, DoctorFee.Value, DoctorSlotMinutes.Value, start, end, offDays, User.Identity?.Name ?? "system");
 
-                m_Appointment.SaveDoctorSchedule(DoctorId, DoctorFee, DoctorSlotMinutes, start, end, offDays, User.Identity?.Name ?? "system");
                 SuccessMessage = "Doctor schedule saved.";
-                Load();
-                return Page();
+                return RedirectToPage(new { DoctorId });
             }
             catch (Exception ex)
             {
                 m_Log.CriticalEntry(User.Identity?.Name ?? "unknown", ex.ToString());
-                ErrorMessage = "Could not save the doctor schedule. Please try again.";
-                Load();
-                return Page();
+                return RedirectWithError("Could not save the doctor schedule. Please try again.");
             }
         }
 
@@ -136,23 +130,47 @@ namespace Diagnostic.Web.Pages.APT
         {
             try
             {
-                if (LeaveDoctorId <= 0) return Fail("Please select a doctor.");
-                if (LeaveDate == default) return Fail("Please select the off day date.");
-                if (LeaveDate.Date < DateTime.Today) return Fail("The off day date cannot be in the past.");
+                if (LeaveDoctorId <= 0) return RedirectWithError("Please select a doctor.");
+                if (LeaveDate == default) return RedirectWithError("Please select the off day date.");
+                if (LeaveDate.Date < DateTime.Today) return RedirectWithError("The off day date cannot be in the past.");
 
-                m_Appointment.AddDoctorLeave(LeaveDoctorId, LeaveDate, string.IsNullOrWhiteSpace(LeaveReason) ? null : LeaveReason.Trim(),
-                    User.Identity?.Name ?? "system");
-                DoctorId = LeaveDoctorId; // keep the selected doctor open
-                SuccessMessage = $"Off day saved for {LeaveDate:dd MMM yyyy}.";
-                Load();
-                return Page();
+                string user = User.Identity?.Name ?? "system";
+
+                // If the user also edited the schedule form before clicking "Add", validate and save those
+                // schedule values too so nothing typed on screen gets lost on reload.
+                bool scheduleSent = DoctorFee.HasValue
+                    || DoctorSlotMinutes.HasValue
+                    || !string.IsNullOrWhiteSpace(DoctorStartTime)
+                    || !string.IsNullOrWhiteSpace(DoctorEndTime);
+
+                bool savedScheduleToo = false;
+                if (scheduleSent)
+                {
+                    if (!DoctorFee.HasValue || DoctorFee.Value < 0)
+                        return RedirectWithError("Doctor fee cannot be negative. Schedule and off day were not saved.");
+                    if (!DoctorSlotMinutes.HasValue || DoctorSlotMinutes.Value < 5 || DoctorSlotMinutes.Value > 240)
+                        return RedirectWithError("Slot length must be between 5 and 240 minutes. Schedule and off day were not saved.");
+                    if (!TimeSpan.TryParse(DoctorStartTime, out TimeSpan start) || !TimeSpan.TryParse(DoctorEndTime, out TimeSpan end))
+                        return RedirectWithError("Please enter valid start and end times. Schedule and off day were not saved.");
+                    if (start >= end)
+                        return RedirectWithError("End time must be after the start time. Schedule and off day were not saved.");
+
+                    string offDays = BuildOffDaysString(WeeklyOffDays);
+                    m_Appointment.SaveDoctorSchedule(LeaveDoctorId, DoctorFee.Value, DoctorSlotMinutes.Value, start, end, offDays, user);
+                    savedScheduleToo = true;
+                }
+
+                m_Appointment.AddDoctorLeave(LeaveDoctorId, LeaveDate, string.IsNullOrWhiteSpace(LeaveReason) ? null : LeaveReason.Trim(), user);
+                DoctorId = LeaveDoctorId;
+                SuccessMessage = savedScheduleToo
+                    ? $"Schedule and off day ({LeaveDate:dd MMM yyyy}) saved."
+                    : $"Off day saved for {LeaveDate:dd MMM yyyy}.";
+                return RedirectToPage(new { DoctorId });
             }
             catch (Exception ex)
             {
                 m_Log.CriticalEntry(User.Identity?.Name ?? "unknown", ex.ToString());
-                ErrorMessage = "Could not save the off day. Please try again.";
-                Load();
-                return Page();
+                return RedirectWithError("Could not save the off day. Please try again.");
             }
         }
 
@@ -162,23 +180,22 @@ namespace Diagnostic.Web.Pages.APT
             {
                 m_Appointment.RemoveDoctorLeave(leaveId);
                 SuccessMessage = "Off day removed.";
-                Load();
-                return Page();
+                return RedirectToPage(new { DoctorId = DoctorId > 0 ? (int?)DoctorId : null });
             }
             catch (Exception ex)
             {
                 m_Log.CriticalEntry(User.Identity?.Name ?? "unknown", ex.ToString());
-                ErrorMessage = "Could not remove the off day. Please try again.";
-                Load();
-                return Page();
+                return RedirectWithError("Could not remove the off day. Please try again.");
             }
         }
 
-        private IActionResult Fail(string message)
+        private static string BuildOffDaysString(List<int>? days) =>
+            string.Join(",", (days ?? new List<int>()).Where(d => d >= 0 && d <= 6).Distinct().OrderBy(d => d));
+
+        private IActionResult RedirectWithError(string message)
         {
             ErrorMessage = message;
-            Load();
-            return Page();
+            return RedirectToPage(new { DoctorId = DoctorId > 0 ? (int?)DoctorId : (LeaveDoctorId > 0 ? (int?)LeaveDoctorId : null) });
         }
 
         private void Load()

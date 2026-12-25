@@ -34,6 +34,7 @@
                                 <th>#</th>
                                 <th>Name</th>
                                 <th>Role</th>
+                                <th>Login</th>
                                 <th>Department</th>
                                 <th>Phone</th>
                                 <th>Joining Date</th>
@@ -68,6 +69,16 @@
                                         </div>
                                     </td>
                                     <td><span class="badge bg-primary bg-opacity-10 text-primary">@s.Role</span></td>
+                                    <td style="font-size:12.5px;">
+                                        @if (!string.IsNullOrWhiteSpace(s.UserName))
+                                        {
+                                            <span class="text-muted"><i class="bi bi-person-lock me-1"></i>@s.UserName</span>
+                                        }
+                                        else
+                                        {
+                                            <span class="text-muted">—</span>
+                                        }
+                                    </td>
                                     <td style="font-size:13px;">@s.Department</td>
                                     <td style="font-size:13px;">@s.Phone</td>
                                     <td style="font-size:13px;">@s.JoiningDate.ToString("dd MMM yyyy")</td>

@@ -16,12 +16,15 @@ namespace Diagnostic.DataAccess
         int CreateUser(SEC_User user, string password);
         bool UpdateUser(SEC_User user, string? newPassword);
         bool DeleteUser(int userId);
+        /// <summary>Returns Doctors.Id values already linked to active user accounts (optionally excluding one user).</summary>
+        HashSet<int> GetLinkedDoctorIds(int? excludeUserId = null);
         #endregion Users
 
         #region Roles & permissions
         IList<SEC_RoleListDTO> GetAllRolesWithCounts();
         IList<SEC_Role> GetAllRoles();
         SEC_Role? GetRole(int roleId);
+        SEC_Role? GetRoleByName(string roleName);
         IList<string> GetPermissionsByRoleId(int roleId);
         int CreateRole(SEC_Role role, IEnumerable<string> moduleKeys);
         bool UpdateRole(SEC_Role role, IEnumerable<string> moduleKeys);

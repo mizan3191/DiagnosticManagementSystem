@@ -45,6 +45,8 @@ namespace Diagnostic.Domain.APT
         public decimal DiscountAmount { get; set; }
         public decimal PayableAmount { get; set; }
         public DateTime RecordedOn { get; set; }
+        /// <summary>Latest active prescription Id for this appointment, or null if none exists yet.</summary>
+        public int? PrescriptionId { get; set; }
     }
 
     public class APT_AppointmentDetailDTO

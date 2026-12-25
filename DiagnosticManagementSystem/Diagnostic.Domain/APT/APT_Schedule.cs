@@ -56,6 +56,7 @@ namespace Diagnostic.Domain.APT
         public string StartTime { get; set; } = "09:00";
         public string EndTime { get; set; } = "17:00";
         public string WeeklyOffDays { get; set; } = string.Empty;
+        public bool HasCustomSchedule { get; set; }
         public IList<APT_DoctorLeaveDTO> Leaves { get; set; } = new List<APT_DoctorLeaveDTO>();
     }
 

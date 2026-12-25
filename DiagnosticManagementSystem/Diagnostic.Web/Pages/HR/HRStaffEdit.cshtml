@@ -32,6 +32,8 @@
                 <form method="post">
                     @Html.AntiForgeryToken()
                     <input type="hidden" asp-for="Staff.Id" />
+                    <input type="hidden" asp-for="Staff.UserId" />
+                    <input type="hidden" asp-for="Staff.DoctorId" />
                     <input type="hidden" asp-for="Staff.RecordedBy" />
                     <input type="hidden" asp-for="Staff.RecordedOn" />
 
@@ -71,19 +73,15 @@
                                     <label class="form-label">Role <span class="text-danger">*</span></label>
                                     <select asp-for="Staff.RoleLookupId" id="staffRole" class="form-select" required>
                                         <option value="">— Select Role —</option>
-                                        <option value="1">Admin</option>
-                                        <option value="2">Doctor</option>
-                                        <option value="3">Receptionist</option>
-                                        <option value="4">Lab Technician</option>
-                                        <option value="5">Accountant</option>
+                                        @foreach (var r in Model.StaffRoles)
+                                        {
+                                            <option value="@r.Id">@r.Name</option>
+                                        }
                                     </select>
                                 </div>
                                 <div class="col-md-6">
                                     <label class="form-label">Department</label>
                                     <input asp-for="Staff.Department" class="form-control" />
-                                </div>
-                                <div class="col-12 @(Model.Staff.RoleLookupId == 2 ? "" : "d-none")" id="doctorPickerWrap">
-                                    <partial name="_DoctorPicker" model="Model.DoctorPicker" />
                                 </div>
                                 <div class="col-md-6">
                                     <label class="form-label">Joining Date <span class="text-danger">*</span></label>
@@ -92,6 +90,45 @@
                                 <div class="col-md-6">
                                     <label class="form-label">Basic Salary (৳) <span class="text-danger">*</span></label>
                                     <input asp-for="Staff.BasicSalary" type="number" step="0.01" class="form-control" required />
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="@(Model.IsDoctorRole ? "" : "d-none")" id="doctorPickerWrap">
+                        <partial name="_DoctorPicker" model="Model.DoctorPicker" />
+                    </div>
+
+                    <div class="card mb-3">
+                        <div class="card-header d-flex align-items-center justify-content-between">
+                            <span><i class="bi bi-shield-lock me-2 text-warning"></i>Login Account</span>
+                            @if (Model.HasLoginAccount)
+                            {
+                                <span class="badge @(Model.LoginIsActive ? "bg-success bg-opacity-10 text-success" : "bg-secondary bg-opacity-10 text-secondary") fw-semibold" style="font-size:11px;">
+                                    @(Model.LoginIsActive ? "Active" : "Inactive")
+                                </span>
+                            }
+                        </div>
+                        <div class="card-body">
+                            <div class="row g-3">
+                                <div class="col-md-6">
+                                    <label class="form-label">Username</label>
+                                    <input asp-for="LoginUserName" class="form-control" readonly="@(Model.HasLoginAccount ? "readonly" : null)" placeholder="e.g. rahim.ahmed" autocomplete="off" />
+                                    @if (Model.HasLoginAccount)
+                                    {
+                                        <div class="form-text">Username cannot be changed.</div>
+                                    }
+                                </div>
+                                <div class="col-md-6">
+                                    <label class="form-label">@(Model.HasLoginAccount ? "Reset Password" : "Password")</label>
+                                    <input asp-for="LoginPassword" type="password" class="form-control" minlength="6" autocomplete="new-password"
+                                           placeholder="@(Model.HasLoginAccount ? "Leave blank to keep current password" : "Minimum 6 characters")" />
+                                </div>
+                                <div class="col-12">
+                                    <div class="form-check">
+                                        <input asp-for="LoginIsActive" class="form-check-input" type="checkbox" />
+                                        <label class="form-check-label" asp-for="LoginIsActive">Active (can sign in)</label>
+                                    </div>
                                 </div>
                             </div>
                         </div>

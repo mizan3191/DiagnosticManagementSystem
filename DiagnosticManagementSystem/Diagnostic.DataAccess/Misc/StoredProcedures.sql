@@ -657,11 +657,19 @@ BEGIN
         G.Name AS Gender,
         COALESCE(D.FirstName + ' ', '') + COALESCE(D.LastName, '') AS DoctorName,
         D.Specialization AS DoctorSpecialization,
+        D.Degree AS DoctorDegree,
+        D.Designation AS DoctorDesignation,
+        D.CurrentWorkplace AS DoctorWorkplace,
+        D.BMDCRegNo AS DoctorBMDCRegNo,
         A.AppointmentDate,
         PR.ChiefComplaint,
+        PR.Temperature,
+        PR.BloodPressure,
+        PR.Pulse,
         PR.Diagnosis,
         PR.Advice,
-        PR.FollowUpDate
+        PR.FollowUpDate,
+        PR.FollowUpNote
     FROM APT_Prescriptions PR
     INNER JOIN APT_Appointments A ON A.Id = PR.AppointmentId
     INNER JOIN PT_Patients P ON P.Id = A.PatientId
@@ -692,7 +700,8 @@ BEGIN
         I.Dose,
         I.Frequency,
         I.Duration,
-        I.Instructions
+        I.Instructions,
+        I.IntervalDays
     FROM APT_PrescriptionItems I
     WHERE I.PrescriptionId = @prescriptionId AND I.IsActive <> 0
     ORDER BY I.Id ASC
@@ -2154,7 +2163,8 @@ BEGIN
         A.Fee,
         A.DiscountAmount,
         A.PayableAmount,
-        A.RecordedOn
+        A.RecordedOn,
+        (SELECT TOP 1 PR.Id FROM APT_Prescriptions PR WHERE PR.AppointmentId = A.Id AND PR.IsActive <> 0 ORDER BY PR.Id DESC) AS PrescriptionId
     FROM APT_Appointments A
     INNER JOIN PT_Patients P ON P.Id = A.PatientId
     INNER JOIN Doctors D ON D.Id = A.DoctorId
@@ -2192,7 +2202,8 @@ BEGIN
         A.Fee,
         A.DiscountAmount,
         A.PayableAmount,
-        A.RecordedOn
+        A.RecordedOn,
+        (SELECT TOP 1 PR.Id FROM APT_Prescriptions PR WHERE PR.AppointmentId = A.Id AND PR.IsActive <> 0 ORDER BY PR.Id DESC) AS PrescriptionId
     FROM APT_Appointments A
     INNER JOIN PT_Patients P ON P.Id = A.PatientId
     INNER JOIN Doctors D ON D.Id = A.DoctorId
@@ -2230,7 +2241,8 @@ BEGIN
         A.Fee,
         A.DiscountAmount,
         A.PayableAmount,
-        A.RecordedOn
+        A.RecordedOn,
+        (SELECT TOP 1 PR.Id FROM APT_Prescriptions PR WHERE PR.AppointmentId = A.Id AND PR.IsActive <> 0 ORDER BY PR.Id DESC) AS PrescriptionId
     FROM APT_Appointments A
     INNER JOIN PT_Patients P ON P.Id = A.PatientId
     INNER JOIN Doctors D ON D.Id = A.DoctorId
@@ -2268,7 +2280,8 @@ BEGIN
         A.Fee,
         A.DiscountAmount,
         A.PayableAmount,
-        A.RecordedOn
+        A.RecordedOn,
+        (SELECT TOP 1 PR.Id FROM APT_Prescriptions PR WHERE PR.AppointmentId = A.Id AND PR.IsActive <> 0 ORDER BY PR.Id DESC) AS PrescriptionId
     FROM APT_Appointments A
     INNER JOIN PT_Patients P ON P.Id = A.PatientId
     INNER JOIN Doctors D ON D.Id = A.DoctorId
@@ -2346,11 +2359,19 @@ BEGIN
         G.Name AS Gender,
         COALESCE(D.FirstName + ' ', '') + COALESCE(D.LastName, '') AS DoctorName,
         D.Specialization AS DoctorSpecialization,
+        D.Degree AS DoctorDegree,
+        D.Designation AS DoctorDesignation,
+        D.CurrentWorkplace AS DoctorWorkplace,
+        D.BMDCRegNo AS DoctorBMDCRegNo,
         A.AppointmentDate,
         PR.ChiefComplaint,
+        PR.Temperature,
+        PR.BloodPressure,
+        PR.Pulse,
         PR.Diagnosis,
         PR.Advice,
-        PR.FollowUpDate
+        PR.FollowUpDate,
+        PR.FollowUpNote
     FROM APT_Prescriptions PR
     INNER JOIN APT_Appointments A ON A.Id = PR.AppointmentId
     INNER JOIN PT_Patients P ON P.Id = A.PatientId
@@ -2581,4 +2602,118 @@ BEGIN
     WHERE S.IsActive <> 0
     ORDER BY S.FirstName, S.LastName
 END
+GO
+
+/************************************************************
+Original Script Date: 2026
+References
+API: IHRStaff, ISecurity
+Manager: HRStaffManager, SecurityManager
+Page: Pages.HR.HRStaffList, Pages.HR.HRStaffRegister, Pages.HR.HRStaffEdit,
+      Pages.HR.MyProfile, Pages.Security.UserList, Pages.Security.UserEdit
+Description: Adds 1-to-1 HR_Staff.UserId -> SEC_Users(Id) link so every
+             non-Admin user is a staff member and every staff member has a
+             login account. Syncs StaffRoleLookup with SEC_Roles and updates
+             GetAllStaff and GetAllUsers.
+Change History:
+Date of Check-in: 25-Dec-26    Developer: <developer name>
+*************************************************************/
+IF COL_LENGTH('dbo.HR_Staff', 'UserId') IS NULL
+    ALTER TABLE dbo.HR_Staff ADD UserId INT NULL;
+GO
+
+IF NOT EXISTS (SELECT 1 FROM sys.foreign_keys WHERE name = 'FK_HR_Staff_User')
+    ALTER TABLE dbo.HR_Staff
+    ADD CONSTRAINT FK_HR_Staff_User FOREIGN KEY (UserId) REFERENCES dbo.SEC_Users(Id) ON DELETE SET NULL;
+GO
+
+SET QUOTED_IDENTIFIER ON;
+GO
+
+IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = 'UX_HR_Staff_UserId' AND object_id = OBJECT_ID('dbo.HR_Staff'))
+    CREATE UNIQUE INDEX UX_HR_Staff_UserId ON dbo.HR_Staff(UserId) WHERE UserId IS NOT NULL;
+GO
+
+INSERT INTO dbo.StaffRoleLookup (Name)
+SELECT R.RoleName
+FROM dbo.SEC_Roles R
+WHERE NOT EXISTS (
+    SELECT 1 FROM dbo.StaffRoleLookup S
+    WHERE LOWER(LTRIM(RTRIM(S.Name))) = LOWER(LTRIM(RTRIM(R.RoleName)))
+);
+GO
+
+CREATE OR ALTER PROCEDURE [dbo].[GetAllStaff]
+AS
+BEGIN
+    SET NOCOUNT ON;
+    SELECT
+        S.Id,
+        COALESCE(S.FirstName + ' ', '') + COALESCE(S.LastName, '') AS FullName,
+        R.Name AS Role,
+        S.Department,
+        S.Phone,
+        S.JoiningDate,
+        S.BasicSalary,
+        COALESCE(NULLIF(S.Degree, N''), D.Degree) AS Degree,
+        COALESCE(NULLIF(S.Designation, N''), D.Designation) AS Designation,
+        COALESCE(NULLIF(S.Specialization, N''), D.Specialization) AS Specialization,
+        COALESCE(NULLIF(S.CurrentWorkplace, N''), D.CurrentWorkplace) AS CurrentWorkplace,
+        COALESCE(NULLIF(S.BMDCRegNo, N''), D.BMDCRegNo) AS BMDCRegNo,
+        S.UserId,
+        U.UserName
+    FROM HR_Staff S
+    LEFT JOIN StaffRoleLookup R ON R.Id = S.RoleLookupId
+    LEFT JOIN Doctors D ON D.Id = S.DoctorId
+    LEFT JOIN SEC_Users U ON U.Id = S.UserId
+    WHERE S.IsActive <> 0
+    ORDER BY S.FirstName, S.LastName
+END
+GO
+
+CREATE OR ALTER PROCEDURE [dbo].[GetAllUsers]
+AS
+BEGIN
+    SET NOCOUNT ON;
+    SELECT
+        U.Id,
+        U.UserName,
+        ISNULL(U.FullName, '') AS FullName,
+        U.RoleId,
+        ISNULL(R.RoleName, '') AS RoleName,
+        U.IsActive,
+        U.LastLoginOn,
+        S.Id AS StaffId
+    FROM SEC_Users U
+    LEFT JOIN SEC_Roles R ON R.Id = U.RoleId
+    LEFT JOIN HR_Staff S ON S.UserId = U.Id
+    ORDER BY U.UserName;
+END
+GO
+
+/************************************************************
+Original Script Date: 2026
+References
+API: IAPTPrescription
+Manager: APTPrescriptionManager
+Page: Pages.APT.APTConsultation, Pages.APT.APTPrescriptionView
+Description: Adds vitals (Temperature, BloodPressure, Pulse) and FollowUpNote
+             columns to APT_Prescriptions for smart prescription print format.
+Change History:
+Date of Check-in: 25-Dec-26    Developer: <developer name>
+*************************************************************/
+IF COL_LENGTH('dbo.APT_Prescriptions', 'Temperature') IS NULL
+    ALTER TABLE dbo.APT_Prescriptions ADD Temperature NVARCHAR(50) NULL;
+GO
+IF COL_LENGTH('dbo.APT_Prescriptions', 'BloodPressure') IS NULL
+    ALTER TABLE dbo.APT_Prescriptions ADD BloodPressure NVARCHAR(50) NULL;
+GO
+IF COL_LENGTH('dbo.APT_Prescriptions', 'Pulse') IS NULL
+    ALTER TABLE dbo.APT_Prescriptions ADD Pulse NVARCHAR(50) NULL;
+GO
+IF COL_LENGTH('dbo.APT_Prescriptions', 'FollowUpNote') IS NULL
+    ALTER TABLE dbo.APT_Prescriptions ADD FollowUpNote NVARCHAR(200) NULL;
+GO
+IF COL_LENGTH('dbo.APT_PrescriptionItems', 'IntervalDays') IS NULL
+    ALTER TABLE dbo.APT_PrescriptionItems ADD IntervalDays INT NULL;
 GO

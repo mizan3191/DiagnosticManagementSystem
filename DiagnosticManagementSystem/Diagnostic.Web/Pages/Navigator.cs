@@ -57,6 +57,7 @@ namespace Diagnostic.Web.Pages
         public const string HRStaffList = "/HR/HRStaffList";
         public const string HRStaffRegister = "/HR/HRStaffRegister";
         public const string HRStaffEdit = "/HR/HRStaffEdit";
+        public const string MyProfile = "/HR/MyProfile";
         public const string HRSalaryList = "/HR/HRSalaryList";
         public const string HRSalaryGenerate = "/HR/HRSalaryGenerate";
 

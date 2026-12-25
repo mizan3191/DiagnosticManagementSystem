@@ -46,6 +46,7 @@ namespace Diagnostic.Domain.Security
         public string RoleName { get; set; } = string.Empty;
         public bool IsActive { get; set; }
         public DateTime? LastLoginOn { get; set; }
+        public int? StaffId { get; set; }
     }
 
     public class SEC_RoleListDTO

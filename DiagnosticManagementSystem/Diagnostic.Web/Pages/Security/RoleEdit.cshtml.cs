@@ -6,7 +6,7 @@ using Microsoft.AspNetCore.Mvc;
 namespace Diagnostic.Web.Pages.Security
 {
     [Authorize]
-    public class RoleEditModel(ISecurity security, IDbLogger logger) : SecurityPage
+    public class RoleEditModel(ISecurity security, IHRStaff staffMangr, IDbLogger logger) : SecurityPage
     {
         protected override string ModuleKey => SecurityModules.Users;
 
@@ -31,6 +31,7 @@ namespace Diagnostic.Web.Pages.Security
         public string ErrorMessage { get; set; } = string.Empty;
 
         private readonly ISecurity m_Security = security;
+        private readonly IHRStaff m_Staff = staffMangr;
         private readonly IDbLogger m_Log = logger;
 
         private int CurrentRoleId => int.TryParse(User.FindFirst(SecurityClaims.RoleIdClaim)?.Value, out int id) ? id : 0;
@@ -142,6 +143,8 @@ namespace Diagnostic.Web.Pages.Security
                     RecordedBy = User.Identity?.Name ?? "system"
                 };
                 m_Security.CreateRole(newRole, SelectedModules);
+                if (!string.Equals(roleName, "Admin", StringComparison.OrdinalIgnoreCase))
+                    m_Staff.EnsureStaffRoleLookupId(roleName);
 
                 TempData["SuccessMessage"] = $"Role '{roleName}' created successfully.";
                 return RedirectToPage(Navigator.SECRoleList);

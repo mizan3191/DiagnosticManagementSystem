@@ -13,6 +13,9 @@ namespace Diagnostic.Web.Pages.HR
         /// <summary>True = picking a doctor fills First/Last name, phone, email and department (register page).</summary>
         public bool AutoFill { get; set; } = true;
 
+        /// <summary>True on Edit page so card header accent matches the Edit form theme.</summary>
+        public bool IsEdit { get; set; }
+
         // Current Staff.* doctor field values (kept across postbacks and edit loads)
         public string? CurrentWorkplace { get; set; }
         public string? Designation { get; set; }

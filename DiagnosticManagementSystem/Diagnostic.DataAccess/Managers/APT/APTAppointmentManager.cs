@@ -179,6 +179,13 @@ namespace Diagnostic.DataAccess.Managers.APT
                 existing.IsActive = true;
                 existing.RecordedBy = updatedBy;
 
+                // Keep Doctors.ConsultationFee in sync with the saved doctor fee
+                if (fee.HasValue)
+                {
+                    Doctor? doc = dbModel.Doctors.FirstOrDefault(d => d.Id == doctorId);
+                    if (doc != null) doc.ConsultationFee = fee.Value;
+                }
+
                 dbModel.SaveChanges();
                 return true;
             }
@@ -219,6 +226,7 @@ namespace Diagnostic.DataAccess.Managers.APT
                         StartTime = (sch?.StartTime ?? settings.StartTime).ToString(@"hh\:mm"),
                         EndTime = (sch?.EndTime ?? settings.EndTime).ToString(@"hh\:mm"),
                         WeeklyOffDays = sch?.WeeklyOffDays ?? string.Empty,
+                        HasCustomSchedule = sch != null,
                         Leaves = leaves.Where(l => l.DoctorId == doc.Id)
                             .Select(l => new APT_DoctorLeaveDTO
                             {

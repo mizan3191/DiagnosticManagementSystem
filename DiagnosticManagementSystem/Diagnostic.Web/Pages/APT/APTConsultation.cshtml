@@ -4,6 +4,50 @@
     ViewData["Title"] = Model.IsExisting ? "Edit Prescription" : "Consultation & Prescription";
 }
 
+<style>
+    /* ===== Clinical Notes rich-text editor (same as RPTReportEntry Interpretation / Comments) ===== */
+    .notes-toolbar {
+        display: flex; align-items: center; gap: 4px; flex-wrap: wrap;
+        padding: 5px 6px;
+        border: 1px solid #e2e8f0;
+        border-bottom: none;
+        border-radius: 10px 10px 0 0;
+        background: #f8fafc;
+    }
+    .notes-tool {
+        width: 30px; height: 28px;
+        display: inline-flex; align-items: center; justify-content: center;
+        border: 1px solid transparent;
+        border-radius: 7px;
+        background: transparent;
+        color: #475569;
+        font-size: 13.5px;
+        padding: 0;
+        transition: all .15s ease;
+    }
+    .notes-tool:hover { background: #e2e8f0; color: #0f172a; }
+    .notes-tool.active { background: #dbeafe; border-color: #bfdbfe; color: #2563eb; }
+    .notes-sep { width: 1px; height: 16px; background: #e2e8f0; margin: 0 4px; }
+    .notes-editor {
+        min-height: 92px;
+        max-height: 260px;
+        overflow-y: auto;
+        padding: 10px 13px;
+        border: 1px solid #e2e8f0;
+        border-radius: 0 0 10px 10px;
+        background: #fff;
+        font-size: 13.5px;
+        line-height: 1.55;
+        color: #1e293b;
+        outline: none;
+        transition: border-color .15s ease, box-shadow .15s ease;
+    }
+    .notes-editor:focus { border-color: #2563eb; box-shadow: 0 0 0 3px rgba(37, 99, 235, .1); }
+    .notes-editor:empty::before { content: attr(data-placeholder); color: #94a3b8; pointer-events: none; }
+    .notes-editor ul, .notes-editor ol { padding-left: 22px; margin: 2px 0; }
+    .notes-editor li { margin: 1px 0; }
+</style>
+
 <div class="page-title-bar">
     <h5><i class="bi bi-clipboard2-pulse me-2 text-success"></i>@(Model.IsExisting ? "Edit Prescription" : "Consultation & Prescription")</h5>
     <div class="d-flex gap-2">
@@ -79,24 +123,90 @@
         <form method="post" id="prescriptionForm">
             @Html.AntiForgeryToken()
             <input type="hidden" asp-for="Prescription.AppointmentId" value="@Model.AppointmentId" />
+            <input type="hidden" asp-for="Prescription.ChiefComplaint" id="chiefComplaintInput" />
+            <input type="hidden" asp-for="Prescription.Diagnosis" id="diagnosisInput" />
+            <input type="hidden" asp-for="Prescription.Advice" id="adviceInput" />
 
             <div class="row g-3">
                 <div class="col-lg-8">
-                    <!-- Chief Complaint & Diagnosis -->
+                    <!-- Clinical Notes (Rich-text editors matching RPTReportEntry) -->
                     <div class="card mb-3">
-                        <div class="card-header"><i class="bi bi-chat-square-text me-2 text-primary"></i>Clinical Notes</div>
+                        <div class="card-header">
+                            <i class="bi bi-chat-square-text me-2 text-primary"></i>Clinical Notes
+                            <small class="text-muted fw-normal ms-1">(supports bold, italic, underline &amp; lists)</small>
+                        </div>
                         <div class="card-body">
-                            <div class="mb-3">
-                                <label class="form-label fw-semibold">Chief Complaint</label>
-                                <textarea asp-for="Prescription.ChiefComplaint" class="form-control" rows="2" placeholder="Patient's chief complaint..."></textarea>
+                            <!-- Complaints -->
+                            <div class="mb-3" data-rich-group>
+                                <label class="form-label fw-semibold">Complaints</label>
+                                <div class="notes-toolbar" role="toolbar" aria-label="Complaints formatting">
+                                    <button type="button" class="notes-tool" data-cmd="bold" title="Bold (Ctrl+B)"><i class="bi bi-type-bold"></i></button>
+                                    <button type="button" class="notes-tool" data-cmd="italic" title="Italic (Ctrl+I)"><i class="bi bi-type-italic"></i></button>
+                                    <button type="button" class="notes-tool" data-cmd="underline" title="Underline (Ctrl+U)"><i class="bi bi-type-underline"></i></button>
+                                    <span class="notes-sep"></span>
+                                    <button type="button" class="notes-tool" data-cmd="insertUnorderedList" title="Bullet list"><i class="bi bi-list-ul"></i></button>
+                                    <button type="button" class="notes-tool" data-cmd="insertOrderedList" title="Numbered list"><i class="bi bi-list-ol"></i></button>
+                                    <span class="notes-sep"></span>
+                                    <button type="button" class="notes-tool" data-cmd="removeFormat" title="Clear formatting"><i class="bi bi-eraser"></i></button>
+                                </div>
+                                <div id="chiefComplaintEditor" class="notes-editor" contenteditable="true" role="textbox" aria-multiline="true"
+                                     data-target="chiefComplaintInput"
+                                     data-placeholder="e.g. Fever, 2 days. Sore throat, 2 days."></div>
                             </div>
-                            <div class="mb-3">
+
+                            <!-- Vitals -->
+                            <div class="row g-2 mb-3">
+                                <div class="col-md-4">
+                                    <label class="form-label fw-semibold">Temp</label>
+                                    <input asp-for="Prescription.Temperature" class="form-control" maxlength="50" placeholder="e.g. 100.4 °F" />
+                                </div>
+                                <div class="col-md-4">
+                                    <label class="form-label fw-semibold">BP</label>
+                                    <input asp-for="Prescription.BloodPressure" class="form-control" maxlength="50" placeholder="e.g. 111/76" />
+                                </div>
+                                <div class="col-md-4">
+                                    <label class="form-label fw-semibold">Pulse</label>
+                                    <input asp-for="Prescription.Pulse" class="form-control" maxlength="50" placeholder="e.g. 88" />
+                                </div>
+                            </div>
+
+                            <!-- Diagnosis -->
+                            <div class="mb-3" data-rich-group>
                                 <label class="form-label fw-semibold">Diagnosis</label>
-                                <textarea asp-for="Prescription.Diagnosis" class="form-control" rows="2" placeholder="Clinical diagnosis..."></textarea>
+                                <div class="notes-toolbar" role="toolbar" aria-label="Diagnosis formatting">
+                                    <button type="button" class="notes-tool" data-cmd="bold" title="Bold (Ctrl+B)"><i class="bi bi-type-bold"></i></button>
+                                    <button type="button" class="notes-tool" data-cmd="italic" title="Italic (Ctrl+I)"><i class="bi bi-type-italic"></i></button>
+                                    <button type="button" class="notes-tool" data-cmd="underline" title="Underline (Ctrl+U)"><i class="bi bi-type-underline"></i></button>
+                                    <span class="notes-sep"></span>
+                                    <button type="button" class="notes-tool" data-cmd="insertUnorderedList" title="Bullet list"><i class="bi bi-list-ul"></i></button>
+                                    <button type="button" class="notes-tool" data-cmd="insertOrderedList" title="Numbered list"><i class="bi bi-list-ol"></i></button>
+                                    <span class="notes-sep"></span>
+                                    <button type="button" class="notes-tool" data-cmd="removeFormat" title="Clear formatting"><i class="bi bi-eraser"></i></button>
+                                </div>
+                                <div id="diagnosisEditor" class="notes-editor" contenteditable="true" role="textbox" aria-multiline="true"
+                                     data-target="diagnosisInput"
+                                     data-placeholder="e.g. Acute pharyngitis"></div>
                             </div>
-                            <div class="mb-0">
-                                <label class="form-label fw-semibold">Advice / Instructions</label>
-                                <textarea asp-for="Prescription.Advice" class="form-control" rows="2" placeholder="Medical advice, lifestyle instructions..."></textarea>
+
+                            <!-- Advice -->
+                            <div class="mb-0" data-rich-group>
+                                <label class="form-label fw-semibold">Advice</label>
+                                <div class="notes-toolbar" role="toolbar" aria-label="Advice formatting">
+                                    <button type="button" class="notes-tool" data-cmd="bold" title="Bold (Ctrl+B)"><i class="bi bi-type-bold"></i></button>
+                                    <button type="button" class="notes-tool" data-cmd="italic" title="Italic (Ctrl+I)"><i class="bi bi-type-italic"></i></button>
+                                    <button type="button" class="notes-tool" data-cmd="underline" title="Underline (Ctrl+U)"><i class="bi bi-type-underline"></i></button>
+                                    <span class="notes-sep"></span>
+                                    <button type="button" class="notes-tool" data-cmd="insertUnorderedList" title="Bullet list"><i class="bi bi-list-ul"></i></button>
+                                    <button type="button" class="notes-tool" data-cmd="insertOrderedList" title="Numbered list"><i class="bi bi-list-ol"></i></button>
+                                    <span class="notes-sep"></span>
+                                    <button type="button" class="notes-tool" data-cmd="removeFormat" title="Clear formatting"><i class="bi bi-eraser"></i></button>
+                                </div>
+                                <div id="adviceEditor" class="notes-editor" contenteditable="true" role="textbox" aria-multiline="true"
+                                     data-target="adviceInput"
+                                     data-placeholder="e.g. Warm saline gargles three times a day."></div>
+                                <div class="form-text mt-2">
+                                    Use the toolbar (or Ctrl+B / Ctrl+I / Ctrl+U) for <strong>bold</strong> text and bullet / numbered lists.
+                                </div>
                             </div>
                         </div>
                     </div>
@@ -114,11 +224,11 @@
                                 <table class="table mb-0" id="medicineTable">
                                     <thead>
                                         <tr>
-                                            <th style="width:30%">Medicine Name</th>
-                                            <th style="width:15%">Dose</th>
-                                            <th style="width:20%">Frequency</th>
-                                            <th style="width:15%">Duration</th>
-                                            <th style="width:15%">Instructions</th>
+                                            <th style="width:31%">Medicine Name</th>
+                                            <th style="width:19%">Frequency</th>
+                                            <th style="width:20%">Instructions</th>
+                                            <th style="width:13%">Every (days)</th>
+                                            <th style="width:12%">Duration</th>
                                             <th style="width:5%"></th>
                                         </tr>
                                     </thead>
@@ -126,6 +236,22 @@
                                         <!-- JS will populate -->
                                     </tbody>
                                 </table>
+                            </div>
+                            <datalist id="freqOptions">
+                                <option value="1-0-0">Once morning</option>
+                                <option value="0-1-0">Once afternoon</option>
+                                <option value="0-0-1">Once night</option>
+                                <option value="1-1-0">Morning &amp; afternoon</option>
+                                <option value="1-0-1">Morning &amp; night</option>
+                                <option value="0-1-1">Afternoon &amp; night</option>
+                                <option value="1-1-1">3 times daily</option>
+                                <option value="1-1-1-1">4 times daily</option>
+                                <option value="As needed"></option>
+                                <option value="Stat">Single dose now</option>
+                            </datalist>
+                            <div class="px-3 py-2 text-muted small border-top bg-light bg-opacity-50">
+                                <i class="bi bi-lightbulb me-1"></i>
+                                <strong>Every (days):</strong> Leave blank (or <code>1</code>) for daily medicines. Enter e.g. <code>3</code> for every 3 days or <code>7</code> for every 7 days — only non-daily intervals are printed on the prescription.
                             </div>
                         </div>
                     </div>
@@ -143,7 +269,9 @@
                                 <button type="button" class="btn btn-sm btn-outline-info" onclick="setFollowUp(30)">+1 month</button>
                                 <button type="button" class="btn btn-sm btn-outline-secondary" onclick="clearFollowUp()">Clear</button>
                             </div>
-                            <div class="form-text">The patient will see this date as "Next visit" on their profile.</div>
+                            <div class="form-text mb-3">The patient will see this date as "Next visit" on their profile.</div>
+                            <label class="form-label">Follow-up Note (Optional)</label>
+                            <input asp-for="Prescription.FollowUpNote" class="form-control" maxlength="200" placeholder="e.g. Review" />
                         </div>
                     </div>
 
@@ -165,28 +293,103 @@
 
 @section Scripts {
 <script>
+    // ===== Rich-text editors for Complaints, Diagnosis & Advice (matches RPTReportEntry) =====
+    (function initRichEditors() {
+        const form = document.getElementById('prescriptionForm');
+        const groups = document.querySelectorAll('[data-rich-group]');
+        const syncFns = [];
+
+        groups.forEach(function (group) {
+            const editor = group.querySelector('.notes-editor');
+            if (!editor) return;
+            const input = document.getElementById(editor.dataset.target);
+            const tools = group.querySelectorAll('.notes-tool');
+            if (!input) return;
+
+            function isEmpty() {
+                const text = (editor.innerText || '').replace(/\u00a0/g, ' ').trim();
+                return text.length === 0 && !editor.querySelector('li');
+            }
+
+            function sync() {
+                input.value = isEmpty() ? '' : editor.innerHTML.trim();
+            }
+
+            function updateToolbar() {
+                const focused = document.activeElement === editor || editor.contains(window.getSelection()?.anchorNode);
+                tools.forEach(function (btn) {
+                    let on = false;
+                    if (focused) {
+                        try { on = document.queryCommandState(btn.dataset.cmd); } catch (e) { on = false; }
+                    }
+                    btn.classList.toggle('active', !!on);
+                });
+            }
+
+            // Load existing value (sanitized HTML from server or legacy plain text with line breaks)
+            const initial = (input.value || '').trim();
+            if (initial.length > 0) {
+                if (/<\/?(b|strong|i|em|u|br|p|div|ul|ol|li)\b/i.test(initial)) {
+                    editor.innerHTML = initial;
+                } else {
+                    editor.innerHTML = initial
+                        .replace(/&/g, '&amp;')
+                        .replace(/</g, '&lt;')
+                        .replace(/>/g, '&gt;')
+                        .replace(/\r?\n/g, '<br />');
+                }
+            }
+
+            editor.addEventListener('input', sync);
+            editor.addEventListener('keyup', updateToolbar);
+            editor.addEventListener('mouseup', updateToolbar);
+            editor.addEventListener('focus', updateToolbar);
+            editor.addEventListener('blur', function () {
+                if (isEmpty()) { editor.innerHTML = ''; sync(); }
+                tools.forEach(function (btn) { btn.classList.remove('active'); });
+            });
+
+            // Paste as plain text so copied web content cannot smuggle styles/markup
+            editor.addEventListener('paste', function (e) {
+                const text = (e.clipboardData || window.clipboardData).getData('text/plain');
+                e.preventDefault();
+                document.execCommand('insertText', false, text);
+            });
+
+            tools.forEach(function (btn) {
+                btn.addEventListener('mousedown', function (e) { e.preventDefault(); });
+                btn.addEventListener('click', function () {
+                    editor.focus();
+                    document.execCommand(btn.dataset.cmd, false, null);
+                    sync();
+                    updateToolbar();
+                });
+            });
+
+            syncFns.push(sync);
+        });
+
+        if (form) {
+            form.addEventListener('submit', function () {
+                syncFns.forEach(function (fn) { fn(); });
+            });
+        }
+    })();
+
     let rowIndex = 0;
 
-    function addMedicineRow(medicine = '', dose = '', freq = '', dur = '', inst = '') {
+    function addMedicineRow(medicine = '', freq = '', dur = '', inst = '', interval = '') {
         const idx = rowIndex++;
         const esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
         const row = `
         <tr id="row_${idx}">
             <td><input type="text" name="MedicineItems[${idx}].MedicineName" class="form-control form-control-sm" value="${esc(medicine)}" placeholder="e.g. Paracetamol 500mg" required /></td>
-            <td><input type="text" name="MedicineItems[${idx}].Dose" class="form-control form-control-sm" value="${esc(dose)}" placeholder="e.g. 1 tab" /></td>
             <td>
-                <select name="MedicineItems[${idx}].Frequency" class="form-select form-select-sm">
-                    <option value="">—</option>
-                    <option value="Once daily" ${freq === 'Once daily' ? 'selected' : ''}>Once daily</option>
-                    <option value="Twice daily" ${freq === 'Twice daily' ? 'selected' : ''}>Twice daily</option>
-                    <option value="3x daily" ${freq === '3x daily' ? 'selected' : ''}>3x daily</option>
-                    <option value="4x daily" ${freq === '4x daily' ? 'selected' : ''}>4x daily</option>
-                    <option value="As needed" ${freq === 'As needed' ? 'selected' : ''}>As needed</option>
-                    <option value="Stat" ${freq === 'Stat' ? 'selected' : ''}>Stat</option>
-                </select>
+                <input type="text" list="freqOptions" name="MedicineItems[${idx}].Frequency" class="form-control form-control-sm" value="${esc(freq)}" placeholder="e.g. 1-0-1" autocomplete="off" />
             </td>
-            <td><input type="text" name="MedicineItems[${idx}].Duration" class="form-control form-control-sm" value="${esc(dur)}" placeholder="e.g. 5 days" /></td>
             <td><input type="text" name="MedicineItems[${idx}].Instructions" class="form-control form-control-sm" value="${esc(inst)}" placeholder="After meals" /></td>
+            <td><input type="number" min="1" max="365" step="1" name="MedicineItems[${idx}].IntervalDays" class="form-control form-control-sm" value="${esc(interval)}" placeholder="Daily" title="Leave blank for daily; enter 3 or 7 for every 3/7 days" /></td>
+            <td><input type="text" name="MedicineItems[${idx}].Duration" class="form-control form-control-sm" value="${esc(dur)}" placeholder="e.g. 14" /></td>
             <td class="text-center">
                 <button type="button" class="btn btn-sm btn-outline-danger py-0" onclick="removeRow(${idx})">
                     <i class="bi bi-trash"></i>
@@ -217,7 +420,7 @@
         try { existing = @Html.Raw(string.IsNullOrWhiteSpace(Model.ExistingItemsJson) ? "[]" : Model.ExistingItemsJson); } catch (e) { existing = []; }
         if (Array.isArray(existing) && existing.length > 0) {
             existing.forEach(function (it) {
-                addMedicineRow(it.name, it.dose, it.freq, it.dur, it.inst);
+                addMedicineRow(it.name, it.freq, it.dur, it.inst, it.interval ?? '');
             });
         } else {
             addMedicineRow();

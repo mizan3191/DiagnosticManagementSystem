@@ -1,0 +1,178 @@
+@page
+@model Diagnostic.Web.Pages.HR.MyProfileModel
+@{
+    ViewData["Title"] = "My Profile";
+}
+
+<div class="page-title-bar">
+    <h5><i class="bi bi-person-circle me-2 text-primary"></i>My Profile</h5>
+    <span class="badge bg-primary bg-opacity-10 text-primary fw-semibold px-3 py-2" style="font-size:12px;">
+        <i class="bi bi-shield-check me-1"></i>@Model.RoleName
+    </span>
+</div>
+
+<div class="page-content">
+    @if (!string.IsNullOrEmpty(Model.SuccessMessage))
+    {
+        <div class="alert alert-success d-flex align-items-center gap-2 mb-3">
+            <i class="bi bi-check-circle-fill"></i> @Model.SuccessMessage
+        </div>
+    }
+    @if (!string.IsNullOrEmpty(Model.ErrorMessage))
+    {
+        <div class="alert alert-danger d-flex align-items-center gap-2 mb-3">
+            <i class="bi bi-exclamation-circle-fill"></i> @Model.ErrorMessage
+        </div>
+    }
+
+    <div class="row justify-content-center">
+        <div class="col-lg-8">
+            <form method="post">
+                @Html.AntiForgeryToken()
+
+                @if (Model.IsAdmin)
+                {
+                    <div class="card mb-3">
+                        <div class="card-header d-flex align-items-center justify-content-between">
+                            <span><i class="bi bi-person-badge me-2 text-primary"></i>Account Information</span>
+                            <span class="badge bg-dark bg-opacity-10 text-dark fw-semibold" style="font-size:11px;">Admin Account</span>
+                        </div>
+                        <div class="card-body">
+                            <div class="row g-3">
+                                <div class="col-md-6">
+                                    <label class="form-label">Username</label>
+                                    <input type="text" class="form-control bg-light" value="@Model.UserName" readonly />
+                                </div>
+                                <div class="col-md-6">
+                                    <label class="form-label">Full Name <span class="text-danger">*</span></label>
+                                    <input asp-for="FullName" class="form-control" required />
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                }
+                else
+                {
+                    <div class="card mb-3">
+                        <div class="card-header"><i class="bi bi-person-badge me-2 text-primary"></i>Personal Information</div>
+                        <div class="card-body">
+                            <div class="row g-3">
+                                <div class="col-md-6">
+                                    <label class="form-label">First Name <span class="text-danger">*</span></label>
+                                    <input asp-for="FirstName" class="form-control" required />
+                                </div>
+                                <div class="col-md-6">
+                                    <label class="form-label">Last Name</label>
+                                    <input asp-for="LastName" class="form-control" />
+                                </div>
+                                <div class="col-md-6">
+                                    <label class="form-label">Phone</label>
+                                    <input asp-for="Phone" data-phone class="form-control" placeholder="01XXXXXXXXX" inputmode="numeric" maxlength="11" pattern="0[0-9]{10}" title="11 digits, starting with 0" autocomplete="off" />
+                                </div>
+                                <div class="col-md-6">
+                                    <label class="form-label">Email</label>
+                                    <input asp-for="Email" type="email" class="form-control" />
+                                </div>
+                                <div class="col-md-6">
+                                    <label class="form-label">NID Number</label>
+                                    <input asp-for="NID" class="form-control" />
+                                </div>
+                                <div class="col-md-6">
+                                    <label class="form-label">Username</label>
+                                    <input type="text" class="form-control bg-light" value="@Model.UserName" readonly />
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="card mb-3">
+                        <div class="card-header"><i class="bi bi-briefcase me-2 text-primary"></i>Job Information</div>
+                        <div class="card-body">
+                            <div class="row g-3">
+                                <div class="col-md-4">
+                                    <div class="text-muted" style="font-size:11.5px;text-transform:uppercase;letter-spacing:.4px;">Role</div>
+                                    <div class="fw-semibold mt-1">@Model.RoleName</div>
+                                </div>
+                                <div class="col-md-4">
+                                    <div class="text-muted" style="font-size:11.5px;text-transform:uppercase;letter-spacing:.4px;">Department</div>
+                                    <div class="fw-semibold mt-1">@(string.IsNullOrWhiteSpace(Model.Department) ? "—" : Model.Department)</div>
+                                </div>
+                                <div class="col-md-4">
+                                    <div class="text-muted" style="font-size:11.5px;text-transform:uppercase;letter-spacing:.4px;">Joining Date</div>
+                                    <div class="fw-semibold mt-1">@Model.JoiningDate.ToString("dd MMM yyyy")</div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    @if (Model.IsDoctor)
+                    {
+                        <div class="card mb-3">
+                            <div class="card-header d-flex align-items-center justify-content-between">
+                                <span><i class="bi bi-heart-pulse me-2 text-primary"></i>Doctor Information</span>
+                                <span class="badge bg-primary bg-opacity-10 text-primary fw-semibold" style="font-size:11px;">Doctor Profile</span>
+                            </div>
+                            <div class="card-body">
+                                <div class="row g-3">
+                                    <div class="col-12">
+                                        <label class="form-label" for="CurrentWorkplace">
+                                            Currently Working At <span class="text-muted fw-normal">(Hospital / Organization)</span>
+                                        </label>
+                                        <input asp-for="CurrentWorkplace" id="CurrentWorkplace" class="form-control" maxlength="200" placeholder="e.g. Dhaka Medical College Hospital" />
+                                    </div>
+                                    <div class="col-md-6">
+                                        <label class="form-label" for="Designation">Designation</label>
+                                        <input asp-for="Designation" id="Designation" class="form-control" maxlength="200" placeholder="e.g. Consultant, Associate Professor" />
+                                    </div>
+                                    <div class="col-md-6">
+                                        <label class="form-label" for="Specialization">Specialist / Specialization</label>
+                                        <input asp-for="Specialization" id="Specialization" class="form-control" maxlength="200" placeholder="e.g. Cardiology, Medicine, Gynaecology" />
+                                    </div>
+                                    <div class="col-md-6">
+                                        <label class="form-label" for="Degree">Degree / Qualifications</label>
+                                        <input asp-for="Degree" id="Degree" class="form-control" maxlength="200" placeholder="e.g. MBBS, FCPS (Medicine)" />
+                                    </div>
+                                    <div class="col-md-6">
+                                        <label class="form-label" for="BMDCRegNo">
+                                            BMDC Reg. No. <span class="text-muted fw-normal">(optional)</span>
+                                        </label>
+                                        <input asp-for="BMDCRegNo" id="BMDCRegNo" class="form-control" maxlength="50" placeholder="e.g. A-12345" />
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    }
+                }
+
+                <div class="card mb-3">
+                    <div class="card-header"><i class="bi bi-shield-lock me-2 text-primary"></i>Change Password <span class="text-muted fw-normal" style="font-size:12px;">(optional)</span></div>
+                    <div class="card-body">
+                        <div class="row g-3">
+                            <div class="col-md-4">
+                                <label class="form-label" for="CurrentPassword">Current Password</label>
+                                <input asp-for="CurrentPassword" id="CurrentPassword" type="password" class="form-control" autocomplete="current-password" placeholder="Required to change" />
+                            </div>
+                            <div class="col-md-4">
+                                <label class="form-label" for="NewPassword">New Password</label>
+                                <input asp-for="NewPassword" id="NewPassword" type="password" class="form-control" minlength="6" autocomplete="new-password" placeholder="Minimum 6 characters" />
+                            </div>
+                            <div class="col-md-4">
+                                <label class="form-label" for="ConfirmPassword">Confirm New Password</label>
+                                <input asp-for="ConfirmPassword" id="ConfirmPassword" type="password" class="form-control" minlength="6" autocomplete="new-password" placeholder="Repeat new password" />
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="d-flex gap-2">
+                    <button type="submit" class="btn btn-primary px-4">
+                        <i class="bi bi-check-circle me-1"></i>Save Profile
+                    </button>
+                    <a href="/" class="btn btn-outline-secondary px-4">
+                        <i class="bi bi-arrow-left me-1"></i>Dashboard
+                    </a>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>

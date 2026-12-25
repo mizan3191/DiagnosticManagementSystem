@@ -42,13 +42,18 @@ namespace Diagnostic.Web.Pages
             {
                 if (IsDoctorLogin)
                 {
-                    // Doctors only see their own booked patients
+                    // Doctors only see their own booked patients (nothing else from the clinic)
                     DoctorName = User.FindFirst("fullname")?.Value ?? string.Empty;
-                    TodayAppointmentList = m_Apt.GetAppointments_ByDoctorId(CurrentDoctorId!.Value)
+                    var myAppointments = m_Apt.GetAppointments_ByDoctorId(CurrentDoctorId!.Value);
+                    TodayAppointmentList = myAppointments
                         .Where(a => a.AppointmentDate.Date == DateTime.Today)
                         .ToList();
                     TodayAppointments = TodayAppointmentList.Count;
-                    TotalPatients = m_Patient.GetAllPatients().Count;
+                    TotalPatients = myAppointments
+                        .Select(a => a.PatientCode)
+                        .Where(c => !string.IsNullOrWhiteSpace(c))
+                        .Distinct(StringComparer.OrdinalIgnoreCase)
+                        .Count();
                     return;
                 }
 

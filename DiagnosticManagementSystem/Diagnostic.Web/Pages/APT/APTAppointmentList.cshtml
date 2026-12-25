@@ -7,15 +7,18 @@
 <div class="page-title-bar">
     <h5><i class="bi bi-calendar-check me-2 text-primary"></i>@(Model.DoctorMode ? "My Appointments" : "Appointments")</h5>
     <div class="d-flex gap-2">
-        @if (Model.CanAccess(SecurityModules.Users))
+        @if (!Model.DoctorMode)
         {
-            <a href="/APT/APTSettings" class="btn btn-outline-secondary btn-sm">
-                <i class="bi bi-sliders me-1"></i>Slot Settings
+            @if (Model.CanAccess(SecurityModules.Users))
+            {
+                <a href="/APT/APTSettings" class="btn btn-outline-secondary btn-sm">
+                    <i class="bi bi-sliders me-1"></i>Slot Settings
+                </a>
+            }
+            <a href="/APT/APTAppointmentNew" class="btn btn-primary btn-sm">
+                <i class="bi bi-calendar-plus me-1"></i>Book Appointment
             </a>
         }
-        <a href="/APT/APTAppointmentNew" class="btn btn-primary btn-sm">
-            <i class="bi bi-calendar-plus me-1"></i>Book Appointment
-        </a>
     </div>
 </div>
 
@@ -69,7 +72,10 @@
                             <tr>
                                 <th>#</th>
                                 <th>Patient</th>
-                                <th>Doctor</th>
+                                @if (!Model.DoctorMode)
+                                {
+                                    <th>Doctor</th>
+                                }
                                 <th>Date</th>
                                 <th>Time</th>
                                 <th>Fee</th>
@@ -87,7 +93,10 @@
                                         <div class="fw-semibold" style="font-size:13px;">@apt.PatientName</div>
                                         <div class="text-muted" style="font-size:11px;">@apt.PatientCode</div>
                                     </td>
-                                    <td style="font-size:13px;">@apt.DoctorName</td>
+                                    @if (!Model.DoctorMode)
+                                    {
+                                        <td style="font-size:13px;">@apt.DoctorName</td>
+                                    }
                                     <td style="font-size:13px;">@apt.AppointmentDate.ToString("dd MMM yyyy")</td>
                                     <td style="font-size:13px;">
                                         @if (apt.IsWalkIn)
@@ -128,8 +137,12 @@
                                     </td>
                                     <td>
                                         <div class="table-actions">
-                                            <a href="/APT/APTAppointmentDetail/@apt.Id" class="btn btn-sm btn-light"><i class="bi bi-eye"></i></a>
-                                            <a href="/APT/APTConsultation/@apt.Id" class="btn btn-sm btn-primary" title="Consultation"><i class="bi bi-clipboard2-heart"></i></a>
+                                            <a href="/APT/APTAppointmentDetail/@apt.Id" class="btn btn-sm btn-light" title="Appointment Details"><i class="bi bi-eye"></i></a>
+                                            <a href="/APT/APTConsultation/@apt.Id" class="btn btn-sm btn-primary" title="@(apt.PrescriptionId is > 0 ? "Edit Prescription" : "Consultation")"><i class="bi bi-clipboard2-heart"></i></a>
+                                            @if (apt.PrescriptionId is > 0)
+                                            {
+                                                <a href="/APT/APTPrescriptionView/@apt.PrescriptionId" target="_blank" rel="noopener" class="btn btn-sm btn-outline-success" title="View / Print Prescription"><i class="bi bi-file-earmark-medical"></i></a>
+                                            }
                                         </div>
                                     </td>
                                 </tr>

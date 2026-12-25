@@ -1,6 +1,7 @@
 using Diagnostic.DataAccess;
 using Diagnostic.Common;
 using Diagnostic.Domain.APT;
+using Diagnostic.Domain.RPT;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
@@ -13,6 +14,7 @@ namespace Diagnostic.Web.Pages.APT
         public string Frequency { get; set; }
         public string Duration { get; set; }
         public string Instructions { get; set; }
+        public int? IntervalDays { get; set; }
     }
 
     [Authorize]
@@ -97,10 +99,14 @@ namespace Diagnostic.Web.Pages.APT
                 if (existing != null)
                 {
                     // Edit in place: keep the same prescription row and replace its medicine lines
-                    existing.ChiefComplaint = Prescription.ChiefComplaint;
-                    existing.Diagnosis = Prescription.Diagnosis;
-                    existing.Advice = Prescription.Advice;
+                    existing.ChiefComplaint = CleanRich(Prescription.ChiefComplaint);
+                    existing.Temperature = Clean(Prescription.Temperature);
+                    existing.BloodPressure = Clean(Prescription.BloodPressure);
+                    existing.Pulse = Clean(Prescription.Pulse);
+                    existing.Diagnosis = CleanRich(Prescription.Diagnosis);
+                    existing.Advice = CleanRich(Prescription.Advice);
                     existing.FollowUpDate = Prescription.FollowUpDate;
+                    existing.FollowUpNote = Clean(Prescription.FollowUpNote);
                     existing.RecordedBy = userName;
                     m_Prescription.UpdatePrescription(existing);
                     prescriptionId = existing.Id;
@@ -112,6 +118,13 @@ namespace Diagnostic.Web.Pages.APT
                 }
                 else
                 {
+                    Prescription.ChiefComplaint = CleanRich(Prescription.ChiefComplaint);
+                    Prescription.Temperature = Clean(Prescription.Temperature);
+                    Prescription.BloodPressure = Clean(Prescription.BloodPressure);
+                    Prescription.Pulse = Clean(Prescription.Pulse);
+                    Prescription.Diagnosis = CleanRich(Prescription.Diagnosis);
+                    Prescription.Advice = CleanRich(Prescription.Advice);
+                    Prescription.FollowUpNote = Clean(Prescription.FollowUpNote);
                     Prescription.RecordedBy = userName;
                     prescriptionId = m_Prescription.CreatePrescription(Prescription);
                 }
@@ -127,6 +140,7 @@ namespace Diagnostic.Web.Pages.APT
                         Frequency = item.Frequency,
                         Duration = item.Duration,
                         Instructions = item.Instructions,
+                        IntervalDays = item.IntervalDays is > 1 ? item.IntervalDays : null,
                         RecordedBy = userName
                     };
                     m_Prescription.CreatePrescriptionItem(prescItem);
@@ -165,9 +179,13 @@ namespace Diagnostic.Web.Pages.APT
             Prescription.Id = existing.Id;
             Prescription.AppointmentId = existing.AppointmentId;
             Prescription.ChiefComplaint = existing.ChiefComplaint;
+            Prescription.Temperature = existing.Temperature;
+            Prescription.BloodPressure = existing.BloodPressure;
+            Prescription.Pulse = existing.Pulse;
             Prescription.Diagnosis = existing.Diagnosis;
             Prescription.Advice = existing.Advice;
             Prescription.FollowUpDate = existing.FollowUpDate;
+            Prescription.FollowUpNote = existing.FollowUpNote;
             NewPrescriptionId = existing.Id;
 
             IList<APT_PrescriptionItemDTO> items = m_Prescription.GetPrescriptionItems_ByPrescriptionId(existing.Id);
@@ -177,7 +195,8 @@ namespace Diagnostic.Web.Pages.APT
                 Dose = x.Dose,
                 Frequency = x.Frequency,
                 Duration = x.Duration,
-                Instructions = x.Instructions
+                Instructions = x.Instructions,
+                IntervalDays = x.IntervalDays
             }).ToList();
 
             ExistingItemsJson = System.Text.Json.JsonSerializer.Serialize(
@@ -187,8 +206,18 @@ namespace Diagnostic.Web.Pages.APT
                     dose = x.Dose ?? string.Empty,
                     freq = x.Frequency ?? string.Empty,
                     dur = x.Duration ?? string.Empty,
-                    inst = x.Instructions ?? string.Empty
+                    inst = x.Instructions ?? string.Empty,
+                    interval = x.IntervalDays
                 }));
+        }
+
+        private static string? Clean(string? value) => string.IsNullOrWhiteSpace(value) ? null : value.Trim();
+
+        private static string? CleanRich(string? value)
+        {
+            if (ReportNotes.IsBlank(value)) return null;
+            string sanitized = ReportNotes.ToSafeDisplayHtml(value);
+            return ReportNotes.IsBlank(sanitized) ? null : sanitized;
         }
     }
 }

@@ -16,6 +16,9 @@ namespace Diagnostic.Domain.HR
         /// <summary>Doctors.Id when this staff member is a doctor (linked from the doctor master).</summary>
         public int? DoctorId { get; set; }
 
+        /// <summary>SEC_Users.Id login account linked to this staff member (every staff member has a login).</summary>
+        public int? UserId { get; set; }
+
         /// <summary>Academic qualifications (for Role = Doctor), e.g. "MBBS, FCPS (Medicine)".</summary>
         public string? Degree { get; set; }
 
@@ -66,6 +69,14 @@ namespace Diagnostic.Domain.HR
         public string? Specialization { get; set; }
         public string? CurrentWorkplace { get; set; }
         public string? BMDCRegNo { get; set; }
+        public int? UserId { get; set; }
+        public string? UserName { get; set; }
+    }
+
+    public class StaffRoleDTO
+    {
+        public int Id { get; set; }
+        public string Name { get; set; } = string.Empty;
     }
 
     public class HR_SalaryRecordListDTO

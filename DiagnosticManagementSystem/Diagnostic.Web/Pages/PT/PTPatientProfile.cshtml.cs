@@ -61,12 +61,22 @@ namespace Diagnostic.Web.Pages.PT
             try
             {
                 int pid = resolvedId.Value;
-                Detail = m_Patient.GetPatientDetail(pid);
                 Appointments = m_Appointment.GetAppointments_ByPatientId(pid);
+
+                // Doctors may only view patients who have an appointment booked under their own name
+                if (IsDoctorLogin)
+                {
+                    if (!Appointments.Any(a => a.DoctorId == CurrentDoctorId!.Value))
+                        return RedirectToPage("/Security/AccessDenied", new { module = SecurityModules.Appointments });
+
+                    Appointments = Appointments.Where(a => a.DoctorId == CurrentDoctorId!.Value).ToList();
+                }
+
+                Detail = m_Patient.GetPatientDetail(pid);
                 Prescriptions = m_Prescription.GetPrescriptions_ByPatientId(pid);
                 Reports = m_Report.GetReports_ByPatientId(pid);
                 TestOrders = m_TestOrder.GetTestOrders_ByPatientId(pid);
-                Invoices = m_Invoice.GetInvoices_ByPatientId(pid);
+                Invoices = IsDoctorLogin ? new List<BIL_InvoiceListDTO>() : m_Invoice.GetInvoices_ByPatientId(pid);
 
                 // Next visit: the follow-up date written on the most recent prescription
                 // (falls back to the nearest upcoming follow-up, then the latest one on record)

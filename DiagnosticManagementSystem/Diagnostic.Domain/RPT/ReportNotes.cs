@@ -103,6 +103,33 @@ namespace Diagnostic.Domain.RPT
             return text.Length == 0;
         }
 
+        private static readonly Regex EditorTagRegex = new(
+            @"</?(b|strong|i|em|u|br|p|div|ul|ol|li)\b[^>]*>",
+            RegexOptions.IgnoreCase | RegexOptions.Compiled);
+
+        /// <summary>
+        /// Returns safe HTML for rendering: rich editor HTML is sanitized via <see cref="Sanitize"/>;
+        /// legacy plain text is HTML-encoded with newlines converted to &lt;br /&gt;.
+        /// </summary>
+        public static string ToSafeDisplayHtml(string? value)
+        {
+            if (IsBlank(value)) return string.Empty;
+            if (EditorTagRegex.IsMatch(value!))
+                return Sanitize(value);
+
+            return WebUtility.HtmlEncode(value!.Trim()).Replace("\r\n", "\n").Replace("\r", "\n").Replace("\n", "<br />");
+        }
+
+        /// <summary>Converts saved rich-text HTML (or plain text) into a clean single-line summary for tables.</summary>
+        public static string ToPlainText(string? html)
+        {
+            if (string.IsNullOrWhiteSpace(html)) return string.Empty;
+            string s = Regex.Replace(html, @"<\s*(br|/p|/div|/li)\s*/?>", " ", RegexOptions.IgnoreCase);
+            s = Regex.Replace(s, "<[^>]*>", string.Empty);
+            s = WebUtility.HtmlDecode(s).Replace('\u00A0', ' ');
+            return Regex.Replace(s, @"\s+", " ").Trim();
+        }
+
         /// <summary>
         /// Template plain-text convention → notes-box HTML for the printed report:
         /// **text** = bold (a whole line wrapped in ** is a heading), "- " = bullet, blank line = gap.

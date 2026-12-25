@@ -85,7 +85,11 @@
                                     </td>
                                     <td>
                                         <div class="table-actions">
-                                            <a href="/Security/UserEdit/@u.Id" class="btn btn-sm btn-light" title="Edit"><i class="bi bi-pencil"></i></a>
+                                            <a href="/Security/UserEdit/@u.Id" class="btn btn-sm btn-light" title="Edit User"><i class="bi bi-pencil"></i></a>
+                                            @if (u.StaffId is > 0)
+                                            {
+                                                <a href="/HR/HRStaffEdit/@u.StaffId" class="btn btn-sm btn-light" title="Staff Profile"><i class="bi bi-person-badge"></i></a>
+                                            }
                                             <form method="post" asp-page-handler="Toggle" class="m-0">
                                                 @Html.AntiForgeryToken()
                                                 <input type="hidden" name="id" value="@u.Id" />

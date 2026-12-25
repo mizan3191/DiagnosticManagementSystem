@@ -11,6 +11,8 @@
     var canFinance = User.HasClaim(SecurityClaims.PermissionClaim, SecurityModules.Finance);
     var canAdmin = User.HasClaim(SecurityClaims.PermissionClaim, SecurityModules.Users);
     var roleName = User.FindFirst(System.Security.Claims.ClaimTypes.Role)?.Value ?? "";
+    var isDoctorLogin = User.HasClaim(c => c.Type == SecurityClaims.DoctorIdClaim)
+        || string.Equals(roleName, "Doctor", StringComparison.OrdinalIgnoreCase);
     var displayName = User.FindFirst(SecurityClaims.FullNameClaim)?.Value ?? User.Identity?.Name ?? "";
     var avatarChar = string.IsNullOrEmpty(displayName) ? "U" : displayName.Substring(0, 1).ToUpper();
 }
@@ -482,6 +484,21 @@
 
     <div class="sidebar-nav flex-grow-1 overflow-auto py-2">
 
+        @if (isDoctorLogin)
+        {
+            <a href="/" class="nav-link @(Context.Request.Path == "/" ? "active" : "")">
+                <i class="bi bi-grid-1x2"></i> Dashboard
+            </a>
+            <div class="nav-section-label">My Patients</div>
+            <a href="/APT/APTAppointmentList" class="nav-link @(Context.Request.Path.StartsWithSegments("/APT") ? "active" : "")">
+                <i class="bi bi-calendar-check"></i> My Appointments
+            </a>
+            <a href="/HR/MyProfile" class="nav-link @(Context.Request.Path.StartsWithSegments("/HR/MyProfile") ? "active" : "")">
+                <i class="bi bi-person-circle"></i> My Profile
+            </a>
+        }
+        else
+        {
         @if (canDashboard)
         {
             <a href="/" class="nav-link @(Context.Request.Path == "/" ? "active" : "")">
@@ -578,16 +595,31 @@
                 <i class="bi bi-sliders"></i> Appointment Settings
             </a>
         }
+        }
     </div>
 
     <div class="sidebar-footer">
-        <div class="d-flex align-items-center gap-2">
-            <div class="sidebar-user-avatar">@avatarChar</div>
-            <div>
-                <div class="text-white fw-semibold" style="font-size:13px;">@displayName</div>
-                <div class="text-secondary" style="font-size:11px;">@roleName</div>
+        <a href="/HR/MyProfile" class="d-flex align-items-center gap-2 text-decoration-none p-2 rounded-3"
+           style="transition:background 0.15s ease;margin:-8px -8px 8px;"
+           onmouseover="this.style.background='rgba(255,255,255,0.08)'"
+           onmouseout="this.style.background='transparent'"
+           title="Open My Profile">
+            <div class="sidebar-user-avatar flex-shrink-0">@avatarChar</div>
+            <div class="flex-grow-1 overflow-hidden">
+                <div class="text-white fw-semibold text-truncate" style="font-size:13px;">@displayName</div>
+                <div class="text-secondary text-truncate" style="font-size:11px;">@roleName · My Profile</div>
             </div>
-        </div>
+            <i class="bi bi-chevron-right text-secondary" style="font-size:12px;"></i>
+        </a>
+        <form method="post" action="/Security/Logout" class="m-0">
+            @Html.AntiForgeryToken()
+            <button type="submit" class="btn btn-sm w-100 d-flex align-items-center justify-content-center gap-2"
+                    style="background:rgba(239,68,68,0.12);color:#fca5a5;border:1px solid rgba(239,68,68,0.28);border-radius:8px;padding:7px 12px;font-weight:500;transition:all 0.15s ease;"
+                    onmouseover="this.style.background='#dc2626';this.style.color='#fff';this.style.borderColor='#dc2626';"
+                    onmouseout="this.style.background='rgba(239,68,68,0.12)';this.style.color='#fca5a5';this.style.borderColor='rgba(239,68,68,0.28)';">
+                <i class="bi bi-box-arrow-right"></i> Logout
+            </button>
+        </form>
     </div>
 </nav>
 

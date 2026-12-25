@@ -5,9 +5,13 @@ namespace Diagnostic.Domain.APT
         public int Id { get; set; }
         public int AppointmentId { get; set; }
         public string ChiefComplaint { get; set; }
+        public string? Temperature { get; set; }
+        public string? BloodPressure { get; set; }
+        public string? Pulse { get; set; }
         public string Diagnosis { get; set; }
         public string Advice { get; set; }
         public DateTime? FollowUpDate { get; set; }
+        public string? FollowUpNote { get; set; }
         public bool IsActive { get; set; } = true;
         public string RecordedBy { get; set; } = string.Empty;
         public DateTime RecordedOn { get; set; } = DateTime.Now;
@@ -22,6 +26,8 @@ namespace Diagnostic.Domain.APT
         public string Frequency { get; set; }
         public string Duration { get; set; }
         public string Instructions { get; set; }
+        /// <summary>Repeat interval in days (null or 1 = daily; e.g. 3 = every 3 days, 7 = every 7 days).</summary>
+        public int? IntervalDays { get; set; }
         public bool IsActive { get; set; } = true;
         public string RecordedBy { get; set; } = string.Empty;
         public DateTime RecordedOn { get; set; } = DateTime.Now;
@@ -38,11 +44,19 @@ namespace Diagnostic.Domain.APT
         public string Gender { get; set; }
         public string DoctorName { get; set; } = string.Empty;
         public string DoctorSpecialization { get; set; }
+        public string? DoctorDegree { get; set; }
+        public string? DoctorDesignation { get; set; }
+        public string? DoctorWorkplace { get; set; }
+        public string? DoctorBMDCRegNo { get; set; }
         public DateTime AppointmentDate { get; set; }
         public string ChiefComplaint { get; set; }
+        public string? Temperature { get; set; }
+        public string? BloodPressure { get; set; }
+        public string? Pulse { get; set; }
         public string Diagnosis { get; set; }
         public string Advice { get; set; }
         public DateTime? FollowUpDate { get; set; }
+        public string? FollowUpNote { get; set; }
         public IList<APT_PrescriptionItemDTO> Items { get; set; } = new List<APT_PrescriptionItemDTO>();
     }
 
@@ -70,5 +84,6 @@ namespace Diagnostic.Domain.APT
         public string Frequency { get; set; }
         public string Duration { get; set; }
         public string Instructions { get; set; }
+        public int? IntervalDays { get; set; }
     }
 }

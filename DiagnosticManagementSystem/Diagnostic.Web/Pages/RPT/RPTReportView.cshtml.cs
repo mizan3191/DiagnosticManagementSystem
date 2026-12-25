@@ -4,6 +4,7 @@ using Diagnostic.Domain.LAB;
 using Diagnostic.Domain.RPT;
 using Diagnostic.Domain.SET;
 using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
 using System.Text.Json;
 
 namespace Diagnostic.Web.Pages.RPT
@@ -44,7 +45,7 @@ namespace Diagnostic.Web.Pages.RPT
         private readonly ISettings m_Settings = settingsMangr;
         private readonly IDbLogger m_Log = logger;
 
-        public void OnGet(int id)
+        public IActionResult OnGet(int id)
         {
             try
             {
@@ -52,7 +53,16 @@ namespace Diagnostic.Web.Pages.RPT
                 Center = m_Settings.GetCenterSettings();
 
                 Report = m_Report.GetReport(id);
-                if (Report == null) return;
+                if (Report == null) return Page();
+
+                // Doctors may only view reports belonging to patients booked under their own name
+                if (IsDoctorLogin)
+                {
+                    bool isOwnPatient = m_Appointment.GetAppointments_ByPatientId(Report.PatientId)
+                        .Any(a => a.DoctorId == CurrentDoctorId!.Value);
+                    if (!isOwnPatient)
+                        return RedirectToPage("/Security/AccessDenied", new { module = SecurityModules.Appointments });
+                }
 
                 var patient = m_Patient.GetPatientDetail(Report.PatientId);
                 PatientName = patient != null ? $"{patient.FirstName} {patient.LastName}".Trim() : "—";
@@ -203,6 +213,8 @@ namespace Diagnostic.Web.Pages.RPT
                         Flag = flag
                     });
                 }
+
+                return Page();
             }
             catch (Exception ex)
             {
