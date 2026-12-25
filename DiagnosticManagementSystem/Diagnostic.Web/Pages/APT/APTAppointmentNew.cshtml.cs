@@ -12,6 +12,7 @@ namespace Diagnostic.Web.Pages.APT
         IPTPatient patientMangr,
         IDbLogger logger) : SecurityPage
     {
+        protected override string ModuleKey => SecurityModules.Appointments;
         [BindProperty]
         public APT_Appointment Appointment { get; set; } = new();
         public IList<PT_PatientListDTO> PatientList { get; set; } = new List<PT_PatientListDTO>();
@@ -50,7 +51,7 @@ namespace Diagnostic.Web.Pages.APT
                     return Page();
                 }
 
-                Appointment.StatusLookupId = 1; // Scheduled
+                Appointment.StatusLookupId = 1; // Pending
                 Appointment.RecordedBy = User.Identity?.Name ?? "system";
                 int newId = m_Appointment.CreateAppointment(Appointment);
 

@@ -1,0 +1,120 @@
+﻿@page
+@model Diagnostic.Web.Pages.Security.UserListModel
+@{
+    ViewData["Title"] = "User Management";
+}
+
+<div class="page-title-bar">
+    <h5><i class="bi bi-person-gear me-2 text-primary"></i>User Management</h5>
+    <a href="/Security/UserEdit" class="btn btn-primary btn-sm">
+        <i class="bi bi-person-plus me-1"></i>Add User
+    </a>
+</div>
+
+<div class="page-content">
+    @if (!string.IsNullOrEmpty(Model.SuccessMessage))
+    {
+        <div class="alert alert-success d-flex align-items-center gap-2 mb-3">
+            <i class="bi bi-check-circle-fill"></i> @Model.SuccessMessage
+        </div>
+    }
+    @if (!string.IsNullOrEmpty(Model.ErrorMessage))
+    {
+        <div class="alert alert-danger d-flex align-items-center gap-2 mb-3">
+            <i class="bi bi-exclamation-circle-fill"></i> @Model.ErrorMessage
+        </div>
+    }
+
+    <div class="card premium-table-card">
+        <div class="table-toolbar">
+            <div class="table-toolbar-title">
+                <span><i class="bi bi-person-gear me-2 text-primary"></i>System Users</span>
+                <span class="table-resolution" data-table-count="#userTable"></span>
+            </div>
+            <div class="table-search-wrap">
+                <i class="bi bi-search"></i>
+                <input type="text" class="form-control table-search" data-table-search="#userTable" placeholder="Search user..." autocomplete="off" />
+                <button type="button" class="table-search-clear" data-clear-for="#userTable" aria-label="Clear search"><i class="bi bi-x-lg"></i></button>
+            </div>
+        </div>
+        <div class="card-body p-0">
+            @if (Model.Users.Count > 0)
+            {
+                <div class="table-responsive">
+                    <table class="table table-hover mb-0" id="userTable">
+                        <thead>
+                            <tr>
+                                <th>#</th>
+                                <th>Username</th>
+                                <th>Full Name</th>
+                                <th>Role</th>
+                                <th>Status</th>
+                                <th>Last Login</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @{ int i = 1; }
+                            @foreach (var u in Model.Users)
+                            {
+                                <tr>
+                                    <td class="text-muted is-index">@i++</td>
+                                    <td>
+                                        <div class="d-flex align-items-center gap-2">
+                                            <div class="d-flex align-items-center justify-content-center rounded-circle text-white fw-bold"
+                                                 style="width:32px;height:32px;font-size:12px;flex-shrink:0;background:#0f172a;">
+                                                @(string.IsNullOrEmpty(u.UserName) ? "?" : u.UserName.Substring(0, 1).ToUpper())
+                                            </div>
+                                            <span class="fw-semibold" style="font-size:13px;">@u.UserName</span>
+                                        </div>
+                                    </td>
+                                    <td style="font-size:13px;">@u.FullName</td>
+                                    <td><span class="badge bg-primary bg-opacity-10 text-primary">@u.RoleName</span></td>
+                                    <td>
+                                        @if (u.IsActive)
+                                        {
+                                            <span class="badge bg-success bg-opacity-10 text-success badge-status">Active</span>
+                                        }
+                                        else
+                                        {
+                                            <span class="badge bg-secondary bg-opacity-10 text-secondary badge-status">Inactive</span>
+                                        }
+                                    </td>
+                                    <td style="font-size:13px;">
+                                        @(u.LastLoginOn.HasValue ? u.LastLoginOn.Value.ToString("dd MMM yyyy HH:mm") : "—")
+                                    </td>
+                                    <td>
+                                        <div class="table-actions">
+                                            <a href="/Security/UserEdit/@u.Id" class="btn btn-sm btn-light" title="Edit"><i class="bi bi-pencil"></i></a>
+                                            <form method="post" asp-page-handler="Toggle" class="m-0">
+                                                @Html.AntiForgeryToken()
+                                                <input type="hidden" name="id" value="@u.Id" />
+                                                <button type="submit" class="btn btn-sm btn-light" title="@(u.IsActive ? "Deactivate" : "Activate")">
+                                                    <i class="bi @(u.IsActive ? "bi-pause-circle" : "bi-play-circle")"></i>
+                                                </button>
+                                            </form>
+                                            <form method="post" asp-page-handler="Delete" class="m-0"
+                                                  onsubmit="return confirm('Delete user @u.UserName? This cannot be undone.');">
+                                                @Html.AntiForgeryToken()
+                                                <input type="hidden" name="id" value="@u.Id" />
+                                                <button type="submit" class="btn btn-sm btn-light text-danger" title="Delete"><i class="bi bi-trash"></i></button>
+                                            </form>
+                                        </div>
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            }
+            else
+            {
+                <div class="text-center py-5 text-muted">
+                    <i class="bi bi-person-gear fs-1 opacity-25 d-block mb-2"></i>
+                    <strong>No users were found.</strong>
+                </div>
+            }
+        </div>
+    </div>
+</div>
+

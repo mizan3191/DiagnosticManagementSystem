@@ -1,4 +1,4 @@
-@page "{staffId?}"
+﻿@page "{staffId?}"
 @model Diagnostic.Web.Pages.HR.HRSalaryListModel
 @{
     ViewData["Title"] = "Salary Records";
@@ -13,66 +13,97 @@
 </div>
 
 <div class="page-content">
-    <div class="card mb-3">
-        <div class="card-body py-3">
-            <form method="get">
-                <div class="row g-2 align-items-end">
-                    <div class="col-md-2">
-                        <label class="form-label mb-1" style="font-size:12px;">Month</label>
-                        <select name="month" class="form-select form-select-sm" asp-for="SelectedMonth">
-                            @for (int m = 1; m <= 12; m++)
-                            {
-                                if (m == Model.SelectedMonth)
+    @if (Model.StaffId > 0)
+    {
+        <div class="card mb-3">
+            <div class="card-body py-3 d-flex align-items-center justify-content-between">
+                <div class="fw-semibold">
+                    <i class="bi bi-person-badge me-1"></i>Salary history@(string.IsNullOrEmpty(Model.StaffName) ? "" : " — " + Model.StaffName)
+                </div>
+                <a href="/HR/HRSalaryList" class="btn btn-sm btn-outline-secondary">
+                    <i class="bi bi-people me-1"></i>All Staff
+                </a>
+            </div>
+        </div>
+    }
+    else
+    {
+        <div class="card mb-3">
+            <div class="card-body py-3">
+                <form method="get">
+                    <div class="row g-2 align-items-end">
+                        <div class="col-md-2">
+                            <label class="form-label mb-1" style="font-size:12px;">Month</label>
+                            <select name="month" class="form-select form-select-sm" asp-for="SelectedMonth">
+                                @for (int m = 1; m <= 12; m++)
                                 {
-                                    <option value="@m" selected>@months[m - 1]</option>
+                                    if (m == Model.SelectedMonth)
+                                    {
+                                        <option value="@m" selected>@months[m - 1]</option>
+                                    }
+                                    else
+                                    {
+                                        <option value="@m">@months[m - 1]</option>
+                                    }
                                 }
-                                else
+                            </select>
+                        </div>
+                        <div class="col-md-2">
+                            <label class="form-label mb-1" style="font-size:12px;">Year</label>
+                            <select name="year" class="form-select form-select-sm" asp-for="SelectedYear">
+                                @for (int y = DateTime.Now.Year; y >= DateTime.Now.Year - 3; y--)
                                 {
-                                    <option value="@m">@months[m - 1]</option>
+                                    if (y == Model.SelectedYear)
+                                    {
+                                        <option value="@y" selected>@y</option>
+                                    }
+                                    else
+                                    {
+                                        <option value="@y">@y</option>
+                                    }
                                 }
-                            }
-                        </select>
-                    </div>
-                    <div class="col-md-2">
-                        <label class="form-label mb-1" style="font-size:12px;">Year</label>
-                        <select name="year" class="form-select form-select-sm" asp-for="SelectedYear">
-                            @for (int y = DateTime.Now.Year; y >= DateTime.Now.Year - 3; y--)
-                            {
-                                if (y == Model.SelectedYear)
-                                {
-                                    <option value="@y" selected>@y</option>
-                                }
-                                else
-                                {
-                                    <option value="@y">@y</option>
-                                }
-                            }
-                        </select>
-                    </div>
-                    <div class="col-md-2">
-                        <button type="submit" class="btn btn-primary btn-sm w-100">
-                            <i class="bi bi-search me-1"></i>Filter
-                        </button>
-                    </div>
-                    <div class="col-md-4 ms-auto text-end">
-                        <div class="fw-bold" style="font-size:14px;">
-                            Total Net Pay: <span class="text-primary">৳@Model.SalaryList.Sum(x => x.NetPay).ToString("N0")</span>
+                            </select>
+                        </div>
+                        <div class="col-md-2">
+                            <button type="submit" class="btn btn-primary btn-sm w-100">
+                                <i class="bi bi-search me-1"></i>Filter
+                            </button>
+                        </div>
+                        <div class="col-md-4 ms-auto text-end">
+                            <div class="fw-bold" style="font-size:14px;">
+                                Total Net Pay: <span class="text-primary">৳@Model.SalaryList.Sum(x => x.NetPay).ToString("N0")</span>
+                            </div>
                         </div>
                     </div>
-                </div>
-            </form>
+                </form>
+            </div>
         </div>
-    </div>
+    }
 
-    <div class="card">
-        <div class="card-header">
-            @months[Model.SelectedMonth - 1] @Model.SelectedYear — Salary Sheet
+    <div class="card premium-table-card">
+        <div class="table-toolbar">
+            <div class="table-toolbar-title">
+                @if (Model.StaffId > 0)
+                {
+                    <span><i class="bi bi-cash-stack me-2 text-primary"></i>@(string.IsNullOrEmpty(Model.StaffName) ? "Staff" : Model.StaffName) — Salary History</span>
+                }
+                else
+                {
+                    <span><i class="bi bi-cash-stack me-2 text-primary"></i>@months[Model.SelectedMonth - 1] @Model.SelectedYear — Salary Sheet</span>
+                }
+                <span class="table-resolution" data-table-count="#salaryTable"></span>
+            </div>
+            <div class="table-search-wrap">
+                <i class="bi bi-search"></i>
+                <input type="text" class="form-control table-search" data-table-search="#salaryTable" placeholder="Search staff..." autocomplete="off" />
+                <button type="button" class="table-search-clear" data-clear-for="#salaryTable" aria-label="Clear search"><i class="bi bi-x-lg"></i></button>
+            </div>
         </div>
         <div class="card-body p-0">
             @if (Model.SalaryList?.Count > 0)
             {
                 <div class="table-responsive">
-                    <table class="table table-hover mb-0">
+                    <table class="table table-hover mb-0" id="salaryTable">
                         <thead>
                             <tr>
                                 <th>#</th>
@@ -83,7 +114,10 @@
                                 <th>Deductions (৳)</th>
                                 <th>Net Pay (৳)</th>
                                 <th>Paid On</th>
-                                <th>Actions</th>
+                                @if (Model.StaffId == 0)
+                                {
+                                    <th>Actions</th>
+                                }
                             </tr>
                         </thead>
                         <tbody>
@@ -91,7 +125,7 @@
                             @foreach (var s in Model.SalaryList)
                             {
                                 <tr>
-                                    <td class="text-muted">@i++</td>
+                                    <td class="text-muted is-index">@i++</td>
                                     <td class="fw-semibold" style="font-size:13px;">@s.StaffName</td>
                                     <td><span class="badge bg-primary bg-opacity-10 text-primary">@s.Role</span></td>
                                     <td>@s.BasicSalary.ToString("N0")</td>
@@ -101,22 +135,25 @@
                                     <td style="font-size:12px;">
                                         @(s.PaidOn.HasValue ? s.PaidOn.Value.ToString("dd MMM yyyy") : "—")
                                     </td>
-                                    <td>
-                                        <a href="/HR/HRSalarySlip/@s.Id" class="btn btn-sm btn-light" title="Print Slip">
-                                            <i class="bi bi-printer"></i>
-                                        </a>
-                                    </td>
+                                    @if (Model.StaffId == 0)
+                                    {
+                                        <td>
+                                            <a href="/HR/HRSalarySlip/@s.Id" class="btn btn-sm btn-light" title="Print Slip">
+                                                <i class="bi bi-printer"></i>
+                                            </a>
+                                        </td>
+                                    }
                                 </tr>
                             }
                         </tbody>
-                        <tfoot class="table-light">
+                        <tfoot>
                             <tr class="fw-bold">
                                 <td colspan="3">Total</td>
                                 <td>৳@Model.SalaryList.Sum(x => x.BasicSalary).ToString("N0")</td>
                                 <td class="text-success">৳@Model.SalaryList.Sum(x => x.Allowances).ToString("N0")</td>
                                 <td class="text-danger">৳@Model.SalaryList.Sum(x => x.Deductions).ToString("N0")</td>
                                 <td class="text-primary">৳@Model.SalaryList.Sum(x => x.NetPay).ToString("N0")</td>
-                                <td colspan="2"></td>
+                                <td colspan="@(Model.StaffId == 0 ? 2 : 1)"></td>
                             </tr>
                         </tfoot>
                     </table>

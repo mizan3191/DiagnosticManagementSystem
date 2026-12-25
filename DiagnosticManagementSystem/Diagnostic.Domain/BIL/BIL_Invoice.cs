@@ -11,6 +11,11 @@ namespace Diagnostic.Domain.BIL
         public decimal PaidAmount { get; set; }
         public decimal DueAmount { get; set; }
         public int? PaymentMethodLookupId { get; set; }
+        public string? ReferredBy { get; set; }
+        public decimal DiscountAmount { get; set; }
+        public decimal? DiscountPercent { get; set; }
+        public string? DiscountReason { get; set; }
+        public string? PreparedBy { get; set; }
         public bool IsActive { get; set; } = true;
         public string RecordedBy { get; set; } = string.Empty;
         public DateTime RecordedOn { get; set; } = DateTime.Now;
@@ -21,8 +26,10 @@ namespace Diagnostic.Domain.BIL
         public int Id { get; set; }
         public int InvoiceId { get; set; }
         public string Description { get; set; } = string.Empty;
+        public int? TestId { get; set; }
         public int Quantity { get; set; } = 1;
         public decimal UnitPrice { get; set; }
+        public decimal Discount { get; set; }
         public decimal Total { get; set; }
         public bool IsActive { get; set; } = true;
         public string RecordedBy { get; set; } = string.Empty;
@@ -36,7 +43,7 @@ namespace Diagnostic.Domain.BIL
         public decimal Amount { get; set; }
         public DateTime PaymentDate { get; set; } = DateTime.Now;
         public int? PaymentMethodLookupId { get; set; }
-        public string? Notes { get; set; }
+        public string Notes { get; set; }
         public bool IsActive { get; set; } = true;
         public string RecordedBy { get; set; } = string.Empty;
         public DateTime RecordedOn { get; set; } = DateTime.Now;
@@ -52,6 +59,6 @@ namespace Diagnostic.Domain.BIL
         public decimal TotalAmount { get; set; }
         public decimal PaidAmount { get; set; }
         public decimal DueAmount { get; set; }
-        public string? PaymentMethod { get; set; }
+        public string PaymentMethod { get; set; }
     }
 }

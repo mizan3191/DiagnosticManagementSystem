@@ -3,92 +3,346 @@
 @{
     ViewData["Title"] = "Report View";
     Layout = null;
+
+    string FmtDateTime(DateTime? d) => d.HasValue ? d.Value.ToString("dd/MM/yyyy hh:mm tt", System.Globalization.CultureInfo.InvariantCulture) : "—";
+
+    // Deterministic CSS barcode built from the patient code (visual only)
+    var bars = new List<(int W, bool Bar)>();
+    string seedText = string.IsNullOrEmpty(Model.BarcodeText) ? "0" : Model.BarcodeText;
+    int seed = 97;
+    foreach (char ch in seedText) seed = (seed * 33 + ch) % 9973;
+    for (int i = 0; i < 46; i++)
+    {
+        seed = (seed * 1103515245 + 12345) & 0x7fffffff;
+        bars.Add((1 + (seed % 3), i % 2 == 0));
+    }
+
+    // Page 1 = the report itself, then one separate page for each attached image
+    int totalPages = 1 + (Model.ReportImages?.Count ?? 0);
 }
 <!DOCTYPE html>
-<html>
+<html lang="en">
 <head>
     <meta charset="utf-8" />
-    <title>Report</title>
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Report — @Model.TestName</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet" />
+    <partial name="~/Pages/Print/_LetterheadCss.cshtml" />
     <style>
-        body { font-family: 'Segoe UI', sans-serif; font-size: 13px; }
-        @@media print { .no-print { display:none!important; } }
-        .rpt-header { background:#0d3b7a; color:white; padding:16px 20px; border-radius:6px 6px 0 0; }
-        .rpt-body { border:1px solid #dee2e6; border-top:none; border-radius:0 0 6px 6px; }
+        /* ===== Patient band columns ===== */
+        .pt-mid { flex: 0 0 35%; border-left: 1px solid #111827; padding: 0 12px; min-width: 0; }
+        .pt-mid .kv { font-size: 12px; }
+        .pt-right { flex: 0 0 19%; border-left: 1px solid #111827; padding-left: 10px; }
+
+        /* ===== Category heading + result table ===== */
+        .rpt-cat {
+            text-align: center;
+            font-size: 15px;
+            font-weight: 800;
+            letter-spacing: .03em;
+            text-transform: uppercase;
+            border-top: 1.2px solid #111827;
+            padding: 6px 0 5px;
+            margin-top: 2px;
+        }
+        .rpt-table { width: 100%; border-collapse: collapse; border: 1.6px solid #111827; table-layout: fixed; }
+        .rpt-table th, .rpt-table td {
+            border: 1px solid #111827;
+            padding: 3px 8px;
+            text-align: left;
+            vertical-align: top;
+            font-size: 12.2px;
+            line-height: 1.35;
+            word-wrap: break-word;
+        }
+        .rpt-table thead th {
+            background: #e8e8e8;
+            font-size: 11.5px;
+            font-weight: 800;
+            letter-spacing: .04em;
+            text-transform: uppercase;
+            padding: 3px 8px;
+        }
+        .rpt-table .c-test { width: 46%; }
+        .rpt-table .c-val { width: 17%; }
+        .rpt-table .c-unit { width: 15%; }
+        .rpt-table .c-ref { width: 22%; }
+        .rpt-table td.c-val { font-weight: 600; }
+        .rpt-table tr.rpt-sub td {
+            font-weight: 800;
+            font-size: 12px;
+            background: #fafafa;
+            padding-top: 4px;
+            padding-bottom: 3px;
+        }
+        .v-high { color: #b91c1c; }
+        .v-low { color: #b45309; }
+        .flag { font-weight: 800; margin-left: 2px; }
+
+        /* ===== Interpretation / comments box ===== */
+        .rpt-notes {
+            background: #eef1f6;
+            padding: 8px 13px 9px;
+            margin-top: 10px;
+            font-size: 11.5px;
+            line-height: 1.42;
+            color: #1f2937;
+        }
+        .rpt-notes .note-head { font-weight: 800; margin-top: 5px; }
+        .rpt-notes .note-head:first-child { margin-top: 0; }
+        .rpt-notes .note-p { margin-top: 1px; }
+        .rpt-notes .note-li { padding-left: 12px; position: relative; margin-top: 1px; }
+        .rpt-notes .note-li::before { content: "•"; position: absolute; left: 1px; }
+        .rpt-notes .note-gap { height: 4px; }
+
+        /* Rich text entered at result entry time (bold / italic / lists / paragraphs) */
+        .rpt-notes div { margin-top: 1px; }
+        .rpt-notes > div:first-child { margin-top: 0; }
+        .rpt-notes b, .rpt-notes strong { font-weight: 800; }
+        .rpt-notes i, .rpt-notes em { font-style: italic; }
+        .rpt-notes u { text-decoration: underline; }
+        .rpt-notes ul, .rpt-notes ol { margin: 2px 0; padding-left: 16px; }
+        .rpt-notes ul { list-style: disc; }
+        .rpt-notes ol { list-style: decimal; }
+        .rpt-notes li { margin-top: 1px; }
+
+        .rpt-end { text-align: center; font-size: 11.5px; margin: 9px 0 0; letter-spacing: .02em; }
+
+        /* ===== Attached image pages: one image per separate report page ===== */
+        .page.rpt-page { break-after: page; page-break-after: always; }
+        .page.rpt-page:last-of-type { break-after: auto; page-break-after: auto; }
+
+        .img-page-band {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            border-bottom: 1.4px solid #111827;
+            padding: 8px 0 7px;
+        }
+        .img-page-title { font-size: 14px; font-weight: 800; line-height: 1.25; }
+        .img-page-patient { font-size: 11.5px; color: #374151; margin-top: 2px; line-height: 1.4; }
+        .img-page-count {
+            flex: 0 0 auto;
+            font-size: 10.5px;
+            font-weight: 800;
+            letter-spacing: .05em;
+            text-transform: uppercase;
+            background: #eef1f6;
+            color: #1f2937;
+            padding: 4px 10px;
+            border-radius: 12px;
+            white-space: nowrap;
+        }
+        .img-page-frame {
+            flex: 1 1 auto;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 10px 0 6px;
+            min-height: 0;
+        }
+        .img-page-frame img {
+            display: block;
+            max-width: 100%;
+            max-height: 188mm;
+            width: auto;
+            height: auto;
+            object-fit: contain;
+            border: 1px solid #cbd5e1;
+            border-radius: 4px;
+            background: #fff;
+        }
+        .img-page-caption {
+            text-align: center;
+            font-size: 12.5px;
+            font-weight: 600;
+            color: #1f2937;
+            line-height: 1.35;
+            padding: 2px 12px 0;
+            word-break: break-word;
+        }
+        .img-page-num { text-align: center; font-size: 11.5px; padding: 8px 0 2px; }
+
+        @@media print {
+            .page.rpt-page { margin: 0; box-shadow: none; }
+        }
+
+        .report-missing { max-width: 480px; margin: 60px auto; background: #fff; padding: 24px; border-radius: 10px; text-align: center; color: #b45309; }
     </style>
 </head>
 <body>
-    <div class="container mt-3" style="max-width:800px;">
-        <div class="no-print mb-3 d-flex gap-2">
-            <button onclick="window.print()" class="btn btn-primary btn-sm"><i class="bi bi-printer me-1"></i>Print</button>
-            <a href="javascript:history.back()" class="btn btn-light btn-sm">← Back</a>
+    <div class="print-toolbar">
+        <button type="button" class="btn-print" onclick="window.print()">Print / Save PDF</button>
+        <a class="btn-back" href="javascript:history.back()">← Back</a>
+        <span class="toolbar-hint">A4 · choose "Save as PDF" as the printer to download</span>
+    </div>
+
+    @if (Model.Report == null)
+    {
+        <div class="report-missing">
+            <strong>Report not found.</strong><br />
+            <a href="javascript:history.back()">Go back</a>
         </div>
+    }
+    else
+    {
+        <div class="page rpt-page">
+            <partial name="~/Pages/Print/_LetterheadHeader.cshtml" model="Model.Center" />
 
-        @if (Model.Report == null)
-        {
-            <div class="alert alert-warning">Report not found.</div>
-        }
-        else
-        {
-            <div class="rpt-header">
-                <div class="row align-items-center">
-                    <div class="col-8">
-                        <h4 class="mb-0 fw-bold">Diagnostic Center</h4>
-                        <small class="opacity-75">Laboratory Report</small>
+            <div class="page-body">
+                <!-- Patient band -->
+                <div class="pt-band">
+                    <div class="pt-left">
+                        <div class="pt-name">@Model.PatientTitle @Model.PatientName</div>
+                        <div class="kv"><span class="k">Age / Sex</span><span class="c">:</span><span class="v">@Model.AgeSex</span></div>
+                        <div class="kv"><span class="k">Referred by</span><span class="c">:</span><span class="v">@Model.ReferredBy</span></div>
+                        <div class="kv"><span class="k">Reg. no.</span><span class="c">:</span><span class="v"><strong>@Model.PatientCode</strong></span></div>
                     </div>
-                    <div class="col-4 text-end">
-                        <small class="opacity-75">Date: @Model.Report.RecordedOn.ToString("dd MMM yyyy")</small>
+                    <div class="pt-mid">
+                        <div class="bc-row">
+                            <div class="barcode">
+                                @foreach (var b in bars)
+                                {
+                                    <span class="@(b.Bar ? "bc-bar" : "bc-space")" style="width:@(b.W)px"></span>
+                                }
+                            </div>
+                            <span class="bc-num">@Model.BarcodeText</span>
+                        </div>
+                        <div class="kv"><span class="k">Registered on</span><span class="c">:</span><span class="v">@FmtDateTime(Model.RegisteredOn)</span></div>
+                        <div class="kv"><span class="k">Collected on</span><span class="c">:</span><span class="v">@FmtDateTime(Model.CollectedOn)</span></div>
+                        <div class="kv"><span class="k">Received on</span><span class="c">:</span><span class="v">@FmtDateTime(Model.ReceivedOn)</span></div>
+                        <div class="kv"><span class="k">Reported on</span><span class="c">:</span><span class="v">@FmtDateTime(Model.ReportedOn)</span></div>
+                    </div>
+                    <div class="pt-right">
+                        <div class="qr-caption">Scan to download</div>
+                        <div class="qr-box" id="qrBox"></div>
                     </div>
                 </div>
-            </div>
-            <div class="rpt-body p-3">
-                <!-- Patient Info -->
-                <div class="row border-bottom pb-2 mb-3">
-                    <div class="col-md-6">
-                        <span class="text-muted small">Patient:</span>
-                        <strong class="ms-1">@Model.PatientName</strong>
-                        <span class="badge bg-primary ms-1">@Model.PatientCode</span>
-                    </div>
-                    <div class="col-md-6 text-md-end">
-                        <span class="text-muted small">Test:</span>
-                        <strong class="ms-1">@Model.TestName</strong>
-                    </div>
-                </div>
 
-                <!-- Report Fields -->
-                <table class="table table-bordered">
-                    <thead class="table-dark">
+                <!-- Category heading -->
+                <div class="rpt-cat">@Model.CategoryName</div>
+
+                <!-- Result table -->
+                <table class="rpt-table">
+                    <thead>
                         <tr>
-                            <th style="width:40%">Parameter</th>
-                            <th style="width:30%">Result</th>
-                            <th style="width:30%">Reference Range</th>
+                            <th class="c-test">TEST</th>
+                            <th class="c-val">VALUE</th>
+                            <th class="c-unit">UNIT</th>
+                            <th class="c-ref">REFERENCE</th>
                         </tr>
                     </thead>
                     <tbody>
                         @foreach (var field in Model.ReportFields)
                         {
+                            if (field.IsHeading)
+                            {
+                                <tr class="rpt-sub"><td colspan="4">@field.Label</td></tr>
+                                continue;
+                            }
+
                             <tr>
-                                <td class="fw-semibold">@field.Label</td>
-                                <td>@field.Value <small class="text-muted">@field.Unit</small></td>
-                                <td class="text-muted small">@field.ReferenceRange</td>
+                                <td class="c-test">@field.Label</td>
+                                <td class="c-val">
+                                    <span class="@(field.Flag == "High" ? "v-high" : field.Flag == "Low" ? "v-low" : "")">@field.Value</span>@if (field.Flag == "High")
+                                    {<span class="flag v-high">↑</span>}@if (field.Flag == "Low")
+                                    {<span class="flag v-low">↓</span>}
+                                </td>
+                                <td class="c-unit">@field.Unit</td>
+                                <td class="c-ref">@field.ReferenceRange</td>
                             </tr>
                         }
                     </tbody>
                 </table>
 
-                <div class="mt-4 pt-3 border-top d-flex justify-content-end gap-5">
-                    <div class="text-center">
-                        <div style="border-top:1px solid #333; width:160px; margin-top:40px;"></div>
-                        <small class="text-muted">Technician</small>
+                <!-- Interpretation / comments (entered on the report, else the template's default) -->
+                @if (!string.IsNullOrEmpty(Model.InterpretationHtml))
+                {
+                    <div class="rpt-notes">@Html.Raw(Model.InterpretationHtml)</div>
+                }
+
+                <!-- Attached images print on their own separate pages (below) -->
+
+                <div class="rpt-end">~~~ End of report ~~~</div>
+
+                <!-- Signatures -->
+                <div class="signs">
+                    <div class="sign">
+                        <div class="sign-space"></div>
+                        <div class="sign-name">@Model.Center.LabInchargeName</div>
+                        <div class="sign-desig">@Model.Center.LabInchargeDesignation</div>
                     </div>
-                    <div class="text-center">
-                        <div style="border-top:1px solid #333; width:160px; margin-top:40px;"></div>
-                        <small class="text-muted">Pathologist</small>
+                    <div class="sign-page">Page 1 of @totalPages</div>
+                    <div class="sign">
+                        <div class="sign-space"></div>
+                        <div class="sign-name">@Model.Center.PathologistName</div>
+                        <div class="sign-desig">@Model.Center.PathologistDesignation</div>
                     </div>
                 </div>
             </div>
+
+            <partial name="~/Pages/Print/_LetterheadFooter.cshtml" model="Model.Center" />
+        </div>
+
+        @for (int imgIdx = 0; imgIdx < Model.ReportImages.Count; imgIdx++)
+        {
+            var img = Model.ReportImages[imgIdx];
+            <div class="page rpt-page">
+                <partial name="~/Pages/Print/_LetterheadHeader.cshtml" model="Model.Center" />
+
+                <div class="page-body">
+                    <div class="img-page-band">
+                        <div>
+                            <div class="img-page-title">@Model.TestName</div>
+                            <div class="img-page-patient">
+                                @Model.PatientTitle @Model.PatientName &nbsp;·&nbsp; Reg. no.: @Model.PatientCode &nbsp;·&nbsp; @Model.AgeSex
+                            </div>
+                        </div>
+                        <div class="img-page-count">Image @(imgIdx + 1) of @Model.ReportImages.Count</div>
+                    </div>
+
+                    <div class="img-page-frame">
+                        <img src="/RPT/RPTReportImage/@img.Id" alt="@(string.IsNullOrWhiteSpace(img.Caption) ? "Report image" : img.Caption)" />
+                    </div>
+
+                    @if (!string.IsNullOrWhiteSpace(img.Caption))
+                    {
+                        <div class="img-page-caption">@img.Caption</div>
+                    }
+
+                    <div class="img-page-num">Page @(imgIdx + 2) of @totalPages</div>
+                </div>
+
+                <partial name="~/Pages/Print/_LetterheadFooter.cshtml" model="Model.Center" />
+            </div>
         }
-    </div>
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" />
+    }
+
+    <script src="~/lib/qrcode-generator/qrcode.js"></script>
+    <script>
+        (function () {
+            var box = document.getElementById('qrBox');
+            if (!box) return;
+            try {
+                var url = window.location.origin + window.location.pathname;
+                var qr = qrcode(0, 'M');
+                qr.addData(url);
+                qr.make();
+                box.innerHTML = qr.createSvgTag(2, 0);
+            } catch (e) {
+                box.innerHTML = '';
+            }
+        })();
+        @if (Model.AutoPrint)
+        {
+            <text>
+            window.addEventListener('load', function () {
+                setTimeout(function () { window.print(); }, 300);
+            });
+            </text>
+        }
+    </script>
 </body>
 </html>

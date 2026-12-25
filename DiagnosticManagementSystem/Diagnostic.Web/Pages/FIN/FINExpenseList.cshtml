@@ -1,4 +1,4 @@
-@page
+﻿@page
 @model Diagnostic.Web.Pages.FIN.FINExpenseListModel
 @{
     ViewData["Title"] = "Expense Management";
@@ -12,12 +12,25 @@
 </div>
 
 <div class="page-content">
-    <div class="card">
-        <div class="card-header d-flex align-items-center justify-content-between">
-            <span>All Expenses</span>
-            <div class="d-flex gap-2">
-                <input type="date" id="filterDate" class="form-control form-control-sm" style="width:160px;" />
-                <input type="text" id="searchInput" class="form-control form-control-sm" placeholder="Search..." style="width:180px;" />
+    <div class="card premium-table-card">
+        <div class="table-toolbar">
+            <div class="table-toolbar-title">
+                <span><i class="bi bi-receipt me-2 text-danger"></i>All Expenses</span>
+                <span class="table-resolution" data-table-count="#expenseTable"></span>
+            </div>
+            <div class="table-filters">
+                <div class="table-filter-field">
+                    <label for="expenseFilterDate">Date</label>
+                    <input type="date" id="expenseFilterDate" class="form-control form-control-sm" data-table-date="#expenseTable" title="Filter by date" aria-label="Filter by date" />
+                </div>
+                <div class="table-filter-field">
+                    <label for="expenseSearch">Search</label>
+                    <div class="table-search-wrap" style="width:230px;">
+                        <i class="bi bi-search"></i>
+                        <input type="text" id="expenseSearch" class="form-control table-search" data-table-search="#expenseTable" placeholder="Search expense..." autocomplete="off" />
+                        <button type="button" class="table-search-clear" data-clear-for="#expenseTable" aria-label="Clear search"><i class="bi bi-x-lg"></i></button>
+                    </div>
+                </div>
             </div>
         </div>
         <div class="card-body p-0">
@@ -40,8 +53,8 @@
                             @{ int i = 1; }
                             @foreach (var e in Model.ExpenseList)
                             {
-                                <tr>
-                                    <td class="text-muted">@i++</td>
+                                <tr data-date="@e.ExpenseDate.ToString("yyyy-MM-dd")">
+                                    <td class="text-muted is-index">@i++</td>
                                     <td><span class="badge bg-secondary bg-opacity-10 text-secondary">@e.Category</span></td>
                                     <td style="font-size:13px;">@e.Description</td>
                                     <td class="fw-semibold text-danger">@e.Amount.ToString("N2")</td>
@@ -53,7 +66,7 @@
                                 </tr>
                             }
                         </tbody>
-                        <tfoot class="table-light">
+                        <tfoot>
                             <tr class="fw-bold">
                                 <td colspan="3">Total</td>
                                 <td class="text-danger">৳@Model.ExpenseList.Sum(x => x.Amount).ToString("N2")</td>
@@ -74,13 +87,3 @@
     </div>
 </div>
 
-@section Scripts {
-<script>
-    document.getElementById('searchInput').addEventListener('keyup', function () {
-        const filter = this.value.toLowerCase();
-        document.querySelectorAll('#expenseTable tbody tr').forEach(row => {
-            row.style.display = row.textContent.toLowerCase().includes(filter) ? '' : 'none';
-        });
-    });
-</script>
-}

@@ -1,4 +1,4 @@
-----------------------------------------------------------------------------------------------
+﻿----------------------------------------------------------------------------------------------
 -- DiagnosticCenterBD — Stored Procedures
 -- Server: DESKTOP-QJN4D7V\SQLEXPRESS
 -- LAST RUN ON DEV SERVER: <date>
@@ -32,6 +32,11 @@ GO
 IF NOT EXISTS (SELECT * FROM sys.tables WHERE name = 'TestStatusLookup')
 CREATE TABLE TestStatusLookup (Id INT PRIMARY KEY IDENTITY, Name NVARCHAR(50));
 INSERT INTO TestStatusLookup (Name) VALUES ('Ordered'),('Sample Collected'),('Processing'),('Done');
+GO
+
+-- "Ready For Delivery" is offered once a test's report has been entered (Id = 5)
+IF NOT EXISTS (SELECT 1 FROM TestStatusLookup WHERE Name = N'Ready For Delivery')
+INSERT INTO TestStatusLookup (Name) VALUES (N'Ready For Delivery');
 GO
 
 IF NOT EXISTS (SELECT * FROM sys.tables WHERE name = 'PaymentMethodLookup')
@@ -448,14 +453,49 @@ Change History:
 Date of Check-in: 29-Nov-26    Developer: <developer name>
 *************************************************************/
 CREATE OR ALTER PROCEDURE [dbo].[GetNextPatientCode]
+@increment BIT = 1
 AS
 BEGIN
     SET NOCOUNT ON;
     DECLARE @nextNum INT;
-    UPDATE AutoGen WITH (TABLOCKX, HOLDLOCK)
-    SET @nextNum = LastNumber + 1, LastNumber = LastNumber + 1
-    WHERE GenType = 'Patient';
+    IF @increment = 1
+    BEGIN
+        UPDATE AutoGen WITH (TABLOCKX, HOLDLOCK)
+        SET @nextNum = LastNumber + 1, LastNumber = LastNumber + 1
+        WHERE GenType = 'Patient';
+    END
+    ELSE
+    BEGIN
+        -- Preview only: do not consume the number
+        SELECT @nextNum = LastNumber + 1 FROM AutoGen WHERE GenType = 'Patient';
+    END
     SELECT 'DX-' + RIGHT('0000' + CAST(@nextNum AS NVARCHAR), 4) AS PatientCode;
+END
+GO
+
+/************************************************************
+Original Script Date: 2026
+References
+API: IPTPatient
+Manager: PTPatientManager
+Page: Pages.APT.APTAppointmentNew
+Description: Returns all active doctors for the appointment booking dropdown.
+Change History:
+Date of Check-in: 23-Dec-26    Developer: <developer name>
+*************************************************************/
+CREATE OR ALTER PROCEDURE [dbo].[GetAllDoctors]
+AS
+BEGIN
+    SET NOCOUNT ON;
+    SELECT
+        D.Id,
+        COALESCE(D.FirstName + ' ', '') + COALESCE(D.LastName, '') AS FullName,
+        D.Specialization,
+        D.Phone,
+        D.ConsultationFee
+    FROM Doctors D
+    WHERE D.IsActive <> 0
+    ORDER BY D.FirstName, D.LastName
 END
 GO
 
@@ -891,6 +931,7 @@ BEGIN
     SET NOCOUNT ON;
     SELECT
         RT.Id,
+        RT.TestId,
         T.TestName,
         RT.TemplateName,
         RT.RecordedOn
@@ -944,13 +985,22 @@ Change History:
 Date of Check-in: 29-Nov-26    Developer: <developer name>
 *************************************************************/
 CREATE OR ALTER PROCEDURE [dbo].[GetNextInvoiceNo]
+@increment BIT = 1
 AS
 BEGIN
     SET NOCOUNT ON;
     DECLARE @nextNum INT;
-    UPDATE AutoGen WITH (TABLOCKX, HOLDLOCK)
-    SET @nextNum = LastNumber + 1, LastNumber = LastNumber + 1
-    WHERE GenType = 'Invoice';
+    IF @increment = 1
+    BEGIN
+        UPDATE AutoGen WITH (TABLOCKX, HOLDLOCK)
+        SET @nextNum = LastNumber + 1, LastNumber = LastNumber + 1
+        WHERE GenType = 'Invoice';
+    END
+    ELSE
+    BEGIN
+        -- Preview only: do not consume the number
+        SELECT @nextNum = LastNumber + 1 FROM AutoGen WHERE GenType = 'Invoice';
+    END
     SELECT 'INV-' + FORMAT(GETDATE(), 'yyyyMM') + '-' + RIGHT('000' + CAST(@nextNum AS NVARCHAR), 3) AS InvoiceNo;
 END
 GO
@@ -1034,6 +1084,7 @@ BEGIN
     SET NOCOUNT ON;
     SELECT
         SR.Id,
+        SR.StaffId,
         COALESCE(S.FirstName + ' ', '') + COALESCE(S.LastName, '') AS StaffName,
         R.Name AS Role,
         SR.Month,
@@ -1069,6 +1120,7 @@ BEGIN
     SET NOCOUNT ON;
     SELECT
         SR.Id,
+        SR.StaffId,
         COALESCE(S.FirstName + ' ', '') + COALESCE(S.LastName, '') AS StaffName,
         R.Name AS Role,
         SR.Month,
@@ -1149,24 +1201,26 @@ References
 API: IFINTransaction
 Manager: FINTransactionManager
 Page: Pages.FIN.FINDashboard
-Description: Returns income, expense and net total for a specific date.
+Description: Returns income (payments received), expense and net total for a specific date.
 Change History:
 Date of Check-in: 29-Nov-26    Developer: <developer name>
+Date of Check-in: 23-Dec-26    Developer: <developer name>
 *************************************************************/
 CREATE OR ALTER PROCEDURE [dbo].[GetDailySummary]
 @date DATE
 AS
 BEGIN
     SET NOCOUNT ON;
+    DECLARE @income DECIMAL(18,2), @expense DECIMAL(18,2);
+    SELECT @income = ISNULL(SUM(Amount), 0) FROM BIL_Payments WHERE IsActive <> 0 AND CAST(PaymentDate AS DATE) = @date;
+    SELECT @expense = ISNULL(SUM(Amount), 0) FROM FIN_Expenses WHERE IsActive <> 0 AND CAST(ExpenseDate AS DATE) = @date;
     SELECT
         @date AS Date,
-        ISNULL(SUM(CASE WHEN TransactionType = 1 THEN Amount ELSE 0 END), 0) AS TotalIncome,
-        ISNULL(SUM(CASE WHEN TransactionType = 2 THEN Amount ELSE 0 END), 0) AS TotalExpense,
-        ISNULL(SUM(CASE WHEN TransactionType = 1 THEN Amount ELSE -Amount END), 0) AS NetAmount,
-        0 AS TotalAppointments,
-        0 AS TotalTests
-    FROM FIN_Transactions
-    WHERE IsActive <> 0 AND CAST(TransactionDate AS DATE) = @date
+        @income AS TotalIncome,
+        @expense AS TotalExpense,
+        @income - @expense AS NetAmount,
+        (SELECT COUNT(*) FROM APT_Appointments A WHERE A.IsActive <> 0 AND CAST(A.AppointmentDate AS DATE) = @date) AS TotalAppointments,
+        (SELECT COUNT(*) FROM LAB_TestOrders O WHERE O.IsActive <> 0 AND CAST(O.OrderDate AS DATE) = @date) AS TotalTests
 END
 GO
 
@@ -1176,9 +1230,10 @@ References
 API: IFINTransaction
 Manager: FINTransactionManager
 Page: Pages.FIN.FINDashboard
-Description: Returns monthly income/expense summary.
+Description: Returns monthly income (payments received), expense and net summary.
 Change History:
 Date of Check-in: 29-Nov-26    Developer: <developer name>
+Date of Check-in: 23-Dec-26    Developer: <developer name>
 *************************************************************/
 CREATE OR ALTER PROCEDURE [dbo].[GetMonthlySummary]
 @month INT,
@@ -1186,22 +1241,784 @@ CREATE OR ALTER PROCEDURE [dbo].[GetMonthlySummary]
 AS
 BEGIN
     SET NOCOUNT ON;
+    DECLARE @income DECIMAL(18,2), @expense DECIMAL(18,2);
+    SELECT @income = ISNULL(SUM(Amount), 0) FROM BIL_Payments WHERE IsActive <> 0 AND MONTH(PaymentDate) = @month AND YEAR(PaymentDate) = @year;
+    SELECT @expense = ISNULL(SUM(Amount), 0) FROM FIN_Expenses WHERE IsActive <> 0 AND MONTH(ExpenseDate) = @month AND YEAR(ExpenseDate) = @year;
     SELECT
         @month AS Month,
         @year  AS Year,
-        ISNULL(SUM(CASE WHEN TransactionType = 1 THEN Amount ELSE 0 END), 0) AS TotalIncome,
-        ISNULL(SUM(CASE WHEN TransactionType = 2 THEN Amount ELSE 0 END), 0) AS TotalExpense,
-        ISNULL(SUM(CASE WHEN TransactionType = 1 THEN Amount ELSE -Amount END), 0) AS NetAmount
-    FROM FIN_Transactions
-    WHERE IsActive <> 0
-      AND MONTH(TransactionDate) = @month
-      AND YEAR(TransactionDate)  = @year
+        @income AS TotalIncome,
+        @expense AS TotalExpense,
+        @income - @expense AS NetAmount
 END
 GO
 
 -- ============================================================
 -- SAMPLE DATA (Optional - for testing)
 -- ============================================================
--- INSERT INTO Doctors (FirstName, LastName, Specialization, Phone, ConsultationFee, IsActive, RecordedBy)
--- VALUES ('Rafiq', 'Ahmed', 'General Physician', '01700000001', 500, 1, 'admin'),
---        ('Nasrin', 'Akter', 'Gynecologist', '01700000002', 800, 1, 'admin');
+IF NOT EXISTS (SELECT 1 FROM Doctors)
+INSERT INTO Doctors (FirstName, LastName, Specialization, Phone, ConsultationFee, IsActive, RecordedBy, RecordedOn)
+VALUES ('Rafiq', 'Ahmed', 'General Physician', '01700000001', 500, 1, 'admin', GETDATE()),
+       ('Nasrin', 'Akter', 'Gynecologist', '01700000002', 800, 1, 'admin', GETDATE());
+GO
+
+-- ============================================================
+-- SECURITY: DYNAMIC LOGIN, ROLES & PAGE PERMISSIONS
+-- ============================================================
+IF NOT EXISTS (SELECT * FROM sys.tables WHERE name = 'SEC_Roles')
+CREATE TABLE SEC_Roles (
+    Id          INT PRIMARY KEY IDENTITY,
+    RoleName    NVARCHAR(50)  NOT NULL UNIQUE,
+    Description NVARCHAR(200) NULL,
+    IsActive    BIT           NOT NULL DEFAULT 1,
+    RecordedBy  NVARCHAR(100) NULL,
+    RecordedOn  DATETIME      NOT NULL DEFAULT GETDATE()
+);
+GO
+
+IF NOT EXISTS (SELECT * FROM sys.tables WHERE name = 'SEC_RolePermissions')
+CREATE TABLE SEC_RolePermissions (
+    Id        INT PRIMARY KEY IDENTITY,
+    RoleId    INT          NOT NULL REFERENCES SEC_Roles(Id) ON DELETE CASCADE,
+    ModuleKey NVARCHAR(50) NOT NULL,
+    CONSTRAINT UQ_SEC_RolePermissions UNIQUE (RoleId, ModuleKey)
+);
+GO
+
+IF NOT EXISTS (SELECT * FROM sys.tables WHERE name = 'SEC_Users')
+CREATE TABLE SEC_Users (
+    Id           INT PRIMARY KEY IDENTITY,
+    UserName     NVARCHAR(50)  NOT NULL UNIQUE,
+    PasswordHash NVARCHAR(256) NOT NULL,
+    FullName     NVARCHAR(100) NULL,
+    RoleId       INT           NOT NULL REFERENCES SEC_Roles(Id),
+    IsActive     BIT           NOT NULL DEFAULT 1,
+    LastLoginOn  DATETIME      NULL,
+    RecordedBy   NVARCHAR(100) NULL,
+    RecordedOn   DATETIME      NOT NULL DEFAULT GETDATE()
+);
+GO
+
+-- Default roles
+IF NOT EXISTS (SELECT 1 FROM SEC_Roles)
+BEGIN
+    INSERT INTO SEC_Roles (RoleName, Description, RecordedBy) VALUES
+    ('Admin',         'Full access to every module',                  'system'),
+    ('Doctor',        'Patients, appointments, laboratory & reports', 'system'),
+    ('Receptionist',  'Patients, appointments & billing',             'system'),
+    ('Lab Technician','Laboratory & reports',                         'system'),
+    ('Accountant',    'Billing, salary & finance',                    'system');
+END
+GO
+
+-- Default permissions per role (only for roles that have none yet)
+DECLARE @DefaultPerms TABLE (RoleName NVARCHAR(50), ModuleKey NVARCHAR(50));
+INSERT INTO @DefaultPerms (RoleName, ModuleKey) VALUES
+    ('Admin','Dashboard'), ('Admin','Patients'), ('Admin','Appointments'), ('Admin','Laboratory'), ('Admin','Reports'),
+    ('Admin','Billing'), ('Admin','Staff'), ('Admin','Salary'), ('Admin','Finance'), ('Admin','Users'),
+    ('Doctor','Dashboard'), ('Doctor','Patients'), ('Doctor','Appointments'), ('Doctor','Laboratory'), ('Doctor','Reports'),
+    ('Receptionist','Dashboard'), ('Receptionist','Patients'), ('Receptionist','Appointments'), ('Receptionist','Billing'),
+    ('Lab Technician','Dashboard'), ('Lab Technician','Laboratory'), ('Lab Technician','Reports'),
+    ('Accountant','Dashboard'), ('Accountant','Billing'), ('Accountant','Salary'), ('Accountant','Finance');
+
+INSERT INTO SEC_RolePermissions (RoleId, ModuleKey)
+SELECT R.Id, D.ModuleKey
+FROM @DefaultPerms D
+INNER JOIN SEC_Roles R ON R.RoleName = D.RoleName
+WHERE NOT EXISTS (SELECT 1 FROM SEC_RolePermissions P WHERE P.RoleId = R.Id);
+GO
+
+-- Default admin user (admin / admin123 — PBKDF2-SHA256 hash, change the password from the UI)
+IF NOT EXISTS (SELECT 1 FROM SEC_Users)
+INSERT INTO SEC_Users (UserName, PasswordHash, FullName, RoleId, IsActive, RecordedBy)
+SELECT 'admin', 'PBKDF2$100000$KQKF1zyNMomeSfzpuAH40w==$k+8rNG6gI0uGCQBkpT9ysgGyCkoD3OBhahdbEL1keAo=', 'System Administrator', R.Id, 1, 'system'
+FROM SEC_Roles R WHERE R.RoleName = 'Admin';
+GO
+
+/************************************************************
+Original Script Date: 2026
+References
+API: ISecurity
+Manager: SecurityManager
+Page: Pages.Security.UserList
+Description: Returns all users with their role name for the user management grid.
+Change History:
+Date of Check-in: 23-Dec-26    Developer: <developer name>
+*************************************************************/
+CREATE OR ALTER PROCEDURE [dbo].[GetAllUsers]
+AS
+BEGIN
+    SET NOCOUNT ON;
+    SELECT
+        U.Id,
+        U.UserName,
+        ISNULL(U.FullName, '') AS FullName,
+        U.RoleId,
+        ISNULL(R.RoleName, '') AS RoleName,
+        U.IsActive,
+        U.LastLoginOn
+    FROM SEC_Users U
+    LEFT JOIN SEC_Roles R ON R.Id = U.RoleId
+    ORDER BY U.UserName;
+END
+GO
+
+/************************************************************
+Original Script Date: 2026
+References
+API: ISecurity
+Manager: SecurityManager
+Page: Pages.Security.RoleList
+Description: Returns all roles with user and permission counts for the role management grid.
+Change History:
+Date of Check-in: 23-Dec-26    Developer: <developer name>
+*************************************************************/
+CREATE OR ALTER PROCEDURE [dbo].[GetAllRoles]
+AS
+BEGIN
+    SET NOCOUNT ON;
+    SELECT
+        R.Id,
+        R.RoleName,
+        ISNULL(R.Description, '') AS Description,
+        R.IsActive,
+        (SELECT COUNT(*) FROM SEC_Users U WHERE U.RoleId = R.Id) AS UserCount,
+        (SELECT COUNT(*) FROM SEC_RolePermissions P WHERE P.RoleId = R.Id) AS PermissionCount
+    FROM SEC_Roles R
+    ORDER BY R.Id;
+END
+GO
+
+-- ============================================================
+-- SAMPLE DATA: UPAZILA-LEVEL DIAGNOSTIC TEST CATALOG
+-- 5 common categories, 4-6 tests each (Bangladesh upazila level)
+-- ============================================================
+IF NOT EXISTS (SELECT 1 FROM LAB_TestCategories WHERE Name = N'Hematology')
+    INSERT INTO LAB_TestCategories (Name, Description, IsActive, RecordedBy, RecordedOn) VALUES
+    (N'Hematology', N'Blood counts, hemoglobin, ESR and related blood tests', 1, 'system', GETDATE());
+IF NOT EXISTS (SELECT 1 FROM LAB_TestCategories WHERE Name = N'Biochemistry')
+    INSERT INTO LAB_TestCategories (Name, Description, IsActive, RecordedBy, RecordedOn) VALUES
+    (N'Biochemistry', N'Blood sugar, creatinine, bilirubin, liver enzymes and other chemistry tests', 1, 'system', GETDATE());
+IF NOT EXISTS (SELECT 1 FROM LAB_TestCategories WHERE Name = N'Serology')
+    INSERT INTO LAB_TestCategories (Name, Description, IsActive, RecordedBy, RecordedOn) VALUES
+    (N'Serology', N'Antigen/antibody tests: typhoid, ASO, CRP, hepatitis, dengue', 1, 'system', GETDATE());
+IF NOT EXISTS (SELECT 1 FROM LAB_TestCategories WHERE Name = N'Clinical Pathology (Urine & Stool)')
+    INSERT INTO LAB_TestCategories (Name, Description, IsActive, RecordedBy, RecordedOn) VALUES
+    (N'Clinical Pathology (Urine & Stool)', N'Routine urine, stool and pregnancy tests', 1, 'system', GETDATE());
+IF NOT EXISTS (SELECT 1 FROM LAB_TestCategories WHERE Name = N'Microbiology')
+    INSERT INTO LAB_TestCategories (Name, Description, IsActive, RecordedBy, RecordedOn) VALUES
+    (N'Microbiology', N'Culture & sensitivity, AFB and Gram stain', 1, 'system', GETDATE());
+GO
+
+UPDATE LAB_TestCategories SET Description = N'Blood counts, hemoglobin, ESR and related blood tests'
+WHERE Name = N'Hematology' AND Description IS NULL;
+UPDATE LAB_TestCategories SET Description = N'Blood sugar, creatinine, bilirubin, liver enzymes and other chemistry tests'
+WHERE Name = N'Biochemistry' AND Description = N'Chemistry tests';
+UPDATE LAB_TestCategories SET Description = N'Antigen/antibody tests: typhoid, ASO, CRP, hepatitis, dengue'
+WHERE Name = N'Serology' AND Description = N'Antigen/antibody tests';
+GO
+
+DECLARE @Tests TABLE (
+    CategoryName    NVARCHAR(200),
+    TestName        NVARCHAR(200),
+    TestCode        NVARCHAR(50),
+    Price           DECIMAL(10,2),
+    SampleType      NVARCHAR(100),
+    TurnaroundHours INT
+);
+
+INSERT INTO @Tests (CategoryName, TestName, TestCode, Price, SampleType, TurnaroundHours) VALUES
+-- Hematology
+(N'Hematology', N'Complete Blood Count (CBC)',            N'CBC',   400, N'Blood', 4),
+(N'Hematology', N'Hemoglobin (Hb)',                       N'HGB',   150, N'Blood', 2),
+(N'Hematology', N'ESR (Erythrocyte Sedimentation Rate)',  N'ESR',   150, N'Blood', 2),
+(N'Hematology', N'Blood Grouping & Rh Factor',            N'BGRH',  200, N'Blood', 1),
+(N'Hematology', N'Platelet Count',                        N'PLT',   300, N'Blood', 4),
+-- Biochemistry
+(N'Biochemistry', N'Blood Sugar (Fasting)',               N'FBS',   100, N'Blood', 2),
+(N'Biochemistry', N'Blood Sugar (Random)',                N'RBS',   100, N'Blood', 1),
+(N'Biochemistry', N'Serum Creatinine',                    N'SCR',   300, N'Serum', 4),
+(N'Biochemistry', N'Serum Bilirubin (Total)',             N'BILT',  250, N'Serum', 4),
+(N'Biochemistry', N'SGPT (ALT)',                          N'SGPT',  250, N'Serum', 4),
+-- Serology
+(N'Serology', N'Widal Test (Typhoid)',                    N'WIDAL', 300, N'Serum', 6),
+(N'Serology', N'ASO Titre',                               N'ASO',   450, N'Serum', 24),
+(N'Serology', N'CRP (C-Reactive Protein)',                N'CRP',   450, N'Serum', 6),
+(N'Serology', N'HBsAg (Hepatitis B Surface Antigen)',     N'HBSAG', 350, N'Serum', 6),
+(N'Serology', N'Anti-HCV (Hepatitis C Antibody)',         N'HCV',   450, N'Serum', 6),
+(N'Serology', N'Dengue NS1 Antigen (ICT)',                N'DNS1',  500, N'Serum', 2),
+-- Clinical Pathology (Urine & Stool)
+(N'Clinical Pathology (Urine & Stool)', N'Urine R/M/E (Routine Examination)', N'URME', 150, N'Urine', 2),
+(N'Clinical Pathology (Urine & Stool)', N'Urine Pregnancy Test (UPT)',       N'UPT',  150, N'Urine', 1),
+(N'Clinical Pathology (Urine & Stool)', N'Stool R/M/E',                      N'SRME', 150, N'Stool', 2),
+(N'Clinical Pathology (Urine & Stool)', N'Urine Sugar & Albumin',            N'USA',  100, N'Urine', 1),
+(N'Clinical Pathology (Urine & Stool)', N'Stool Occult Blood Test',          N'SOBT', 200, N'Stool', 4),
+-- Microbiology
+(N'Microbiology', N'Pus Culture & Sensitivity',           N'PCULT', 1000, N'Pus',    72),
+(N'Microbiology', N'Urine Culture & Sensitivity',         N'UCULT',  900, N'Urine',  72),
+(N'Microbiology', N'Blood Culture & Sensitivity',         N'BCULT', 1200, N'Blood',  72),
+(N'Microbiology', N'Sputum AFB (Ziehl-Neelsen Stain)',    N'AFB',    300, N'Sputum', 24),
+(N'Microbiology', N'Gram Stain',                          N'GRAM',   200, N'Pus / Sputum', 4);
+
+-- Normalise the three legacy QA test rows (only when they still carry their original names)
+UPDATE LAB_Tests SET TestName = N'Complete Blood Count (CBC)', Price = 400, SampleType = N'Blood', TurnaroundHours = 4
+WHERE TestCode = N'CBC' AND TestName = N'CBC';
+UPDATE LAB_Tests SET TestName = N'Hemoglobin (Hb)', Price = 150, SampleType = N'Blood', TurnaroundHours = 2
+WHERE TestCode = N'HGB' AND TestName = N'Hemoglobin';
+UPDATE LAB_Tests SET TestName = N'Widal Test (Typhoid)', Price = 300, SampleType = N'Serum', TurnaroundHours = 6
+WHERE TestCode = N'WIDAL' AND TestName = N'Widal Test';
+
+INSERT INTO LAB_Tests (CategoryId, TestName, TestCode, Price, SampleType, TurnaroundHours, IsActive, RecordedBy, RecordedOn)
+SELECT C.Id, T.TestName, T.TestCode, T.Price, T.SampleType, T.TurnaroundHours, 1, 'system', GETDATE()
+FROM @Tests T
+INNER JOIN LAB_TestCategories C ON C.Name = T.CategoryName
+WHERE NOT EXISTS (SELECT 1 FROM LAB_Tests X WHERE X.TestCode = T.TestCode);
+GO
+
+-- ============================================================
+-- SAMPLE DATA: REPORT TEMPLATES WITH AGE & SEX REFERENCE RANGES
+-- One template per lab test (26 tests). Each parameter carries its own
+-- reference values: gender (Any/Male/Female) + age band in completed
+-- years (minAge..maxAge, inclusive) + normal min/max or free text.
+-- Stored in RPT_ReportTemplates.FieldsJson.
+-- ============================================================
+DECLARE @Templates TABLE (
+    TestCode     NVARCHAR(50),
+    TemplateName NVARCHAR(200),
+    FieldsJson   NVARCHAR(MAX)
+);
+
+INSERT INTO @Templates (TestCode, TemplateName, FieldsJson) VALUES
+(N'CBC', N'Complete Blood Count (CBC)', N'[{"label":"Total Count","type":"heading","unit":"","options":"","ranges":[]},{"label":"Hemoglobin","type":"number","unit":"g/dL","options":"","ranges":[{"gender":"Male","minAge":18,"maxAge":120,"min":13.0,"max":17.0},{"gender":"Female","minAge":18,"maxAge":120,"min":12.0,"max":15.5},{"gender":"Any","minAge":13,"maxAge":17,"min":12.0,"max":16.0},{"gender":"Any","minAge":6,"maxAge":12,"min":11.5,"max":15.5},{"gender":"Any","minAge":2,"maxAge":5,"min":11.0,"max":14.0},{"gender":"Any","minAge":0,"maxAge":1,"min":10.0,"max":14.0}]},{"label":"Total WBC","type":"number","unit":"x10^3/uL","options":"","ranges":[{"gender":"Any","minAge":18,"maxAge":120,"min":4.0,"max":11.0},{"gender":"Any","minAge":0,"maxAge":17,"min":5.0,"max":15.0}]},{"label":"Platelet Count","type":"number","unit":"x10^3/uL","options":"","ranges":[{"gender":"Any","minAge":0,"maxAge":120,"min":150,"max":400}]},{"label":"RBC","type":"number","unit":"million/uL","options":"","ranges":[{"gender":"Male","minAge":18,"maxAge":120,"min":4.5,"max":5.5},{"gender":"Female","minAge":18,"maxAge":120,"min":4.0,"max":5.0},{"gender":"Any","minAge":0,"maxAge":17,"min":4.0,"max":5.5}]},{"label":"PCV (Hematocrit)","type":"number","unit":"%","options":"","ranges":[{"gender":"Male","minAge":18,"maxAge":120,"min":40,"max":50},{"gender":"Female","minAge":18,"maxAge":120,"min":36,"max":46},{"gender":"Any","minAge":0,"maxAge":17,"min":35,"max":45}]},{"label":"MCV","type":"number","unit":"fL","options":"","ranges":[{"gender":"Any","minAge":0,"maxAge":120,"min":80,"max":100}]},{"label":"MCH","type":"number","unit":"pg","options":"","ranges":[{"gender":"Any","minAge":0,"maxAge":120,"min":27,"max":32}]},{"label":"MCHC","type":"number","unit":"g/dL","options":"","ranges":[{"gender":"Any","minAge":0,"maxAge":120,"min":32,"max":36}]},{"label":"Differential Count","type":"heading","unit":"","options":"","ranges":[]},{"label":"Neutrophils","type":"number","unit":"%","options":"","ranges":[{"gender":"Any","minAge":18,"maxAge":120,"min":40,"max":75},{"gender":"Any","minAge":0,"maxAge":17,"min":30,"max":65}]},{"label":"Lymphocytes","type":"number","unit":"%","options":"","ranges":[{"gender":"Any","minAge":18,"maxAge":120,"min":20,"max":45},{"gender":"Any","minAge":0,"maxAge":17,"min":30,"max":65}]},{"label":"Eosinophils","type":"number","unit":"%","options":"","ranges":[{"gender":"Any","minAge":0,"maxAge":120,"min":1,"max":6}]},{"label":"Monocytes","type":"number","unit":"%","options":"","ranges":[{"gender":"Any","minAge":0,"maxAge":120,"min":2,"max":10}]},{"label":"Basophils","type":"number","unit":"%","options":"","ranges":[{"gender":"Any","minAge":0,"maxAge":120,"min":0,"max":1}]},{"label":"Others","type":"heading","unit":"","options":"","ranges":[]},{"label":"ESR","type":"number","unit":"mm in 1st hour","options":"","ranges":[{"gender":"Male","minAge":18,"maxAge":120,"min":0,"max":15},{"gender":"Female","minAge":18,"maxAge":120,"min":0,"max":20},{"gender":"Any","minAge":0,"maxAge":17,"min":0,"max":10}]}]'),
+(N'HGB', N'Hemoglobin (Hb)', N'[{"label":"Hemoglobin","type":"number","unit":"g/dL","options":"","ranges":[{"gender":"Male","minAge":18,"maxAge":120,"min":13.0,"max":17.0},{"gender":"Female","minAge":18,"maxAge":120,"min":12.0,"max":15.5},{"gender":"Any","minAge":13,"maxAge":17,"min":12.0,"max":16.0},{"gender":"Any","minAge":6,"maxAge":12,"min":11.5,"max":15.5},{"gender":"Any","minAge":2,"maxAge":5,"min":11.0,"max":14.0},{"gender":"Any","minAge":0,"maxAge":1,"min":10.0,"max":14.0}]}]'),
+(N'ESR', N'ESR (Erythrocyte Sedimentation Rate)', N'[{"label":"ESR","type":"number","unit":"mm in 1st hour","options":"","ranges":[{"gender":"Male","minAge":18,"maxAge":120,"min":0,"max":15},{"gender":"Female","minAge":18,"maxAge":120,"min":0,"max":20},{"gender":"Any","minAge":0,"maxAge":17,"min":0,"max":10}]}]'),
+(N'BGRH', N'Blood Grouping & Rh Factor', N'[{"label":"Blood Group","type":"select","unit":"","options":"A+, A-, B+, B-, AB+, AB-, O+, O-","ranges":[{"gender":"Any","minAge":0,"maxAge":120,"text":"A+, A-, B+, B-, AB+, AB-, O+, O-"}]},{"label":"Rh Factor","type":"select","unit":"","options":"Positive, Negative","ranges":[{"gender":"Any","minAge":0,"maxAge":120,"text":"Positive or Negative"}]}]'),
+(N'PLT', N'Platelet Count', N'[{"label":"Platelet Count","type":"number","unit":"x10^3/uL","options":"","ranges":[{"gender":"Any","minAge":0,"maxAge":120,"min":150,"max":400}]},{"label":"Remarks","type":"text","unit":"","options":"","ranges":[]}]'),
+(N'FBS', N'Blood Sugar (Fasting)', N'[{"label":"Fasting Blood Sugar","type":"number","unit":"mmol/L","options":"","ranges":[{"gender":"Any","minAge":0,"maxAge":120,"min":3.9,"max":5.6,"text":"Normal"}]},{"label":"Remarks","type":"text","unit":"","options":"","ranges":[]}]'),
+(N'RBS', N'Blood Sugar (Random)', N'[{"label":"Random Blood Sugar","type":"number","unit":"mmol/L","options":"","ranges":[{"gender":"Any","minAge":0,"maxAge":120,"min":3.9,"max":7.8,"text":"Normal"}]},{"label":"Remarks","type":"text","unit":"","options":"","ranges":[]}]'),
+(N'SCR', N'Serum Creatinine', N'[{"label":"Serum Creatinine","type":"number","unit":"mg/dL","options":"","ranges":[{"gender":"Male","minAge":18,"maxAge":120,"min":0.7,"max":1.3},{"gender":"Female","minAge":18,"maxAge":120,"min":0.6,"max":1.1},{"gender":"Any","minAge":13,"maxAge":17,"min":0.5,"max":1.0},{"gender":"Any","minAge":0,"maxAge":12,"min":0.3,"max":0.7}]}]'),
+(N'BILT', N'Serum Bilirubin (Total)', N'[{"label":"Total Bilirubin","type":"number","unit":"mg/dL","options":"","ranges":[{"gender":"Any","minAge":0,"maxAge":120,"min":0.2,"max":1.2}]}]'),
+(N'SGPT', N'SGPT (ALT)', N'[{"label":"SGPT (ALT)","type":"number","unit":"U/L","options":"","ranges":[{"gender":"Male","minAge":18,"maxAge":120,"min":0,"max":45},{"gender":"Female","minAge":18,"maxAge":120,"min":0,"max":35},{"gender":"Any","minAge":0,"maxAge":17,"min":0,"max":40}]}]'),
+(N'WIDAL', N'Widal Test (Typhoid)', N'[{"label":"S. Typhi O","type":"text","unit":"","options":"","ranges":[{"gender":"Any","minAge":0,"maxAge":120,"text":"< 1:80 (Not significant)"}]},{"label":"S. Typhi H","type":"text","unit":"","options":"","ranges":[{"gender":"Any","minAge":0,"maxAge":120,"text":"< 1:80 (Not significant)"}]},{"label":"S. Paratyphi AH","type":"text","unit":"","options":"","ranges":[{"gender":"Any","minAge":0,"maxAge":120,"text":"< 1:80 (Not significant)"}]},{"label":"S. Paratyphi BH","type":"text","unit":"","options":"","ranges":[{"gender":"Any","minAge":0,"maxAge":120,"text":"< 1:80 (Not significant)"}]},{"label":"Remarks","type":"text","unit":"","options":"","ranges":[]}]'),
+(N'ASO', N'ASO Titre', N'[{"label":"ASO Titre","type":"number","unit":"IU/mL","options":"","ranges":[{"gender":"Any","minAge":0,"maxAge":120,"min":0,"max":200}]}]'),
+(N'CRP', N'CRP (C-Reactive Protein)', N'[{"label":"CRP","type":"number","unit":"mg/L","options":"","ranges":[{"gender":"Any","minAge":0,"maxAge":120,"min":0,"max":6,"text":"Normal"}]}]'),
+(N'HBSAG', N'HBsAg (Hepatitis B Surface Antigen)', N'[{"label":"HBsAg (ICT)","type":"select","unit":"","options":"Negative, Positive","ranges":[{"gender":"Any","minAge":0,"maxAge":120,"text":"Negative"}]}]'),
+(N'HCV', N'Anti-HCV (Hepatitis C Antibody)', N'[{"label":"Anti-HCV (ICT)","type":"select","unit":"","options":"Negative, Positive","ranges":[{"gender":"Any","minAge":0,"maxAge":120,"text":"Negative"}]}]'),
+(N'DNS1', N'Dengue NS1 Antigen (ICT)', N'[{"label":"Dengue NS1 Antigen","type":"select","unit":"","options":"Negative, Positive","ranges":[{"gender":"Any","minAge":0,"maxAge":120,"text":"Negative"}]}]'),
+(N'URME', N'Urine R/M/E (Routine Examination)', N'[{"label":"Colour","type":"text","unit":"","options":"","ranges":[{"gender":"Any","minAge":0,"maxAge":120,"text":"Pale yellow"}]},{"label":"Appearance","type":"text","unit":"","options":"","ranges":[{"gender":"Any","minAge":0,"maxAge":120,"text":"Clear"}]},{"label":"Specific Gravity","type":"number","unit":"","options":"","ranges":[{"gender":"Any","minAge":0,"maxAge":120,"min":1.005,"max":1.03}]},{"label":"pH","type":"number","unit":"","options":"","ranges":[{"gender":"Any","minAge":0,"maxAge":120,"min":4.6,"max":8.0}]},{"label":"Albumin","type":"text","unit":"","options":"","ranges":[{"gender":"Any","minAge":0,"maxAge":120,"text":"Absent"}]},{"label":"Sugar","type":"text","unit":"","options":"","ranges":[{"gender":"Any","minAge":0,"maxAge":120,"text":"Absent"}]},{"label":"Pus Cells","type":"number","unit":"/HPF","options":"","ranges":[{"gender":"Any","minAge":0,"maxAge":120,"min":0,"max":5}]},{"label":"RBC","type":"number","unit":"/HPF","options":"","ranges":[{"gender":"Any","minAge":0,"maxAge":120,"min":0,"max":2}]},{"label":"Epithelial Cells","type":"text","unit":"","options":"","ranges":[{"gender":"Any","minAge":0,"maxAge":120,"text":"Few"}]},{"label":"Casts / Crystals","type":"text","unit":"","options":"","ranges":[{"gender":"Any","minAge":0,"maxAge":120,"text":"Absent"}]}]'),
+(N'UPT', N'Urine Pregnancy Test (UPT)', N'[{"label":"Urine Pregnancy Test","type":"select","unit":"","options":"Negative, Positive","ranges":[{"gender":"Any","minAge":0,"maxAge":120,"text":"Negative"}]}]'),
+(N'SRME', N'Stool R/M/E', N'[{"label":"Colour","type":"text","unit":"","options":"","ranges":[{"gender":"Any","minAge":0,"maxAge":120,"text":"Brown"}]},{"label":"Consistency","type":"text","unit":"","options":"","ranges":[{"gender":"Any","minAge":0,"maxAge":120,"text":"Soft / Formed"}]},{"label":"Ova","type":"text","unit":"","options":"","ranges":[{"gender":"Any","minAge":0,"maxAge":120,"text":"Not found"}]},{"label":"Cyst","type":"text","unit":"","options":"","ranges":[{"gender":"Any","minAge":0,"maxAge":120,"text":"Not found"}]},{"label":"Occult Blood","type":"text","unit":"","options":"","ranges":[{"gender":"Any","minAge":0,"maxAge":120,"text":"Negative"}]},{"label":"Pus Cells","type":"number","unit":"/HPF","options":"","ranges":[{"gender":"Any","minAge":0,"maxAge":120,"min":0,"max":5}]},{"label":"RBC","type":"number","unit":"/HPF","options":"","ranges":[{"gender":"Any","minAge":0,"maxAge":120,"min":0,"max":2}]}]'),
+(N'USA', N'Urine Sugar & Albumin', N'[{"label":"Urine Sugar","type":"text","unit":"","options":"","ranges":[{"gender":"Any","minAge":0,"maxAge":120,"text":"Absent"}]},{"label":"Urine Albumin","type":"text","unit":"","options":"","ranges":[{"gender":"Any","minAge":0,"maxAge":120,"text":"Absent"}]}]'),
+(N'SOBT', N'Stool Occult Blood Test', N'[{"label":"Occult Blood","type":"select","unit":"","options":"Negative, Positive","ranges":[{"gender":"Any","minAge":0,"maxAge":120,"text":"Negative"}]}]'),
+(N'PCULT', N'Pus Culture & Sensitivity', N'[{"label":"Organism Grown","type":"text","unit":"","options":"","ranges":[{"gender":"Any","minAge":0,"maxAge":120,"text":"No growth"}]},{"label":"Colony Count","type":"text","unit":"","options":"","ranges":[]},{"label":"Antibiotic Sensitivity","type":"textarea","unit":"","options":"","ranges":[]}]'),
+(N'UCULT', N'Urine Culture & Sensitivity', N'[{"label":"Organism Grown","type":"text","unit":"","options":"","ranges":[{"gender":"Any","minAge":0,"maxAge":120,"text":"No significant growth (below 10^5 CFU/mL)"}]},{"label":"Colony Count","type":"text","unit":"","options":"","ranges":[]},{"label":"Antibiotic Sensitivity","type":"textarea","unit":"","options":"","ranges":[]}]'),
+(N'BCULT', N'Blood Culture & Sensitivity', N'[{"label":"Organism Grown","type":"text","unit":"","options":"","ranges":[{"gender":"Any","minAge":0,"maxAge":120,"text":"No growth after 72 hours"}]},{"label":"Antibiotic Sensitivity","type":"textarea","unit":"","options":"","ranges":[]}]'),
+(N'AFB', N'Sputum AFB (Ziehl-Neelsen Stain)', N'[{"label":"AFB Result","type":"select","unit":"","options":"Negative for AFB, Positive for AFB (1+), Positive for AFB (2+), Positive for AFB (3+)","ranges":[{"gender":"Any","minAge":0,"maxAge":120,"text":"Negative for AFB"}]},{"label":"Remarks","type":"text","unit":"","options":"","ranges":[]}]'),
+(N'GRAM', N'Gram Stain', N'[{"label":"Sample","type":"text","unit":"","options":"","ranges":[]},{"label":"Gram Positive Cocci","type":"text","unit":"","options":"","ranges":[{"gender":"Any","minAge":0,"maxAge":120,"text":"Not seen"}]},{"label":"Gram Negative Bacilli","type":"text","unit":"","options":"","ranges":[{"gender":"Any","minAge":0,"maxAge":120,"text":"Not seen"}]},{"label":"Pus Cells","type":"text","unit":"","options":"","ranges":[{"gender":"Any","minAge":0,"maxAge":120,"text":"Few"}]},{"label":"Remarks","type":"text","unit":"","options":"","ranges":[]}]');
+
+-- Upgrade the two legacy QA templates in place (keeps their Id so existing reports keep working)
+UPDATE RT
+SET TemplateName = T.TemplateName,
+    FieldsJson = T.FieldsJson,
+    ReferenceRangesJson = N'[]',
+    IsActive = 1,
+    RecordedBy = 'system',
+    RecordedOn = GETDATE()
+FROM RPT_ReportTemplates RT
+INNER JOIN LAB_Tests LT ON LT.Id = RT.TestId
+INNER JOIN @Templates T ON T.TestCode = LT.TestCode
+WHERE (LT.TestCode = N'CBC' AND RT.TemplateName = N'CBC Report v2')
+   OR (LT.TestCode = N'HGB' AND RT.TemplateName = N'Hemoglobin Report');
+
+-- Create templates for the remaining tests
+INSERT INTO RPT_ReportTemplates (TestId, TemplateName, FieldsJson, ReferenceRangesJson, IsActive, RecordedBy, RecordedOn)
+SELECT LT.Id, T.TemplateName, T.FieldsJson, N'[]', 1, 'system', GETDATE()
+FROM @Templates T
+INNER JOIN LAB_Tests LT ON LT.TestCode = T.TestCode
+WHERE NOT EXISTS (SELECT 1 FROM RPT_ReportTemplates RT WHERE RT.TestId = LT.Id);
+GO
+
+-- ============================================================
+-- CENTER PROFILE (LETTERHEAD) SETTINGS + REPORT INTERPRETATION
+-- Used by the printed report letterhead (RPTReportView) and the
+-- money receipt (BILMoneyReceipt). Single row: SET_CenterSettings.Id = 1.
+-- ============================================================
+IF OBJECT_ID('dbo.SET_CenterSettings', 'U') IS NULL
+BEGIN
+    CREATE TABLE dbo.SET_CenterSettings (
+        Id                       INT PRIMARY KEY,
+        CenterName               NVARCHAR(200) NOT NULL,
+        Tagline                  NVARCHAR(200) NULL,
+        RegNo                    NVARCHAR(100) NULL,
+        Address                  NVARCHAR(300) NULL,
+        Phone                    NVARCHAR(100) NULL,
+        Email                    NVARCHAR(150) NULL,
+        Website                  NVARCHAR(200) NULL,
+        LogoPath                 NVARCHAR(300) NULL,
+        LabInchargeName          NVARCHAR(150) NULL,
+        LabInchargeDesignation   NVARCHAR(100) NULL,
+        PathologistName          NVARCHAR(150) NULL,
+        PathologistDesignation   NVARCHAR(100) NULL,
+        WorkTimings              NVARCHAR(200) NULL,
+        FooterNote               NVARCHAR(300) NULL,
+        Disclaimer               NVARCHAR(1000) NULL,
+        ReceiptNote              NVARCHAR(500) NULL,
+        UpdatedBy                NVARCHAR(100) NULL,
+        UpdatedOn                DATETIME2 NULL
+    );
+END
+GO
+
+IF COL_LENGTH('dbo.SET_CenterSettings', 'ReceiptNote') IS NULL
+BEGIN
+    ALTER TABLE dbo.SET_CenterSettings ADD ReceiptNote NVARCHAR(500) NULL;
+END
+GO
+
+IF NOT EXISTS (SELECT 1 FROM dbo.SET_CenterSettings WHERE Id = 1)
+BEGIN
+    INSERT INTO dbo.SET_CenterSettings
+        (Id, CenterName, Tagline, RegNo, Address, Phone, Email, Website, LogoPath,
+         LabInchargeName, LabInchargeDesignation, PathologistName, PathologistDesignation,
+         WorkTimings, FooterNote, Disclaimer, ReceiptNote, UpdatedBy, UpdatedOn)
+    VALUES
+        (1, N'Your Diagnostic Center', N'Diagnostic & Consultation Center', N'XXXX-XXXX',
+         N'123, Main Road, Dhaka', N'+880 1XXX-XXXXXX', N'info@yourcenter.com', N'www.yourcenter.com', N'',
+         N'Lab Incharge', N'Lab Incharge', N'Dr. Pathologist', N'MBBS, MD (Pathology)',
+         N'Monday to Sunday, 8 am to 8 pm', N'NOT VALID FOR MEDICO LEGAL PURPOSE',
+         N'Please correlate clinically. Although the test results are checked thoroughly, in case of any unexpected test results which could be due to machine error or typing error or any other reason please contact the lab immediately for a free evaluation.',
+         N'This is a computer generated money receipt. Please keep it for future reference.',
+         N'system', GETDATE());
+END
+GO
+
+UPDATE dbo.SET_CenterSettings
+SET ReceiptNote = N'This is a computer generated money receipt. Please keep it for future reference.'
+WHERE Id = 1 AND (ReceiptNote IS NULL OR ReceiptNote = N'');
+GO
+
+-- Optional interpretation / comments block printed under the result table
+IF COL_LENGTH('dbo.RPT_ReportTemplates', 'Interpretation') IS NULL
+BEGIN
+    ALTER TABLE dbo.RPT_ReportTemplates ADD Interpretation NVARCHAR(MAX) NULL;
+END
+GO
+
+-- Seed interpretation text for the CBC template (only when still empty)
+UPDATE RPT_ReportTemplates
+SET Interpretation = N'**Physiologic Basis**
+The complete blood count (CBC) is a panel of tests that evaluates the three cellular components of blood: red blood cells, white blood cells and platelets.
+**Interpretation**
+**Increased in:** Polycythemia, dehydration, chronic hypoxia, smoking.
+**Decreased in:** Anemia (iron deficiency, thalassemia, hemolytic), bone marrow failure, blood loss.
+- High WBC (leukocytosis): bacterial infection, inflammation, leukemia.
+- Low WBC (leukopenia): viral infection, bone marrow suppression.
+**Comments**
+Results should always be interpreted in the clinical context. A peripheral blood smear examination is recommended when any parameter is significantly abnormal.'
+WHERE TemplateName = N'Complete Blood Count (CBC)' AND (Interpretation IS NULL OR Interpretation = N'');
+GO
+
+/************************************************************
+BILLING: DISCOUNT, REFERRER, TEST-LINK AND RECEIPT BARCODE
+Adds the columns used by the reworked New Invoice page and the
+money receipt (discount breakdown, referred-by, prepared-by,
+test link per line item).
+Safe to re-run: every change is guarded by COL_LENGTH.
+************************************************************/
+
+-- Invoice header: referrer, discount, preparer (login full name)
+IF COL_LENGTH('dbo.BIL_Invoices', 'ReferredBy') IS NULL
+BEGIN
+    ALTER TABLE dbo.BIL_Invoices ADD ReferredBy NVARCHAR(200) NULL;
+END
+GO
+
+IF COL_LENGTH('dbo.BIL_Invoices', 'DiscountAmount') IS NULL
+BEGIN
+    ALTER TABLE dbo.BIL_Invoices ADD DiscountAmount DECIMAL(18,2) NOT NULL CONSTRAINT DF_BIL_Invoices_DiscountAmount DEFAULT(0);
+END
+GO
+
+IF COL_LENGTH('dbo.BIL_Invoices', 'DiscountPercent') IS NULL
+BEGIN
+    ALTER TABLE dbo.BIL_Invoices ADD DiscountPercent DECIMAL(9,2) NULL;
+END
+GO
+
+IF COL_LENGTH('dbo.BIL_Invoices', 'DiscountReason') IS NULL
+BEGIN
+    ALTER TABLE dbo.BIL_Invoices ADD DiscountReason NVARCHAR(200) NULL;
+END
+GO
+
+IF COL_LENGTH('dbo.BIL_Invoices', 'PreparedBy') IS NULL
+BEGIN
+    ALTER TABLE dbo.BIL_Invoices ADD PreparedBy NVARCHAR(200) NULL;
+END
+GO
+
+-- Invoice line: optional link to LAB_Tests + line level discount amount
+IF COL_LENGTH('dbo.BIL_InvoiceItems', 'TestId') IS NULL
+BEGIN
+    ALTER TABLE dbo.BIL_InvoiceItems ADD TestId INT NULL;
+END
+GO
+
+IF COL_LENGTH('dbo.BIL_InvoiceItems', 'Discount') IS NULL
+BEGIN
+    ALTER TABLE dbo.BIL_InvoiceItems ADD Discount DECIMAL(18,2) NOT NULL CONSTRAINT DF_BIL_InvoiceItems_Discount DEFAULT(0);
+END
+GO
+
+-- Lookup an invoice by its invoice number (used when scanning the receipt barcode)
+CREATE OR ALTER PROCEDURE [dbo].[GetInvoiceByNo]
+    @invoiceNo NVARCHAR(50)
+AS
+BEGIN
+    SET NOCOUNT ON;
+    SELECT TOP 1
+        I.Id,
+        I.InvoiceNo,
+        COALESCE(P.FirstName + ' ', '') + COALESCE(P.LastName, '') AS PatientName,
+        P.PatientCode,
+        I.InvoiceDate,
+        I.TotalAmount,
+        I.PaidAmount,
+        I.DueAmount,
+        PM.Name AS PaymentMethod
+    FROM BIL_Invoices I
+    INNER JOIN PT_Patients P ON P.Id = I.PatientId
+    LEFT JOIN PaymentMethodLookup PM ON PM.Id = I.PaymentMethodLookupId
+    WHERE I.InvoiceNo = @invoiceNo AND I.IsActive <> 0
+END
+GO
+
+
+/************************************************************
+TEST ORDER BILLING: ORDER NO, REFERRER, DISCOUNT AND PARTIAL PAYMENT
+Reworks the lab test order like the invoice (discount on lines and
+on the order, partial payment with due, referred-by, prepared-by,
+custom non-test items) and adds the order payment ledger used by
+the order money receipt.
+Safe to re-run: columns are guarded by COL_LENGTH and legacy rows
+are backfilled only when a column is first added.
+************************************************************/
+
+-- Order header: order number, referrer, discount, payment and preparer
+IF COL_LENGTH('dbo.LAB_TestOrders', 'OrderNo') IS NULL
+BEGIN
+    ALTER TABLE dbo.LAB_TestOrders ADD OrderNo NVARCHAR(50) NULL;
+    EXEC sp_executesql N'UPDATE dbo.LAB_TestOrders SET OrderNo = ''ORD-'' + FORMAT(OrderDate, ''yyyyMM'') + ''-'' + RIGHT(''000'' + CAST(Id AS NVARCHAR(10)), 3) WHERE OrderNo IS NULL;';
+END
+GO
+
+IF COL_LENGTH('dbo.LAB_TestOrders', 'ReferredBy') IS NULL
+BEGIN
+    ALTER TABLE dbo.LAB_TestOrders ADD ReferredBy NVARCHAR(200) NULL;
+END
+GO
+
+IF COL_LENGTH('dbo.LAB_TestOrders', 'DiscountAmount') IS NULL
+BEGIN
+    ALTER TABLE dbo.LAB_TestOrders ADD DiscountAmount DECIMAL(18,2) NOT NULL CONSTRAINT DF_LAB_TestOrders_DiscountAmount DEFAULT(0);
+END
+GO
+
+IF COL_LENGTH('dbo.LAB_TestOrders', 'DiscountPercent') IS NULL
+BEGIN
+    ALTER TABLE dbo.LAB_TestOrders ADD DiscountPercent DECIMAL(9,2) NULL;
+END
+GO
+
+IF COL_LENGTH('dbo.LAB_TestOrders', 'DiscountReason') IS NULL
+BEGIN
+    ALTER TABLE dbo.LAB_TestOrders ADD DiscountReason NVARCHAR(200) NULL;
+END
+GO
+
+IF COL_LENGTH('dbo.LAB_TestOrders', 'PaymentMethodLookupId') IS NULL
+BEGIN
+    ALTER TABLE dbo.LAB_TestOrders ADD PaymentMethodLookupId INT NULL;
+END
+GO
+
+IF COL_LENGTH('dbo.LAB_TestOrders', 'PreparedBy') IS NULL
+BEGIN
+    ALTER TABLE dbo.LAB_TestOrders ADD PreparedBy NVARCHAR(200) NULL;
+END
+GO
+
+IF COL_LENGTH('dbo.LAB_TestOrders', 'PaidAmount') IS NULL
+BEGIN
+    ALTER TABLE dbo.LAB_TestOrders ADD PaidAmount DECIMAL(18,2) NOT NULL CONSTRAINT DF_LAB_TestOrders_PaidAmount DEFAULT(0);
+    ALTER TABLE dbo.LAB_TestOrders ADD DueAmount DECIMAL(18,2) NOT NULL CONSTRAINT DF_LAB_TestOrders_DueAmount DEFAULT(0);
+    -- Orders created before payment tracking have no ledger: treat them as settled.
+    EXEC sp_executesql N'UPDATE dbo.LAB_TestOrders SET PaidAmount = TotalAmount, DueAmount = 0;';
+END
+GO
+
+-- Order lines: allow custom (non-test) lines and store billed qty / price / discount / total
+IF EXISTS (SELECT 1 FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_NAME = 'LAB_TestOrderItems' AND COLUMN_NAME = 'TestId' AND IS_NULLABLE = 'NO')
+BEGIN
+    ALTER TABLE dbo.LAB_TestOrderItems ALTER COLUMN TestId INT NULL;
+END
+GO
+
+IF COL_LENGTH('dbo.LAB_TestOrderItems', 'Description') IS NULL
+BEGIN
+    ALTER TABLE dbo.LAB_TestOrderItems ADD Description NVARCHAR(300) NULL;
+END
+GO
+
+IF COL_LENGTH('dbo.LAB_TestOrderItems', 'Quantity') IS NULL
+BEGIN
+    ALTER TABLE dbo.LAB_TestOrderItems ADD Quantity INT NOT NULL CONSTRAINT DF_LAB_TestOrderItems_Quantity DEFAULT(1);
+END
+GO
+
+IF COL_LENGTH('dbo.LAB_TestOrderItems', 'UnitPrice') IS NULL
+BEGIN
+    ALTER TABLE dbo.LAB_TestOrderItems ADD UnitPrice DECIMAL(18,2) NOT NULL CONSTRAINT DF_LAB_TestOrderItems_UnitPrice DEFAULT(0);
+    ALTER TABLE dbo.LAB_TestOrderItems ADD Discount DECIMAL(18,2) NOT NULL CONSTRAINT DF_LAB_TestOrderItems_Discount DEFAULT(0);
+    ALTER TABLE dbo.LAB_TestOrderItems ADD Total DECIMAL(18,2) NOT NULL CONSTRAINT DF_LAB_TestOrderItems_Total DEFAULT(0);
+    EXEC sp_executesql N'UPDATE I SET Description = T.TestName, Quantity = 1, UnitPrice = T.Price, Discount = 0, Total = T.Price FROM dbo.LAB_TestOrderItems I INNER JOIN dbo.LAB_Tests T ON T.Id = I.TestId WHERE I.Description IS NULL;';
+END
+GO
+
+-- Payments recorded against a test order (initial payment on the order page + later collections)
+IF NOT EXISTS (SELECT * FROM sys.tables WHERE name = 'LAB_TestOrderPayments')
+BEGIN
+    CREATE TABLE dbo.LAB_TestOrderPayments (
+        Id INT IDENTITY(1,1) NOT NULL CONSTRAINT PK_LAB_TestOrderPayments PRIMARY KEY,
+        OrderId INT NOT NULL,
+        Amount DECIMAL(18,2) NOT NULL,
+        PaymentDate DATETIME2 NOT NULL CONSTRAINT DF_LAB_TestOrderPayments_PaymentDate DEFAULT(GETDATE()),
+        PaymentMethodLookupId INT NULL,
+        Notes NVARCHAR(500) NULL,
+        IsActive BIT NOT NULL CONSTRAINT DF_LAB_TestOrderPayments_IsActive DEFAULT(1),
+        RecordedBy NVARCHAR(100) NULL,
+        RecordedOn DATETIME2 NOT NULL CONSTRAINT DF_LAB_TestOrderPayments_RecordedOn DEFAULT(GETDATE())
+    );
+END
+GO
+
+-- Order number sequence (continues after the existing orders)
+IF NOT EXISTS (SELECT 1 FROM dbo.AutoGen WHERE GenType = 'TestOrder')
+BEGIN
+    INSERT INTO dbo.AutoGen (GenType, LastNumber)
+    SELECT 'TestOrder', ISNULL(MAX(Id), 0) FROM dbo.LAB_TestOrders;
+END
+GO
+
+/************************************************************
+Original Script Date: 2026
+References
+API: ILABTestOrder
+Manager: LABTestOrderManager
+Page: Pages.LAB.LABTestOrderNew
+Description: Generates the next test order number.
+Change History:
+Date of Check-in: 25-Dec-26    Developer: <developer name>
+*************************************************************/
+CREATE OR ALTER PROCEDURE [dbo].[GetNextOrderNo]
+@increment BIT = 1
+AS
+BEGIN
+    SET NOCOUNT ON;
+    DECLARE @nextNum INT;
+    IF @increment = 1
+    BEGIN
+        UPDATE AutoGen WITH (TABLOCKX, HOLDLOCK)
+        SET @nextNum = LastNumber + 1, LastNumber = LastNumber + 1
+        WHERE GenType = 'TestOrder';
+    END
+    ELSE
+    BEGIN
+        -- Preview only: do not consume the number
+        SELECT @nextNum = LastNumber + 1 FROM AutoGen WHERE GenType = 'TestOrder';
+    END
+    SELECT 'ORD-' + FORMAT(GETDATE(), 'yyyyMM') + '-' + RIGHT('000' + CAST(@nextNum AS NVARCHAR), 3) AS OrderNo;
+END
+GO
+
+/************************************************************
+Original Script Date: 2026
+References
+API: ILABTestOrder
+Manager: LABTestOrderManager
+Page: Pages.LAB.LABTestOrderList
+Description: Returns all test orders with patient info, payment totals and item count.
+Change History:
+Date of Check-in: 25-Dec-26    Developer: <developer name>
+*************************************************************/
+CREATE OR ALTER PROCEDURE [dbo].[GetAllTestOrders]
+AS
+BEGIN
+    SET NOCOUNT ON;
+    SELECT
+        O.Id,
+        ISNULL(O.OrderNo, '') AS OrderNo,
+        P.PatientCode,
+        COALESCE(P.FirstName + ' ', '') + COALESCE(P.LastName, '') AS PatientName,
+        O.OrderDate,
+        O.TotalAmount,
+        O.PaidAmount,
+        O.DueAmount,
+        ISNULL(PM.Name, '—') AS PaymentMethod,
+        S.Name AS Status,
+        (SELECT COUNT(*) FROM LAB_TestOrderItems I WHERE I.OrderId = O.Id AND I.IsActive <> 0) AS ItemCount
+    FROM LAB_TestOrders O
+    INNER JOIN PT_Patients P ON P.Id = O.PatientId
+    LEFT JOIN TestStatusLookup S ON S.Id = O.StatusLookupId
+    LEFT JOIN PaymentMethodLookup PM ON PM.Id = O.PaymentMethodLookupId
+    WHERE O.IsActive <> 0
+    ORDER BY O.RecordedOn DESC, O.Id DESC
+END
+GO
+
+/************************************************************
+Original Script Date: 2026
+References
+API: ILABTestOrder
+Manager: LABTestOrderManager
+Page: Pages.LAB.LABTestOrderList
+Description: Looks up a test order by its order number (used when scanning the receipt barcode).
+Change History:
+Date of Check-in: 25-Dec-26    Developer: <developer name>
+*************************************************************/
+CREATE OR ALTER PROCEDURE [dbo].[GetTestOrderByNo]
+@orderNo NVARCHAR(50)
+AS
+BEGIN
+    SET NOCOUNT ON;
+    SELECT TOP 1
+        O.Id,
+        ISNULL(O.OrderNo, '') AS OrderNo,
+        P.PatientCode,
+        COALESCE(P.FirstName + ' ', '') + COALESCE(P.LastName, '') AS PatientName,
+        O.OrderDate,
+        O.TotalAmount,
+        O.PaidAmount,
+        O.DueAmount,
+        ISNULL(PM.Name, '—') AS PaymentMethod,
+        S.Name AS Status,
+        (SELECT COUNT(*) FROM LAB_TestOrderItems I WHERE I.OrderId = O.Id AND I.IsActive <> 0) AS ItemCount
+    FROM LAB_TestOrders O
+    INNER JOIN PT_Patients P ON P.Id = O.PatientId
+    LEFT JOIN TestStatusLookup S ON S.Id = O.StatusLookupId
+    LEFT JOIN PaymentMethodLookup PM ON PM.Id = O.PaymentMethodLookupId
+    WHERE O.OrderNo = @orderNo AND O.IsActive <> 0
+END
+GO
+
+/************************************************************
+Original Script Date: 2026
+References
+API: ILABTestOrder
+Manager: LABTestOrderManager
+Page: Pages.LAB.LABTestOrderDetail
+Description: Returns all test order items for an order (test lines and custom lines).
+Change History:
+Date of Check-in: 29-Nov-26    Developer: <developer name>
+*************************************************************/
+CREATE OR ALTER PROCEDURE [dbo].[GetTestOrderItems_ByOrderId]
+@orderId INT
+AS
+BEGIN
+    SET NOCOUNT ON;
+    SELECT
+        I.Id,
+        I.OrderId,
+        I.TestId,
+        COALESCE(NULLIF(I.Description, ''), T.TestName, 'Item') AS TestName,
+        ISNULL(T.TestCode, '') AS TestCode,
+        ISNULL(I.UnitPrice, ISNULL(T.Price, 0)) AS Price,
+        ISNULL(T.SampleType, '') AS SampleType,
+        I.Quantity,
+        I.UnitPrice,
+        I.Discount,
+        I.Total,
+        S.Name AS Status,
+        COALESCE(ST.FirstName + ' ', '') + COALESCE(ST.LastName, '') AS TechnicianName
+    FROM LAB_TestOrderItems I
+    LEFT JOIN LAB_Tests T ON T.Id = I.TestId
+    LEFT JOIN TestStatusLookup S ON S.Id = I.StatusLookupId
+    LEFT JOIN HR_Staff ST ON ST.Id = I.TechnicianId
+    WHERE I.OrderId = @orderId AND I.IsActive <> 0
+    ORDER BY I.Id ASC
+END
+GO
+
+/************************************************************
+Original Script Date: 2026
+References
+API: ILABTestOrder
+Manager: LABTestOrderManager
+Page: Pages.PT.PTPatientProfile
+Description: Returns all test orders for a patient.
+Change History:
+Date of Check-in: 25-Dec-26    Developer: <developer name>
+*************************************************************/
+CREATE OR ALTER PROCEDURE [dbo].[GetTestOrders_ByPatientId]
+@patientId INT
+AS
+BEGIN
+    SET NOCOUNT ON;
+    SELECT
+        O.Id,
+        ISNULL(O.OrderNo, '') AS OrderNo,
+        P.PatientCode,
+        COALESCE(P.FirstName + ' ', '') + COALESCE(P.LastName, '') AS PatientName,
+        O.OrderDate,
+        O.TotalAmount,
+        O.PaidAmount,
+        O.DueAmount,
+        ISNULL(PM.Name, '—') AS PaymentMethod,
+        S.Name AS Status,
+        (SELECT COUNT(*) FROM LAB_TestOrderItems I WHERE I.OrderId = O.Id AND I.IsActive <> 0) AS ItemCount
+    FROM LAB_TestOrders O
+    INNER JOIN PT_Patients P ON P.Id = O.PatientId
+    LEFT JOIN TestStatusLookup S ON S.Id = O.StatusLookupId
+    LEFT JOIN PaymentMethodLookup PM ON PM.Id = O.PaymentMethodLookupId
+    WHERE O.IsActive <> 0 AND O.PatientId = @patientId
+    ORDER BY O.RecordedOn DESC, O.Id DESC
+END
+GO
+
+/************************************************************
+REPORTS: per-report comments + extra images (ultrasound, X-ray, ...)
+Safe to re-run.
+************************************************************/
+IF COL_LENGTH('dbo.RPT_Reports', 'Interpretation') IS NULL
+BEGIN
+    ALTER TABLE dbo.RPT_Reports ADD Interpretation NVARCHAR(MAX) NULL;
+END
+GO
+
+IF NOT EXISTS (SELECT * FROM sys.tables WHERE name = 'RPT_ReportImages')
+CREATE TABLE RPT_ReportImages (
+    Id           INT PRIMARY KEY IDENTITY,
+    ReportId     INT            NOT NULL REFERENCES RPT_Reports(Id),
+    FileName     NVARCHAR(300)  NOT NULL,
+    OriginalName NVARCHAR(260)  NOT NULL DEFAULT '',
+    Caption      NVARCHAR(300)  NULL,
+    SortOrder    INT            NOT NULL DEFAULT 0,
+    IsActive     BIT            NOT NULL DEFAULT 1,
+    RecordedBy   NVARCHAR(100)  NOT NULL DEFAULT '',
+    RecordedOn   DATETIME2      NOT NULL DEFAULT SYSDATETIME(),
+    ImageData    VARBINARY(MAX) NULL,
+    ContentType  NVARCHAR(100)  NULL
+);
+GO
+
+-- Image bytes are stored in the database (upgrading tables created before ImageData existed)
+IF COL_LENGTH('dbo.RPT_ReportImages', 'ImageData') IS NULL
+BEGIN
+    ALTER TABLE dbo.RPT_ReportImages ADD ImageData VARBINARY(MAX) NULL;
+END
+GO
+IF COL_LENGTH('dbo.RPT_ReportImages', 'ContentType') IS NULL
+BEGIN
+    ALTER TABLE dbo.RPT_ReportImages ADD ContentType NVARCHAR(100) NULL;
+END
+GO

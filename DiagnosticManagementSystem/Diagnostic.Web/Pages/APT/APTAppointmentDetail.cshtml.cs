@@ -8,6 +8,7 @@ namespace Diagnostic.Web.Pages.APT
     [Authorize]
     public class APTAppointmentDetailModel(IAPTAppointment appointmentMangr, IDbLogger logger) : SecurityPage
     {
+        protected override string ModuleKey => SecurityModules.Appointments;
         public APT_AppointmentDetailDTO? Detail { get; set; }
         public string SuccessMessage { get; set; } = string.Empty;
 

@@ -8,6 +8,7 @@ namespace Diagnostic.Web.Pages.HR
     [Authorize]
     public class HRStaffEditModel(IHRStaff staffMangr, IDbLogger logger) : SecurityPage
     {
+        protected override string ModuleKey => SecurityModules.Staff;
         [BindProperty]
         public HR_Staff? Staff { get; set; }
         public string SuccessMessage { get; set; } = string.Empty;
@@ -34,6 +35,13 @@ namespace Diagnostic.Web.Pages.HR
             try
             {
                 if (Staff == null) return NotFound();
+
+                Staff.Phone = (Staff.Phone ?? string.Empty).Trim();
+                if (!PhoneValidator.IsValidOrEmpty(Staff.Phone))
+                {
+                    ErrorMessage = PhoneValidator.Message;
+                    return Page();
+                }
 
                 bool updated = m_Staff.UpdateStaff(Staff);
                 if (updated)

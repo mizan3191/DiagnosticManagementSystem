@@ -8,6 +8,7 @@ namespace Diagnostic.Web.Pages.APT
     [Authorize]
     public class APTPrescriptionViewModel(IAPTPrescription prescriptionMangr, IDbLogger logger) : SecurityPage
     {
+        protected override string ModuleKey => SecurityModules.Appointments;
         public APT_PrescriptionDetailDTO? Detail { get; set; }
 
         private readonly IAPTPrescription m_Prescription = prescriptionMangr;

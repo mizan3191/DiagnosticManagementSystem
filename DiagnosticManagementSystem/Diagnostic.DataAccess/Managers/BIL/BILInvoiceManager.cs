@@ -27,6 +27,16 @@ namespace Diagnostic.DataAccess.Managers.BIL
             catch (Exception ex) { Debug.WriteLine(ex.ToString()); throw; }
         }
 
+        public BIL_InvoiceListDTO? GetInvoiceByNo(string invoiceNo)
+        {
+            try
+            {
+                string safe = (invoiceNo ?? string.Empty).Replace("'", "''").Trim();
+                return GetListData<BIL_InvoiceListDTO>($"EXEC GetInvoiceByNo @invoiceNo=N'{safe}'").FirstOrDefault();
+            }
+            catch (Exception ex) { Debug.WriteLine(ex.ToString()); throw; }
+        }
+
         public BIL_Invoice? GetInvoice(int invoiceId)
         {
             try
@@ -55,6 +65,16 @@ namespace Diagnostic.DataAccess.Managers.BIL
             catch (Exception ex) { Debug.WriteLine(ex.ToString()); throw; }
         }
 
+        public int CreateInvoiceItem(BIL_InvoiceItem item)
+        {
+            try
+            {
+                AddUpdateEntity<BIL_InvoiceItem>(item);
+                return item.Id;
+            }
+            catch (Exception ex) { Debug.WriteLine(ex.ToString()); throw; }
+        }
+
         public bool UpdateInvoice(BIL_Invoice entity)
         {
             try
@@ -70,6 +90,16 @@ namespace Diagnostic.DataAccess.Managers.BIL
             try
             {
                 var result = GetListData<BIL_InvoiceNoDTO>("EXEC GetNextInvoiceNo");
+                return result.FirstOrDefault()?.InvoiceNo ?? $"INV-{DateTime.Now:yyyyMMdd}-001";
+            }
+            catch (Exception ex) { Debug.WriteLine(ex.ToString()); throw; }
+        }
+
+        public string PeekNextInvoiceNo()
+        {
+            try
+            {
+                var result = GetListData<BIL_InvoiceNoDTO>("EXEC GetNextInvoiceNo @increment=0");
                 return result.FirstOrDefault()?.InvoiceNo ?? $"INV-{DateTime.Now:yyyyMMdd}-001";
             }
             catch (Exception ex) { Debug.WriteLine(ex.ToString()); throw; }

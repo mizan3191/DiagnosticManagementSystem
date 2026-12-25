@@ -1,4 +1,4 @@
-using Diagnostic.DataAccess;
+﻿using Diagnostic.DataAccess;
 using Diagnostic.Common;
 using Diagnostic.Domain.PT;
 using Diagnostic.Domain.APT;
@@ -16,6 +16,7 @@ namespace Diagnostic.Web.Pages.PT
         IBILInvoice invoiceMangr,
         IDbLogger logger) : SecurityPage
     {
+        protected override string ModuleKey => SecurityModules.Patients;
         public PT_PatientDetailDTO? Detail { get; set; }
         public IList<APT_AppointmentListDTO> Appointments { get; set; } = new List<APT_AppointmentListDTO>();
         public IList<LAB_TestOrderListDTO> TestOrders { get; set; } = new List<LAB_TestOrderListDTO>();
@@ -27,14 +28,21 @@ namespace Diagnostic.Web.Pages.PT
         private readonly IBILInvoice m_Invoice = invoiceMangr;
         private readonly IDbLogger m_Log = logger;
 
-        public void OnGet(int id)
+        public IActionResult OnGet(int? id, int? patientId)
         {
+            // Accept both /PT/PTPatientProfile/{id} and the legacy ?patientId={id} form
+            int? resolvedId = id ?? patientId;
+            if (resolvedId == null)
+                return RedirectToPage(Navigator.PTPatientList);
+
             try
             {
-                Detail = m_Patient.GetPatientDetail(id);
-                Appointments = m_Appointment.GetAppointments_ByPatientId(id);
-                TestOrders = m_TestOrder.GetTestOrders_ByPatientId(id);
-                Invoices = m_Invoice.GetInvoices_ByPatientId(id);
+                int pid = resolvedId.Value;
+                Detail = m_Patient.GetPatientDetail(pid);
+                Appointments = m_Appointment.GetAppointments_ByPatientId(pid);
+                TestOrders = m_TestOrder.GetTestOrders_ByPatientId(pid);
+                Invoices = m_Invoice.GetInvoices_ByPatientId(pid);
+                return Page();
             }
             catch (Exception ex)
             {

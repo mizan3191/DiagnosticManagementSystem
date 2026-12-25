@@ -12,5 +12,11 @@ namespace Diagnostic.Web.Pages.Security
             await HttpContext.SignOutAsync(CookieAuthenticationDefaults.AuthenticationScheme);
             return RedirectToPage("/Security/Login");
         }
+
+        // Visiting /Security/Logout directly (GET) just sends the user back to the login page
+        public IActionResult OnGet()
+        {
+            return RedirectToPage("/Security/Login");
+        }
     }
 }

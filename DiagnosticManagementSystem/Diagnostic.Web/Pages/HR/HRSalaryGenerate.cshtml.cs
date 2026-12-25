@@ -8,6 +8,7 @@ namespace Diagnostic.Web.Pages.HR
     [Authorize]
     public class HRSalaryGenerateModel(IHRStaff staffMangr, IHRSalary salaryMangr, IDbLogger logger) : SecurityPage
     {
+        protected override string ModuleKey => SecurityModules.Salary;
         public IList<HR_StaffListDTO> StaffList { get; set; } = new List<HR_StaffListDTO>();
         public HashSet<int> AlreadyGenerated { get; set; } = new();
         public int SelectedMonth { get; set; } = DateTime.Today.Month;

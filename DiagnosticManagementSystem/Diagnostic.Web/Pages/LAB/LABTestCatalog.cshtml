@@ -1,12 +1,41 @@
-@page
+﻿@page
 @model Diagnostic.Web.Pages.LAB.LABTestCatalogModel
 @{
     ViewData["Title"] = "Lab Test Catalog";
 }
 
+<style>
+    #catalogArea .tpl-badge { font-size: 11px; font-weight: 600; padding: 4px 9px; border-radius: 20px; white-space: nowrap; }
+    #catalogArea .tpl-badge-ok { background: #dcfce7; color: #15803d; }
+    #catalogArea .tpl-badge-missing { background: #fef3c7; color: #b45309; }
+    #catalogArea .tpl-name { font-size: 12px; color: #64748b; max-width: 200px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    #catalogArea .tpl-actions { display: inline-flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+    #catalogArea .tpl-btn {
+        display: inline-flex; align-items: center; gap: 4px;
+        padding: 4px 10px;
+        font-size: 12px;
+        font-weight: 600;
+        border-radius: 8px;
+        border: 1px solid transparent;
+        text-decoration: none;
+        white-space: nowrap;
+        transition: all .15s ease;
+    }
+    #catalogArea .tpl-btn:hover { text-decoration: none; }
+    #catalogArea .tpl-btn-primary { color: #2563eb; border-color: #bfdbfe; background: #eff6ff; }
+    #catalogArea .tpl-btn-primary:hover { background: #2563eb; border-color: #2563eb; color: #fff; }
+    #catalogArea .tpl-btn-muted { color: #475569; border-color: #e2e8f0; background: #fff; }
+    #catalogArea .tpl-btn-muted:hover { background: #eff6ff; border-color: #bfdbfe; color: #2563eb; }
+</style>
+
 <div class="page-title-bar">
     <h5><i class="bi bi-flask me-2 text-info"></i>Lab Test Catalog</h5>
-    <div class="d-flex gap-2">
+    <div class="d-flex gap-2 align-items-center">
+        <div class="table-search-wrap" style="width:260px;">
+            <i class="bi bi-search"></i>
+            <input type="text" class="form-control table-search" data-table-search=".catalog-table" placeholder="Search test / code / template..." autocomplete="off" />
+            <button type="button" class="table-search-clear" data-clear-for=".catalog-table" aria-label="Clear search"><i class="bi bi-x-lg"></i></button>
+        </div>
         <button class="btn btn-sm btn-info text-white" data-bs-toggle="modal" data-bs-target="#addCategoryModal">
             <i class="bi bi-folder-plus me-1"></i>Add Category
         </button>
@@ -16,7 +45,13 @@
     </div>
 </div>
 
-<div class="page-content">
+<div class="page-content" id="catalogArea">
+    @if (!string.IsNullOrEmpty(Model.TemplateMessage))
+    {
+        <div class="alert alert-success d-flex align-items-center gap-2 mb-3">
+            <i class="bi bi-check-circle-fill"></i> @Model.TemplateMessage
+        </div>
+    }
     @if (!string.IsNullOrEmpty(Model.SuccessMessage))
     {
         <div class="alert alert-success d-flex align-items-center gap-2 mb-3">
@@ -24,14 +59,53 @@
         </div>
     }
 
+    <!-- Template coverage summary -->
+    <div class="row g-3 mb-3">
+        <div class="col-md-4">
+            <div class="stat-card">
+                <div class="d-flex align-items-center gap-3">
+                    <div class="stat-icon" style="background:#dbeafe;color:#2563eb;"><i class="bi bi-clipboard2-pulse-fill"></i></div>
+                    <div>
+                        <div class="fs-5 fw-bold">@Model.Tests.Count</div>
+                        <div class="text-muted" style="font-size:12px;">Total Tests</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="stat-card">
+                <div class="d-flex align-items-center gap-3">
+                    <div class="stat-icon" style="background:#dcfce7;color:#16a34a;"><i class="bi bi-check-circle-fill"></i></div>
+                    <div>
+                        <div class="fs-5 fw-bold">@Model.TestsWithTemplate</div>
+                        <div class="text-muted" style="font-size:12px;">Report Templates Ready</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="stat-card">
+                <div class="d-flex align-items-center gap-3">
+                    <div class="stat-icon" style="background:#fee2e2;color:#dc2626;"><i class="bi bi-exclamation-circle-fill"></i></div>
+                    <div>
+                        <div class="fs-5 fw-bold">@Model.TestsWithoutTemplate</div>
+                        <div class="text-muted" style="font-size:12px;">Tests Without Template</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
     <div class="row g-3">
         @foreach (var cat in Model.Categories)
         {
             var catTests = Model.Tests.Where(t => t.CategoryName == cat.Name).ToList();
-            <div class="col-12">
-                <div class="card">
-                    <div class="card-header d-flex justify-content-between align-items-center">
-                        <span><i class="bi bi-folder2-open me-2 text-info"></i>@cat.Name</span>
+            <div class="col-12" data-search-item>
+                <div class="card premium-table-card">
+                    <div class="table-toolbar" style="padding:16px 22px;">
+                        <div class="table-toolbar-title">
+                            <span><i class="bi bi-folder2-open me-2 text-info"></i>@cat.Name</span>
+                        </div>
                         <span class="badge bg-info text-dark">@catTests.Count tests</span>
                     </div>
                     <div class="card-body p-0">
@@ -42,25 +116,55 @@
                         else
                         {
                             <div class="table-responsive">
-                                <table class="table table-hover table-sm mb-0">
-                                    <thead class="table-light">
+                                <table class="table table-hover table-sm mb-0 catalog-table">
+                                    <thead>
                                         <tr>
                                             <th>Test Code</th>
                                             <th>Test Name</th>
                                             <th>Sample Type</th>
                                             <th>Price (৳)</th>
                                             <th>Turnaround</th>
+                                            <th>Report Template</th>
                                         </tr>
                                     </thead>
                                     <tbody>
                                         @foreach (var test in catTests)
                                         {
+                                            var tmpls = Model.TemplatesFor(test.Id);
                                             <tr>
                                                 <td><span class="badge bg-secondary">@test.TestCode</span></td>
                                                 <td class="fw-semibold">@test.TestName</td>
                                                 <td>@(test.SampleType ?? "—")</td>
                                                 <td>৳@test.Price.ToString("N2")</td>
                                                 <td>@test.TurnaroundHours hrs</td>
+                                                <td>
+                                                    @if (tmpls.Count == 0)
+                                                    {
+                                                        <div class="tpl-actions">
+                                                            <span class="tpl-badge tpl-badge-missing"><i class="bi bi-exclamation-triangle-fill me-1"></i>Not set</span>
+                                                            <a href="/RPT/RPTTemplateEditor?testId=@test.Id&returnUrl=%2FLAB%2FLABTestCatalog"
+                                                               class="tpl-btn tpl-btn-primary" title="Create a report template for this test">
+                                                                <i class="bi bi-plus-lg"></i>Add Template
+                                                            </a>
+                                                        </div>
+                                                    }
+                                                    else
+                                                    {
+                                                        var first = tmpls[0];
+                                                        <div class="tpl-actions">
+                                                            <span class="tpl-badge tpl-badge-ok"><i class="bi bi-check-circle-fill me-1"></i>Ready</span>
+                                                            <span class="tpl-name" title="@first.TemplateName">@first.TemplateName</span>
+                                                            @if (tmpls.Count > 1)
+                                                            {
+                                                                <span class="badge bg-secondary bg-opacity-10 text-secondary" title="This test has @tmpls.Count templates">+@(tmpls.Count - 1) more</span>
+                                                            }
+                                                            <a href="/RPT/RPTTemplateEditor/@first.Id?returnUrl=%2FLAB%2FLABTestCatalog"
+                                                               class="tpl-btn tpl-btn-muted" title="Edit report template">
+                                                                <i class="bi bi-pencil"></i>Edit
+                                                            </a>
+                                                        </div>
+                                                    }
+                                                </td>
                                             </tr>
                                         }
                                     </tbody>

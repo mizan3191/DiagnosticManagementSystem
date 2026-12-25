@@ -8,6 +8,7 @@ namespace Diagnostic.Web.Pages.HR
     [Authorize]
     public class HRStaffRegisterModel(IHRStaff staffMangr, IDbLogger logger) : SecurityPage
     {
+        protected override string ModuleKey => SecurityModules.Staff;
         [BindProperty]
         public HR_Staff Staff { get; set; } = new();
         public string SuccessMessage { get; set; } = string.Empty;
@@ -28,6 +29,13 @@ namespace Diagnostic.Web.Pages.HR
                 if (!ModelState.IsValid)
                 {
                     ErrorMessage = "Please fix validation errors.";
+                    return Page();
+                }
+
+                Staff.Phone = (Staff.Phone ?? string.Empty).Trim();
+                if (!PhoneValidator.IsValidOrEmpty(Staff.Phone))
+                {
+                    ErrorMessage = PhoneValidator.Message;
                     return Page();
                 }
 

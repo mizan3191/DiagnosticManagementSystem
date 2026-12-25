@@ -1,4 +1,4 @@
-@page "{id:int}"
+﻿@page "{id:int?}"
 @model Diagnostic.Web.Pages.PT.PTPatientProfileModel
 @{
     ViewData["Title"] = "Patient Profile";
@@ -107,7 +107,7 @@
                                 {
                                     <div class="table-responsive">
                                         <table class="table table-hover table-sm">
-                                            <thead class="table-light">
+                                            <thead>
                                                 <tr>
                                                     <th>Date</th>
                                                     <th>Doctor</th>
@@ -119,7 +119,7 @@
                                                 @foreach (var apt in Model.Appointments)
                                                 {
                                                     <tr>
-                                                        <td>@apt.AppointmentDate.ToString("dd MMM yyyy HH:mm")</td>
+                                                        <td>@apt.AppointmentDate.ToString("dd MMM yyyy") @apt.AppointmentTime</td>
                                                         <td>@apt.DoctorName</td>
                                                         <td><span class="badge bg-secondary">@apt.Status</span></td>
                                                         <td>
@@ -141,7 +141,7 @@
                                 {
                                     <div class="table-responsive">
                                         <table class="table table-hover table-sm">
-                                            <thead class="table-light">
+                                            <thead>
                                                 <tr>
                                                     <th>Order No</th>
                                                     <th>Date</th>
@@ -154,7 +154,7 @@
                                                 @foreach (var order in Model.TestOrders)
                                                 {
                                                     <tr>
-                                                        <td><span class="badge bg-info text-dark">#@order.Id</span></td>
+                                                        <td><span class="badge bg-info text-dark">@(string.IsNullOrWhiteSpace(order.OrderNo) ? "#" + order.Id : order.OrderNo)</span></td>
                                                         <td>@order.OrderDate.ToString("dd MMM yyyy")</td>
                                                         <td>@order.ItemCount</td>
                                                         <td>৳@order.TotalAmount.ToString("N2")</td>
@@ -177,7 +177,7 @@
                                 {
                                     <div class="table-responsive">
                                         <table class="table table-hover table-sm">
-                                            <thead class="table-light">
+                                            <thead>
                                                 <tr>
                                                     <th>Invoice No</th>
                                                     <th>Date</th>

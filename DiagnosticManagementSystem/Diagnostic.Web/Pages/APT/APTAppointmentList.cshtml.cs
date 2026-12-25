@@ -8,6 +8,7 @@ namespace Diagnostic.Web.Pages.APT
     [Authorize]
     public class APTAppointmentListModel(IAPTAppointment aptMangr, IDbLogger logger) : SecurityPage
     {
+        protected override string ModuleKey => SecurityModules.Appointments;
         public IList<APT_AppointmentListDTO> AppointmentList { get; set; } = new List<APT_AppointmentListDTO>();
 
         private readonly IAPTAppointment m_Apt = aptMangr;

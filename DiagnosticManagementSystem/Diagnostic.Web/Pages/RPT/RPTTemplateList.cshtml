@@ -1,4 +1,4 @@
-@page
+﻿@page
 @model Diagnostic.Web.Pages.RPT.RPTTemplateListModel
 @{
     ViewData["Title"] = "Report Templates";
@@ -6,9 +6,14 @@
 
 <div class="page-title-bar">
     <h5><i class="bi bi-file-earmark-ruled me-2 text-primary"></i>Report Templates</h5>
-    <a href="/RPT/RPTTemplateEditor" class="btn btn-sm btn-primary">
-        <i class="bi bi-plus-circle me-1"></i>New Template
-    </a>
+    <div class="d-flex align-items-center gap-2">
+        <a href="/RPT/RPTReportList" class="btn btn-sm btn-light">
+            <i class="bi bi-arrow-left me-1"></i>Reports
+        </a>
+        <a href="/RPT/RPTTemplateEditor" class="btn btn-sm btn-primary">
+            <i class="bi bi-plus-circle me-1"></i>New Template
+        </a>
+    </div>
 </div>
 
 <div class="page-content">
@@ -19,11 +24,22 @@
         </div>
     }
 
-    <div class="card">
+    <div class="card premium-table-card">
+        <div class="table-toolbar">
+            <div class="table-toolbar-title">
+                <span><i class="bi bi-file-earmark-ruled me-2 text-primary"></i>All Templates</span>
+                <span class="table-resolution" data-table-count="#templateTable"></span>
+            </div>
+            <div class="table-search-wrap">
+                <i class="bi bi-search"></i>
+                <input type="text" class="form-control table-search" data-table-search="#templateTable" placeholder="Search template / test..." autocomplete="off" />
+                <button type="button" class="table-search-clear" data-clear-for="#templateTable" aria-label="Clear search"><i class="bi bi-x-lg"></i></button>
+            </div>
+        </div>
         <div class="card-body p-0">
             <div class="table-responsive">
-                <table class="table table-hover mb-0">
-                    <thead class="table-light">
+                <table class="table table-hover mb-0" id="templateTable">
+                    <thead>
                         <tr>
                             <th>#</th>
                             <th>Template Name</th>
@@ -47,7 +63,7 @@
                             @foreach (var tmpl in Model.Templates)
                             {
                                 <tr>
-                                    <td class="text-muted">@(idx++)</td>
+                                    <td class="text-muted is-index">@(idx++)</td>
                                     <td class="fw-semibold">@tmpl.TemplateName</td>
                                     <td><span class="badge bg-info text-dark">@tmpl.TestName</span></td>
                                     <td>@tmpl.RecordedOn.ToString("dd MMM yyyy")</td>

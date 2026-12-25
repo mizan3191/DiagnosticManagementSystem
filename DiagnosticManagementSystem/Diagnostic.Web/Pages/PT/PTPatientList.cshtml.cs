@@ -8,6 +8,7 @@ namespace Diagnostic.Web.Pages.PT
     [Authorize]
     public class PTPatientListModel(IPTPatient patientMangr, IDbLogger logger) : SecurityPage
     {
+        protected override string ModuleKey => SecurityModules.Patients;
         public IList<PT_PatientListDTO> PatientList { get; set; } = new List<PT_PatientListDTO>();
 
         private readonly IPTPatient m_Patient = patientMangr;

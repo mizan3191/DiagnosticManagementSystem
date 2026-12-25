@@ -4,6 +4,94 @@
     ViewData["Title"] = "Enter Report Results";
 }
 
+<style>
+    /* ===== Interpretation / comments rich-text editor ===== */
+    .notes-toolbar {
+        display: flex; align-items: center; gap: 4px; flex-wrap: wrap;
+        padding: 6px;
+        border: 1px solid #e2e8f0;
+        border-bottom: none;
+        border-radius: 10px 10px 0 0;
+        background: #f8fafc;
+    }
+    .notes-tool {
+        width: 32px; height: 30px;
+        display: inline-flex; align-items: center; justify-content: center;
+        border: 1px solid transparent;
+        border-radius: 7px;
+        background: transparent;
+        color: #475569;
+        font-size: 14px;
+        padding: 0;
+        transition: all .15s ease;
+    }
+    .notes-tool:hover { background: #e2e8f0; color: #0f172a; }
+    .notes-tool.active { background: #dbeafe; border-color: #bfdbfe; color: #2563eb; }
+    .notes-sep { width: 1px; height: 18px; background: #e2e8f0; margin: 0 4px; }
+    .notes-editor {
+        min-height: 130px;
+        max-height: 340px;
+        overflow-y: auto;
+        padding: 12px 14px;
+        border: 1px solid #e2e8f0;
+        border-radius: 0 0 10px 10px;
+        background: #fff;
+        font-size: 13.5px;
+        line-height: 1.55;
+        color: #1e293b;
+        outline: none;
+        transition: border-color .15s ease, box-shadow .15s ease;
+    }
+    .notes-editor:focus { border-color: #2563eb; box-shadow: 0 0 0 3px rgba(37, 99, 235, .1); }
+    .notes-editor:empty::before { content: attr(data-placeholder); color: #94a3b8; pointer-events: none; }
+    .notes-editor ul, .notes-editor ol { padding-left: 22px; margin: 2px 0; }
+    .notes-editor li { margin: 1px 0; }
+
+    /* ===== Report images (ultrasound, X-ray, scan ...) ===== */
+    .image-preview-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+        gap: 10px;
+    }
+    .image-tile {
+        border: 1px solid #e2e8f0;
+        border-radius: 10px;
+        padding: 8px;
+        background: #f8fafc;
+        min-width: 0;
+    }
+    .image-tile img {
+        display: block;
+        width: 100%;
+        height: 112px;
+        object-fit: cover;
+        border-radius: 7px;
+        background: #e2e8f0;
+    }
+    .image-tile .image-meta {
+        margin-top: 6px;
+        font-size: 11px;
+        color: #64748b;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+    .image-tile .image-caption {
+        margin-top: 5px;
+        font-size: 12px;
+        font-weight: 600;
+        color: #334155;
+        word-break: break-word;
+    }
+    .image-tile .image-remove {
+        display: flex; align-items: center; gap: 5px;
+        margin-top: 6px;
+        font-size: 11.5px;
+        color: #b91c1c;
+        cursor: pointer;
+    }
+</style>
+
 <div class="page-title-bar">
     <h5><i class="bi bi-file-earmark-medical me-2 text-success"></i>Enter Report Results</h5>
     <a href="/RPT/RPTReportList" class="btn btn-sm btn-light">
@@ -18,49 +106,63 @@
             <i class="bi bi-exclamation-circle-fill"></i> @Model.ErrorMessage
         </div>
     }
+    @if (Model.IsEditingExisting && string.IsNullOrEmpty(Model.ErrorMessage))
+    {
+        <div class="alert alert-info d-flex align-items-center gap-2 mb-3">
+            <i class="bi bi-pencil-square"></i>
+            A report already exists for this test — its saved values, comments and images are loaded below. Saving will update it.
+        </div>
+    }
 
     <div class="row justify-content-center">
         <div class="col-lg-9">
-            <form method="post">
+            <form method="post" enctype="multipart/form-data">
                 @Html.AntiForgeryToken()
-                <input type="hidden" asp-for="Report.PatientId" />
-                <input type="hidden" asp-for="Report.TestOrderItemId" />
-                <input type="hidden" asp-for="Report.TemplateId" />
                 <input type="hidden" asp-for="Report.ReportDataJson" id="reportDataJsonInput" />
+                <input type="hidden" asp-for="Report.Interpretation" id="reportInterpretationInput" />
 
                 <!-- Select Template -->
                 <div class="card mb-3">
-                    <div class="card-header"><i class="bi bi-clipboard me-2"></i>Select Template</div>
+                    <div class="card-header"><i class="bi bi-clipboard me-2"></i>Select Patient, Test &amp; Template</div>
                     <div class="card-body">
                         <div class="row g-3">
                             <div class="col-md-6">
                                 <label class="form-label">Patient <span class="text-danger">*</span></label>
-                                <select name="patientId" class="form-select" required>
+                                <select asp-for="Report.PatientId" id="patientSelect" class="form-select" required onchange="applyPatientRanges()">
                                     <option value="">— Select Patient —</option>
                                     @foreach (var pt in Model.PatientList)
                                     {
-                                        if (Model.Report.PatientId == pt.Id)
-                                        {
-                                            <option value="@pt.Id" selected>@pt.PatientCode — @pt.FullName</option>
-                                        }
-                                        else
-                                        {
-                                            <option value="@pt.Id">@pt.PatientCode — @pt.FullName</option>
-                                        }
+                                        <option value="@pt.Id" data-dob="@pt.DateOfBirth.ToString("yyyy-MM-dd")" data-gender="@pt.Gender">
+                                            @pt.PatientCode — @pt.FullName (@pt.Gender, @pt.DateOfBirth.ToString("dd MMM yyyy"))
+                                        </option>
+                                    }
+                                </select>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label">Lab Order Item <span class="text-danger">*</span></label>
+                                <select asp-for="Report.TestOrderItemId" id="orderItemSelect" class="form-select" required onchange="onOrderItemChange()">
+                                    <option value="">— Select Order Item —</option>
+                                    @foreach (var oi in Model.OrderItems)
+                                    {
+                                        <option value="@oi.ItemId" data-patient="@oi.PatientId" data-test-id="@oi.TestId" data-test="@oi.TestName">@oi.Label</option>
                                     }
                                 </select>
                             </div>
                             <div class="col-md-6">
                                 <label class="form-label">Report Template <span class="text-danger">*</span></label>
-                                <select name="templateId" class="form-select" required onchange="loadTemplate(this.value)">
+                                <select asp-for="Report.TemplateId" id="templateSelect" class="form-select" required onchange="loadTemplate(this.value)">
                                     <option value="">— Select Template —</option>
                                     @foreach (var tmpl in Model.Templates)
                                     {
-                                        <option value="@tmpl.Id" data-fields="@tmpl.FieldsJson">
+                                        <option value="@tmpl.Id" data-test-id="@tmpl.TestId" data-test="@tmpl.TestName" data-fields="@tmpl.FieldsJson" data-interpretation="@tmpl.InterpretationHtml">
                                             @tmpl.TemplateName (@tmpl.TestName)
                                         </option>
                                     }
                                 </select>
+                                <div id="noTemplateHint" class="form-text text-danger d-none"></div>
+                            </div>
+                            <div class="col-md-6 d-flex align-items-end">
+                                <div id="patientInfoBox" class="text-muted" style="font-size:12.5px;"></div>
                             </div>
                         </div>
                     </div>
@@ -73,6 +175,77 @@
                         <div id="dynamicFields" class="row g-3">
                             <!-- Populated by JS from template fields -->
                         </div>
+                    </div>
+                </div>
+
+                <!-- Interpretation / Comments -->
+                <div class="card mb-3" id="notesCard">
+                    <div class="card-header">
+                        <i class="bi bi-chat-left-text me-2"></i>Interpretation / Comments
+                        <small class="text-muted fw-normal ms-1">(optional — printed in the grey box under the result table)</small>
+                    </div>
+                    <div class="card-body">
+                        <div class="notes-toolbar" role="toolbar" aria-label="Text formatting">
+                            <button type="button" class="notes-tool" data-cmd="bold" title="Bold (Ctrl+B)"><i class="bi bi-type-bold"></i></button>
+                            <button type="button" class="notes-tool" data-cmd="italic" title="Italic (Ctrl+I)"><i class="bi bi-type-italic"></i></button>
+                            <button type="button" class="notes-tool" data-cmd="underline" title="Underline (Ctrl+U)"><i class="bi bi-type-underline"></i></button>
+                            <span class="notes-sep"></span>
+                            <button type="button" class="notes-tool" data-cmd="insertUnorderedList" title="Bullet list"><i class="bi bi-list-ul"></i></button>
+                            <button type="button" class="notes-tool" data-cmd="insertOrderedList" title="Numbered list"><i class="bi bi-list-ol"></i></button>
+                            <span class="notes-sep"></span>
+                            <button type="button" class="notes-tool" data-cmd="removeFormat" title="Clear formatting"><i class="bi bi-eraser"></i></button>
+                        </div>
+                        <div id="notesEditor" class="notes-editor" contenteditable="true" role="textbox" aria-multiline="true"
+                             data-placeholder="Write interpretation / comments... e.g. a bold heading, then bullet points"></div>
+                        <div class="form-text mt-2">
+                            Use the toolbar (or Ctrl+B) for <strong>bold</strong> text and bullet / numbered lists.
+                            The template's default comments load here automatically — edit or replace them for this report.
+                            Leave empty to print no comments box.
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Report Images (ultrasound, X-ray, scan ...) -->
+                <div class="card mb-3" id="imagesCard">
+                    <div class="card-header">
+                        <i class="bi bi-images me-2"></i>Report Images
+                        <small class="text-muted fw-normal ms-1">(optional — ultrasound, X-ray, scan images printed under the report)</small>
+                    </div>
+                    <div class="card-body">
+                        <div class="mb-2 fw-semibold" style="font-size:12.5px;color:#475569;">Attached images</div>
+                        <div id="existingImagesWrap" class="mb-3">
+                            @if (Model.ExistingImages.Count > 0)
+                            {
+                                <div class="image-preview-grid">
+                                    @foreach (var img in Model.ExistingImages)
+                                    {
+                                        <div class="image-tile">
+                                            <a href="/RPT/RPTReportImage/@img.Id" target="_blank">
+                                                <img src="/RPT/RPTReportImage/@img.Id" alt="@(string.IsNullOrWhiteSpace(img.Caption) ? img.OriginalName : img.Caption)" />
+                                            </a>
+                                            @if (!string.IsNullOrWhiteSpace(img.Caption))
+                                            {
+                                                <div class="image-caption">@img.Caption</div>
+                                            }
+                                            <label class="image-remove">
+                                                <input type="checkbox" name="RemoveImageIds" value="@img.Id" /> Remove on save
+                                            </label>
+                                        </div>
+                                    }
+                                </div>
+                            }
+                            else
+                            {
+                                <div class="text-muted small">No images attached yet.</div>
+                            }
+                        </div>
+
+                        <label class="form-label" for="imageFilesInput">Add images</label>
+                        <input type="file" id="imageFilesInput" name="ImageFiles" class="form-control" accept="image/*" multiple onchange="onImageFilesChange(this)" />
+                        <div class="form-text">
+                            JPG, PNG, WEBP, GIF or BMP — up to 10 MB per image. You can select several images at once.
+                        </div>
+                        <div id="imagePreview" class="image-preview-grid mt-3"></div>
                     </div>
                 </div>
 
@@ -89,8 +262,98 @@
 
 @section Scripts {
 <script>
+    let currentFields = [];
+    let resolvedRanges = [];
+    // Values of an already-saved report waiting to be put into the inputs rendered by loadTemplate()
+    let pendingPrefill = null;
+
+    function esc(s) {
+        return String(s === null || s === undefined ? '' : s)
+            .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+    }
+
+    function fmtNum(n) {
+        return (Math.round(n * 10000) / 10000).toString();
+    }
+
+    function patientInfo() {
+        const sel = document.getElementById('patientSelect');
+        const opt = sel.options[sel.selectedIndex];
+        if (!opt || !opt.value) return { gender: '', age: 0 };
+        const dob = opt.dataset.dob;
+        const gender = opt.dataset.gender || '';
+        let age = 0;
+        if (dob) {
+            const d = new Date(dob + 'T00:00:00');
+            if (!isNaN(d.getTime())) {
+                const now = new Date();
+                let years = now.getFullYear() - d.getFullYear();
+                const m = now.getMonth() - d.getMonth();
+                if (m < 0 || (m === 0 && now.getDate() < d.getDate())) years--;
+                age = Math.max(0, years);
+            }
+        }
+        return { gender, age };
+    }
+
+    function resolveRange(field, gender, age) {
+        const ranges = field.ranges || [];
+        if (!ranges.length) return null;
+        const g = (gender || '').trim().toLowerCase();
+        const matchesGender = r => g !== '' && g !== 'any' && String(r.gender || 'Any').trim().toLowerCase() === g;
+        const isAny = r => { const x = String(r.gender || 'Any').trim().toLowerCase(); return x === '' || x === 'any'; };
+        const matchesAge = r => age >= (r.minAge ?? 0) && age <= (r.maxAge ?? 120);
+        return ranges.find(r => matchesGender(r) && matchesAge(r))
+            || ranges.find(r => isAny(r) && matchesAge(r))
+            || ranges.find(matchesGender)
+            || ranges.find(isAny)
+            || ranges[0] || null;
+    }
+
+    function formatRange(r, unit) {
+        if (!r) return '';
+        const hasMin = r.min !== null && r.min !== undefined && r.min !== '';
+        const hasMax = r.max !== null && r.max !== undefined && r.max !== '';
+        let numeric = '';
+        if (hasMin && hasMax) numeric = fmtNum(Number(r.min)) + ' – ' + fmtNum(Number(r.max));
+        else if (hasMin) numeric = '≥ ' + fmtNum(Number(r.min));
+        else if (hasMax) numeric = '≤ ' + fmtNum(Number(r.max));
+
+        const text = (r.text || '').trim();
+        if (numeric) {
+            let s = numeric + (unit ? ' ' + unit : '');
+            if (text) s += ' (' + text + ')';
+            return s;
+        }
+        return text;
+    }
+
+    function evaluateFlag(value, r) {
+        if (!r || value === null || value === undefined || String(value).trim() === '') return '';
+        const hasMin = r.min !== null && r.min !== undefined && r.min !== '';
+        const hasMax = r.max !== null && r.max !== undefined && r.max !== '';
+        if (!hasMin && !hasMax) return '';
+        const n = Number(value);
+        if (isNaN(n)) return '';
+        if (hasMin && n < Number(r.min)) return 'Low';
+        if (hasMax && n > Number(r.max)) return 'High';
+        return 'Normal';
+    }
+
+    function flagBadge(flag) {
+        if (flag === 'High') return '<span class="badge bg-danger">High</span>';
+        if (flag === 'Low') return '<span class="badge bg-warning text-dark">Low</span>';
+        if (flag === 'Normal') return '<span class="badge bg-success">Normal</span>';
+        return '';
+    }
+
+    function inputEl(f) {
+        return document.querySelector('[name="field_' + encodeURIComponent(f.label || '') + '"]');
+    }
+
     function loadTemplate(templateId) {
-        const select = document.querySelector('select[name="templateId"]');
+        const select = document.getElementById('templateSelect');
         const opt = select.options[select.selectedIndex];
         const fieldsCard = document.getElementById('fieldsCard');
         const submitBtn = document.getElementById('submitBtn');
@@ -98,43 +361,348 @@
         if (!templateId) {
             fieldsCard.style.display = 'none';
             submitBtn.disabled = true;
+            currentFields = [];
+            resolvedRanges = [];
+            if (!notesTouched) setNotesHtml('');
             return;
         }
 
-        let fields = [];
-        try { fields = JSON.parse(opt.dataset.fields || '[]'); } catch {}
+        const noTmplHint = document.getElementById('noTemplateHint');
+        if (noTmplHint) noTmplHint.classList.add('d-none');
+
+        try { currentFields = JSON.parse(opt.dataset.fields || '[]'); } catch { currentFields = []; }
+        if (!Array.isArray(currentFields)) currentFields = [];
 
         const container = document.getElementById('dynamicFields');
         container.innerHTML = '';
 
-        fields.forEach((f, i) => {
-            const colClass = f.type === 'textarea' ? 'col-12' : 'col-md-6';
+        currentFields.forEach((f, i) => {
+            if (f.type === 'heading') {
+                container.insertAdjacentHTML('beforeend',
+                    `<div class="col-12"><h6 class="text-primary border-bottom pb-1 mb-0 mt-2">${esc(f.label || '')}</h6></div>`);
+                return;
+            }
+
+            const label = `<label class="form-label">${esc(f.label || '')} ${f.unit ? '<small class="text-muted">(' + esc(f.unit) + ')</small>' : ''} <span id="flag_${i}"></span></label>`;
+            const nameAttr = 'field_' + encodeURIComponent(f.label || '');
             let input = '';
             if (f.type === 'textarea') {
-                input = `<textarea class="form-control" name="field_${encodeURIComponent(f.label)}" rows="3" onchange="syncData()"></textarea>`;
+                input = `<textarea class="form-control" name="${nameAttr}" rows="2" oninput="fieldChanged(${i})"></textarea>`;
+            } else if (f.type === 'select') {
+                const opts = (f.options || '').split(',').map(x => x.trim()).filter(x => x);
+                input = `<select class="form-select" name="${nameAttr}" onchange="fieldChanged(${i})"><option value="">— Select —</option>`
+                    + opts.map(o => `<option value="${esc(o)}">${esc(o)}</option>`).join('') + `</select>`;
+            } else if (f.type === 'number') {
+                input = `<input type="number" step="any" class="form-control" name="${nameAttr}" oninput="fieldChanged(${i})" />`;
             } else {
-                input = `<input type="${f.type}" class="form-control" name="field_${encodeURIComponent(f.label)}" onchange="syncData()" oninput="syncData()" />`;
+                input = `<input type="text" class="form-control" name="${nameAttr}" oninput="fieldChanged(${i})" />`;
             }
-            const unit = f.unit ? `<span class="input-group-text">${f.unit}</span>` : '';
+
+            const colClass = (f.type === 'textarea') ? 'col-12' : 'col-md-6';
             container.insertAdjacentHTML('beforeend', `
             <div class="${colClass}">
-                <label class="form-label">${f.label} ${f.unit ? '<small class="text-muted">('+f.unit+')</small>' : ''}</label>
-                <div class="input-group">${input}${unit}</div>
+                ${label}
+                ${input}
+                <div class="form-text ref-hint" id="ref_${i}"></div>
             </div>`);
         });
 
         fieldsCard.style.display = '';
         submitBtn.disabled = false;
-        document.getElementById('reportDataJsonInput').value = '{}';
+        applyPatientRanges();
+
+        // Values of an existing report: restore them into the freshly rendered inputs
+        if (pendingPrefill) {
+            applyPrefill(pendingPrefill);
+            pendingPrefill = null;
+        }
+
+        // Pre-fill the interpretation box with this template's default comments until the user edits it
+        if (!notesTouched) setNotesHtml((opt.dataset.interpretation || '').trim());
+    }
+
+    // Restores saved report values ({ "Parameter": { v, r, f } } or legacy plain strings) into the field inputs
+    function applyPrefill(data) {
+        if (!data || typeof data !== 'object') return;
+        const lower = {};
+        Object.keys(data).forEach(k => { lower[String(k).toLowerCase()] = data[k]; });
+
+        currentFields.forEach((f, i) => {
+            if (f.type === 'heading') return;
+            const label = String(f.label || '');
+            let raw = data[label];
+            if (raw === undefined) raw = lower[label.toLowerCase()];
+            if (raw === undefined || raw === null) return;
+
+            const value = (typeof raw === 'object') ? (raw.v === undefined || raw.v === null ? '' : raw.v) : raw;
+            const el = inputEl(f);
+            if (!el) return;
+            el.value = String(value);
+            updateFlag(i);
+        });
+        syncData();
+    }
+
+    function applyPatientRanges() {
+        const p = patientInfo();
+        const infoBox = document.getElementById('patientInfoBox');
+        if (infoBox) {
+            infoBox.textContent = p.gender ? ('Patient: ' + p.gender + ', Age ' + (p.age === 0 ? 'under 1 year' : p.age + ' years') + ' — reference values below match this patient.') : '';
+        }
+
+        resolvedRanges = [];
+        currentFields.forEach((f, i) => {
+            if (f.type === 'heading') { resolvedRanges[i] = null; return; }
+            const r = resolveRange(f, p.gender, p.age);
+            resolvedRanges[i] = r;
+            const hint = document.getElementById('ref_' + i);
+            if (hint) {
+                const txt = formatRange(r, f.unit);
+                hint.textContent = txt ? 'Reference: ' + txt : 'Reference: —';
+            }
+            updateFlag(i);
+        });
+        syncData();
+    }
+
+    function fieldChanged(i) {
+        updateFlag(i);
+        syncData();
+    }
+
+    function updateFlag(i) {
+        const f = currentFields[i];
+        const badge = document.getElementById('flag_' + i);
+        if (!f || !badge) return;
+        const el = inputEl(f);
+        const flag = evaluateFlag(el ? el.value : '', resolvedRanges[i]);
+        badge.innerHTML = flagBadge(flag);
     }
 
     function syncData() {
         const data = {};
-        document.querySelectorAll('[name^="field_"]').forEach(el => {
-            const key = decodeURIComponent(el.name.replace('field_', ''));
-            data[key] = el.value;
+        currentFields.forEach((f, i) => {
+            if (f.type === 'heading') return;
+            const el = inputEl(f);
+            if (!el) return;
+            const value = (el.value || '').trim();
+            const r = resolvedRanges[i] || null;
+            const flag = evaluateFlag(value, r);
+            if (value === '' && !flag) return;
+            data[f.label] = { v: value, r: formatRange(r, f.unit), f: flag };
         });
         document.getElementById('reportDataJsonInput').value = JSON.stringify(data);
     }
+
+    async function onOrderItemChange() {
+        const itemSel = document.getElementById('orderItemSelect');
+        const opt = itemSel.options[itemSel.selectedIndex];
+        if (!opt || !opt.value) return;
+
+        // Keep the patient in sync with the selected order item
+        const patientSel = document.getElementById('patientSelect');
+        if (opt.dataset.patient) patientSel.value = opt.dataset.patient;
+
+        const testId = opt.dataset.testId || '';
+        const test = opt.dataset.test || '';
+        const tmplSel = document.getElementById('templateSelect');
+        const hint = document.getElementById('noTemplateHint');
+
+        // Has a report already been saved for this order item? If so, bring its values / comments / images back
+        let saved = null;
+        try {
+            const res = await fetch('?handler=ReportForItem&itemId=' + encodeURIComponent(opt.value), { headers: { 'X-Requested-With': 'fetch' } });
+            if (res.ok) saved = await res.json();
+        } catch (e) { saved = null; }
+
+        const found = !!(saved && saved.found);
+        renderExistingImages(found ? (saved.images || []) : []);
+
+        // Pick the template: the saved report's own template first, otherwise the template of this test
+        let matched = '';
+        if (found && saved.templateId) {
+            for (const o of tmplSel.options) {
+                if (o.value && Number(o.value) === Number(saved.templateId)) { matched = o.value; break; }
+            }
+        }
+        if (!matched && testId) {
+            for (const o of tmplSel.options) {
+                if (o.value && o.dataset.testId === testId) { matched = o.value; break; }
+            }
+        }
+        if (!matched) {
+            for (const o of tmplSel.options) {
+                if (o.value && o.dataset.test === test) { matched = o.value; break; }
+            }
+        }
+
+        // Saved comments win over the template default; a saved report with no comments falls back to the template default
+        const savedNotes = found ? String(saved.interpretation || '').trim() : '';
+        notesTouched = savedNotes.length > 0;
+        pendingPrefill = null;
+        if (found) {
+            try {
+                const data = JSON.parse(saved.dataJson || '{}');
+                if (data && typeof data === 'object' && Object.keys(data).length > 0) pendingPrefill = data;
+            } catch (e) { pendingPrefill = null; }
+        }
+
+        if (matched) {
+            if (hint) hint.classList.add('d-none');
+            tmplSel.value = matched;
+            loadTemplate(matched);
+        } else {
+            // No template yet for this test: clear any previously loaded template and offer a shortcut to create one.
+            tmplSel.value = '';
+            loadTemplate('');
+            if (hint) {
+                const link = testId
+                    ? ' <a href="/RPT/RPTTemplateEditor?testId=' + encodeURIComponent(testId) + '&returnUrl=%2FRPT%2FRPTReportEntry">Create a template</a>'
+                    : '';
+                hint.innerHTML = 'No report template is set up for this test yet.' + link;
+                hint.classList.remove('d-none');
+            }
+            applyPatientRanges();
+        }
+
+        if (savedNotes.length > 0) {
+            notesTouched = true;
+            setNotesHtml(savedNotes);
+        }
+    }
+
+    // ===== Report images (ultrasound, X-ray, scan ...) =====
+    function renderExistingImages(images) {
+        const wrap = document.getElementById('existingImagesWrap');
+        if (!wrap) return;
+        if (!images || !images.length) {
+            wrap.innerHTML = '<div class="text-muted small">No images attached yet.</div>';
+            return;
+        }
+        wrap.innerHTML = '<div class="image-preview-grid">' + images.map(function (im) {
+            const caption = im.caption ? '<div class="image-caption">' + esc(im.caption) + '</div>' : '';
+            return '<div class="image-tile">' +
+                '<a href="' + esc(im.url) + '" target="_blank"><img src="' + esc(im.url) + '" alt="' + esc(im.caption || 'Report image') + '" /></a>' +
+                caption +
+                '<label class="image-remove"><input type="checkbox" name="RemoveImageIds" value="' + Number(im.id) + '" /> Remove on save</label>' +
+                '</div>';
+        }).join('') + '</div>';
+    }
+
+    function onImageFilesChange(input) {
+        const preview = document.getElementById('imagePreview');
+        if (!preview) return;
+        preview.innerHTML = '';
+        const files = Array.from(input.files || []);
+        files.forEach(function (file) {
+            const tile = document.createElement('div');
+            tile.className = 'image-tile';
+
+            const img = document.createElement('img');
+            img.alt = file.name;
+            img.src = URL.createObjectURL(file);
+
+            const meta = document.createElement('div');
+            meta.className = 'image-meta';
+            meta.textContent = file.name + ' · ' + (file.size / (1024 * 1024)).toFixed(2) + ' MB';
+
+            const cap = document.createElement('input');
+            cap.type = 'text';
+            cap.name = 'ImageCaptions';
+            cap.className = 'form-control form-control-sm mt-2';
+            cap.placeholder = 'Caption (optional)';
+
+            tile.appendChild(img);
+            tile.appendChild(meta);
+            tile.appendChild(cap);
+            preview.appendChild(tile);
+        });
+    }
+
+    // ===== Interpretation / Comments rich-text editor =====
+    const notesEditor = document.getElementById('notesEditor');
+    const notesInput = document.getElementById('reportInterpretationInput');
+    let notesTouched = !!(notesInput && notesInput.value.trim().length > 0);
+
+    function syncNotes() {
+        if (!notesEditor || !notesInput) return;
+        const html = notesEditor.innerHTML.trim();
+        notesInput.value = notesIsEmpty() ? '' : html;
+    }
+
+    function notesIsEmpty() {
+        if (!notesEditor) return true;
+        const text = (notesEditor.innerText || '').replace(/\u00a0/g, ' ').trim();
+        return text.length === 0 && !notesEditor.querySelector('li');
+    }
+
+    function setNotesHtml(html) {
+        if (!notesEditor) return;
+        notesEditor.innerHTML = html || '';
+        syncNotes();
+    }
+
+    function updateNotesToolbar() {
+        if (!notesEditor) return;
+        document.querySelectorAll('.notes-tool').forEach(function (btn) {
+            const cmd = btn.dataset.cmd;
+            let on = false;
+            try { on = document.queryCommandState(cmd); } catch (e) { on = false; }
+            btn.classList.toggle('active', !!on);
+        });
+    }
+
+    if (notesEditor) {
+        // Round-trip after a failed submit: show what was typed before the error
+        if (notesTouched) notesEditor.innerHTML = notesInput.value;
+
+        notesEditor.addEventListener('input', function () { notesTouched = true; syncNotes(); });
+        notesEditor.addEventListener('keyup', updateNotesToolbar);
+        notesEditor.addEventListener('mouseup', updateNotesToolbar);
+        notesEditor.addEventListener('focus', updateNotesToolbar);
+        notesEditor.addEventListener('blur', function () {
+            if (notesIsEmpty()) { notesEditor.innerHTML = ''; syncNotes(); }
+            updateNotesToolbar();
+        });
+
+        // Paste as plain text so copied web content cannot smuggle styles/markup into the report
+        notesEditor.addEventListener('paste', function (e) {
+            const text = (e.clipboardData || window.clipboardData).getData('text/plain');
+            e.preventDefault();
+            document.execCommand('insertText', false, text);
+        });
+
+        document.querySelectorAll('.notes-tool').forEach(function (btn) {
+            // Keep the text selection inside the editor when a toolbar button is pressed
+            btn.addEventListener('mousedown', function (e) { e.preventDefault(); });
+            btn.addEventListener('click', function () {
+                notesEditor.focus();
+                document.execCommand(btn.dataset.cmd, false, null);
+                notesTouched = true;
+                syncNotes();
+                updateNotesToolbar();
+            });
+        });
+
+        const notesForm = notesEditor.closest('form');
+        if (notesForm) notesForm.addEventListener('submit', syncNotes);
+    }
+
+    // Render fields immediately when the page opens. If the selected test already has a saved report
+    // (loaded on GET, or posted back after a validation error), its values are restored into the inputs.
+    (function initPage() {
+        const dataInput = document.getElementById('reportDataJsonInput');
+        try {
+            const saved = JSON.parse((dataInput && dataInput.value) || '{}');
+            if (saved && typeof saved === 'object' && Object.keys(saved).length > 0) pendingPrefill = saved;
+        } catch (e) { pendingPrefill = null; }
+
+        const tplSel = document.getElementById('templateSelect');
+        if (tplSel.value) {
+            loadTemplate(tplSel.value);
+        } else {
+            applyPatientRanges();
+        }
+    })();
 </script>
 }

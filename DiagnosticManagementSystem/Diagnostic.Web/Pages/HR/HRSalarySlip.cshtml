@@ -1,0 +1,99 @@
+@page "{id:int}"
+@model Diagnostic.Web.Pages.HR.HRSalarySlipModel
+@{
+    ViewData["Title"] = "Salary Slip";
+    Layout = null;
+    string monthName = Model.Record != null
+        ? new DateTime(Model.Record.Year, Model.Record.Month, 1).ToString("MMMM yyyy")
+        : "";
+}
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="utf-8" />
+    <title>Salary Slip — @Model.Staff?.FirstName @Model.Staff?.LastName</title>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" />
+    <style>
+        body { font-family: 'Segoe UI', sans-serif; font-size: 13px; }
+        @@media print { .no-print { display: none !important; } }
+        .slip-header { background: #0d3b7a; color: white; padding: 16px 20px; border-radius: 6px 6px 0 0; }
+        .slip-body { border: 1px solid #dee2e6; border-top: none; border-radius: 0 0 6px 6px; padding: 16px; }
+    </style>
+</head>
+<body>
+    <div class="container mt-3" style="max-width:700px;">
+        <div class="no-print mb-3 d-flex gap-2">
+            <button onclick="window.print()" class="btn btn-primary btn-sm">Print</button>
+            <a href="javascript:history.back()" class="btn btn-light btn-sm">← Back</a>
+        </div>
+
+        @if (Model.Record == null)
+        {
+            <div class="alert alert-warning">Salary record not found.</div>
+        }
+        else
+        {
+            <div class="slip-header">
+                <div class="row align-items-center">
+                    <div class="col-8">
+                        <h4 class="mb-0 fw-bold">Diagnostic Center</h4>
+                        <small class="opacity-75">Salary Slip</small>
+                    </div>
+                    <div class="col-4 text-end">
+                        <div class="small opacity-75">@monthName</div>
+                    </div>
+                </div>
+            </div>
+            <div class="slip-body">
+                <div class="row border-bottom pb-2 mb-3">
+                    <div class="col-md-6">
+                        <span class="text-muted small">Staff:</span>
+                        <strong class="ms-1">@Model.Staff?.FirstName @Model.Staff?.LastName</strong>
+                    </div>
+                    <div class="col-md-3">
+                        <span class="text-muted small">Role:</span>
+                        @(Model.Staff != null ? Model.GetRoleName(Model.Staff.RoleLookupId) : "—")
+                    </div>
+                    <div class="col-md-3">
+                        <span class="text-muted small">Department:</span>
+                        @(Model.Staff?.Department ?? "—")
+                    </div>
+                </div>
+
+                <table class="table table-bordered mb-3">
+                    <tbody>
+                        <tr>
+                            <td style="width:60%;">Basic Salary</td>
+                            <td class="text-end">৳@Model.Record.BasicSalary.ToString("N2")</td>
+                        </tr>
+                        <tr>
+                            <td>Allowances</td>
+                            <td class="text-end text-success">+ ৳@Model.Record.Allowances.ToString("N2")</td>
+                        </tr>
+                        <tr>
+                            <td>Deductions</td>
+                            <td class="text-end text-danger">- ৳@Model.Record.Deductions.ToString("N2")</td>
+                        </tr>
+                        <tr class="table-light fw-bold">
+                            <td>Net Pay</td>
+                            <td class="text-end">৳@Model.Record.NetPay.ToString("N2")</td>
+                        </tr>
+                    </tbody>
+                </table>
+
+                <div class="d-flex justify-content-between small text-muted">
+                    <span>Period: @monthName</span>
+                    <span>Paid On: @(Model.Record.PaidOn.HasValue ? Model.Record.PaidOn.Value.ToString("dd MMM yyyy") : "Not paid yet")</span>
+                </div>
+
+                <div class="mt-4 pt-3 border-top d-flex justify-content-end">
+                    <div class="text-center">
+                        <div style="border-top: 1px solid #333; width:160px; margin-top:40px;"></div>
+                        <small class="text-muted">Authorized Signature</small>
+                    </div>
+                </div>
+            </div>
+        }
+    </div>
+</body>
+</html>

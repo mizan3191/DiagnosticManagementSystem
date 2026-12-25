@@ -59,10 +59,10 @@
                                     @{
                                         var statusClass = Model.Detail.Status switch
                                         {
-                                            "Scheduled" => "bg-primary",
+                                            "Pending" => "bg-warning text-dark",
+                                            "Confirmed" => "bg-primary",
                                             "Completed" => "bg-success",
                                             "Cancelled" => "bg-danger",
-                                            "No-Show" => "bg-warning text-dark",
                                             _ => "bg-secondary"
                                         };
                                     }
@@ -89,14 +89,14 @@
                             @Html.AntiForgeryToken()
                             <input type="hidden" name="appointmentId" value="@Model.Detail.Id" />
                             <div class="d-grid gap-2">
-                                <button type="submit" name="newStatus" value="2" class="btn btn-success">
+                                <button type="submit" name="newStatus" value="2" class="btn btn-primary">
+                                    <i class="bi bi-calendar-check me-1"></i>Mark Confirmed
+                                </button>
+                                <button type="submit" name="newStatus" value="3" class="btn btn-success">
                                     <i class="bi bi-check2-circle me-1"></i>Mark Completed
                                 </button>
-                                <button type="submit" name="newStatus" value="3" class="btn btn-danger">
+                                <button type="submit" name="newStatus" value="4" class="btn btn-danger">
                                     <i class="bi bi-x-circle me-1"></i>Mark Cancelled
-                                </button>
-                                <button type="submit" name="newStatus" value="4" class="btn btn-warning">
-                                    <i class="bi bi-person-x me-1"></i>Mark No-Show
                                 </button>
                             </div>
                         </form>

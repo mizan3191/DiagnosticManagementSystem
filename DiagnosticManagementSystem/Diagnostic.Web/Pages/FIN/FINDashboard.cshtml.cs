@@ -8,21 +8,24 @@ namespace Diagnostic.Web.Pages.FIN
     [Authorize]
     public class FINDashboardModel(IFINTransaction transMangr, IFINExpense expenseMangr, IDbLogger logger) : SecurityPage
     {
+        protected override string ModuleKey => SecurityModules.Finance;
         public FIN_DailySummaryDTO DailySummary { get; set; } = new();
         public IList<FIN_ExpenseListDTO> TodayExpenses { get; set; } = new List<FIN_ExpenseListDTO>();
         public IList<FIN_MonthlySummaryDTO> MonthlySummary { get; set; } = new List<FIN_MonthlySummaryDTO>();
+        public DateTime SelectedDate { get; set; } = DateTime.Today;
 
         private readonly IFINTransaction m_Trans = transMangr;
         private readonly IFINExpense m_Expense = expenseMangr;
         private readonly IDbLogger m_Log = logger;
 
-        public void OnGet()
+        public void OnGet(DateTime? date)
         {
             try
             {
-                DailySummary = m_Trans.GetDailySummary(DateTime.Today);
-                TodayExpenses = m_Expense.GetExpenses_ByDate(DateTime.Today);
-                MonthlySummary = m_Trans.GetMonthlySummary(DateTime.Today.Month, DateTime.Today.Year);
+                SelectedDate = date ?? DateTime.Today;
+                DailySummary = m_Trans.GetDailySummary(SelectedDate);
+                TodayExpenses = m_Expense.GetExpenses_ByDate(SelectedDate);
+                MonthlySummary = m_Trans.GetMonthlySummary(SelectedDate.Month, SelectedDate.Year);
             }
             catch (Exception ex)
             {

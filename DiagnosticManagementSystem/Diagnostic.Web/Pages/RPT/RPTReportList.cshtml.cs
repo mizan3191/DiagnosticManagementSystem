@@ -8,6 +8,7 @@ namespace Diagnostic.Web.Pages.RPT
     [Authorize]
     public class RPTReportListModel(IRPTReport reportMangr, IDbLogger logger) : SecurityPage
     {
+        protected override string ModuleKey => SecurityModules.Reports;
         public IList<RPT_ReportListDTO> ReportList { get; set; } = new List<RPT_ReportListDTO>();
 
         private readonly IRPTReport m_Report = reportMangr;

@@ -1,4 +1,4 @@
-@page "{id:int}"
+﻿@page "{id:int}"
 @model Diagnostic.Web.Pages.BIL.BILInvoiceDetailModel
 @{
     ViewData["Title"] = "Invoice Detail";
@@ -7,6 +7,12 @@
 <div class="page-title-bar">
     <h5><i class="bi bi-receipt me-2 text-success"></i>Invoice Detail</h5>
     <div class="d-flex gap-2">
+        @if (Model.Invoice != null)
+        {
+            <a href="/BIL/BILMoneyReceipt/@Model.Invoice.Id" target="_blank" class="btn btn-sm btn-outline-primary">
+                <i class="bi bi-receipt-cutoff me-1"></i>Money Receipt
+            </a>
+        }
         <button onclick="window.print()" class="btn btn-sm btn-outline-secondary">
             <i class="bi bi-printer me-1"></i>Print
         </button>
@@ -36,23 +42,35 @@
     }
     else
     {
+        decimal subTotal = Model.Items.Sum(i => i.Quantity * i.UnitPrice);
+        decimal itemDiscountTotal = Model.Items.Sum(i => i.Discount);
+        decimal invoiceDiscount = Model.Invoice.DiscountAmount;
+        bool hasDiscount = itemDiscountTotal > 0 || invoiceDiscount > 0;
+        string discountLabel = Model.Invoice.DiscountPercent.HasValue && Model.Invoice.DiscountPercent.Value > 0
+            ? $"Invoice Discount ({Model.Invoice.DiscountPercent.Value:0.##}%)"
+            : "Invoice Discount";
+
         <div class="row g-3">
             <div class="col-lg-8">
                 <!-- Invoice Items -->
-                <div class="card mb-3">
-                    <div class="card-header d-flex justify-content-between">
-                        <span><i class="bi bi-list me-2 text-success"></i>Invoice Items</span>
+                <div class="card premium-table-card mb-3">
+                    <div class="table-toolbar">
+                        <div class="table-toolbar-title">
+                            <span><i class="bi bi-list-check me-2 text-success"></i>Invoice Items</span>
+                            <small>Billed services and charges</small>
+                        </div>
                         <span class="badge bg-success">@Model.Invoice.InvoiceNo</span>
                     </div>
                     <div class="card-body p-0">
                         <div class="table-responsive">
                             <table class="table mb-0">
-                                <thead class="table-light">
+                                <thead>
                                     <tr>
                                         <th>#</th>
                                         <th>Description</th>
                                         <th class="text-center">Qty</th>
                                         <th class="text-end">Unit Price</th>
+                                        <th class="text-end">Discount</th>
                                         <th class="text-end">Total</th>
                                     </tr>
                                 </thead>
@@ -65,21 +83,45 @@
                                             <td>@item.Description</td>
                                             <td class="text-center">@item.Quantity</td>
                                             <td class="text-end">৳@item.UnitPrice.ToString("N2")</td>
+                                            <td class="text-end text-success">@(item.Discount > 0 ? "- ৳" + item.Discount.ToString("N2") : "—")</td>
                                             <td class="text-end fw-semibold">৳@item.Total.ToString("N2")</td>
                                         </tr>
                                     }
                                 </tbody>
-                                <tfoot class="table-light">
+                                <tfoot>
+                                    @if (hasDiscount)
+                                    {
+                                        <tr>
+                                            <td colspan="5" class="text-end">Sub Total:</td>
+                                            <td class="text-end">৳@subTotal.ToString("N2")</td>
+                                        </tr>
+                                        @if (itemDiscountTotal > 0)
+                                        {
+                                            <tr>
+                                                <td colspan="5" class="text-end text-success">Item Discounts:</td>
+                                                <td class="text-end text-success">- ৳@itemDiscountTotal.ToString("N2")</td>
+                                            </tr>
+                                        }
+                                        @if (invoiceDiscount > 0)
+                                        {
+                                            <tr>
+                                                <td colspan="5" class="text-end text-success">
+                                                    @discountLabel@(string.IsNullOrWhiteSpace(Model.Invoice.DiscountReason) ? "" : " — " + Model.Invoice.DiscountReason):
+                                                </td>
+                                                <td class="text-end text-success">- ৳@invoiceDiscount.ToString("N2")</td>
+                                            </tr>
+                                        }
+                                    }
                                     <tr>
-                                        <td colspan="4" class="text-end fw-bold">Total Amount:</td>
+                                        <td colspan="5" class="text-end fw-bold">Total Amount:</td>
                                         <td class="text-end fw-bold text-primary fs-6">৳@Model.Invoice.TotalAmount.ToString("N2")</td>
                                     </tr>
                                     <tr>
-                                        <td colspan="4" class="text-end text-success">Total Paid:</td>
+                                        <td colspan="5" class="text-end text-success">Total Paid:</td>
                                         <td class="text-end text-success fw-semibold">৳@Model.Invoice.PaidAmount.ToString("N2")</td>
                                     </tr>
                                     <tr>
-                                        <td colspan="4" class="text-end @(Model.Invoice.DueAmount > 0 ? "text-danger" : "text-success") fw-bold">Due Amount:</td>
+                                        <td colspan="5" class="text-end @(Model.Invoice.DueAmount > 0 ? "text-danger" : "text-success") fw-bold">Due Amount:</td>
                                         <td class="text-end @(Model.Invoice.DueAmount > 0 ? "text-danger" : "text-success") fw-bold fs-6">৳@Model.Invoice.DueAmount.ToString("N2")</td>
                                     </tr>
                                 </tfoot>
@@ -89,8 +131,13 @@
                 </div>
 
                 <!-- Payment History -->
-                <div class="card">
-                    <div class="card-header"><i class="bi bi-clock-history me-2 text-info"></i>Payment History</div>
+                <div class="card premium-table-card">
+                    <div class="table-toolbar">
+                        <div class="table-toolbar-title">
+                            <span><i class="bi bi-clock-history me-2 text-info"></i>Payment History</span>
+                            <small>Recorded payments against this invoice</small>
+                        </div>
+                    </div>
                     <div class="card-body p-0">
                         @if (Model.Payments.Count == 0)
                         {
@@ -99,7 +146,7 @@
                         else
                         {
                             <table class="table table-sm mb-0">
-                                <thead class="table-light">
+                                <thead>
                                     <tr><th>Date</th><th>Amount</th><th>Method</th><th>Notes</th></tr>
                                 </thead>
                                 <tbody>
@@ -108,7 +155,7 @@
                                         <tr>
                                             <td>@pay.PaymentDate.ToString("dd MMM yyyy")</td>
                                             <td class="fw-semibold text-success">৳@pay.Amount.ToString("N2")</td>
-                                            <td>@(pay.PaymentMethodLookupId.HasValue ? pay.PaymentMethodLookupId.ToString() : "—")</td>
+                                            <td>@Model.GetPaymentMethodName(pay.PaymentMethodLookupId)</td>
                                             <td>@(pay.Notes ?? "—")</td>
                                         </tr>
                                     }
@@ -132,6 +179,21 @@
                             <span class="text-muted small">Date:</span>
                             <div>@Model.Invoice.InvoiceDate.ToString("dd MMM yyyy")</div>
                         </div>
+                        <div class="mb-2">
+                            <span class="text-muted small">Referred By:</span>
+                            <div>@(string.IsNullOrWhiteSpace(Model.Invoice.ReferredBy) ? "—" : Model.Invoice.ReferredBy)</div>
+                        </div>
+                        <div class="mb-2">
+                            <span class="text-muted small">Prepared By:</span>
+                            <div>@(string.IsNullOrWhiteSpace(Model.Invoice.PreparedBy) ? Model.Invoice.RecordedBy : Model.Invoice.PreparedBy)</div>
+                        </div>
+                        @if (hasDiscount)
+                        {
+                            <div class="mb-2">
+                                <span class="text-muted small">Total Discount:</span>
+                                <div class="text-success fw-semibold">৳@((itemDiscountTotal + invoiceDiscount).ToString("N2"))</div>
+                            </div>
+                        }
                         <div class="mb-2">
                             <span class="text-muted small">Status:</span>
                             <div>
@@ -166,8 +228,8 @@
                                     <select name="paymentMethod" class="form-select">
                                         <option value="1">Cash</option>
                                         <option value="2">Card</option>
-                                        <option value="3">Mobile Banking</option>
-                                        <option value="4">Bank Transfer</option>
+                                        <option value="3">bKash / Nagad</option>
+                                        <option value="4">Insurance</option>
                                     </select>
                                 </div>
                                 <div class="mb-3">

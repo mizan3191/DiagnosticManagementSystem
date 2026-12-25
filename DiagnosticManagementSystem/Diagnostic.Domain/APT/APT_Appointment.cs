@@ -8,7 +8,7 @@ namespace Diagnostic.Domain.APT
         public DateTime AppointmentDate { get; set; }
         public TimeSpan AppointmentTime { get; set; }
         public int StatusLookupId { get; set; }
-        public string? Notes { get; set; }
+        public string Notes { get; set; }
         public bool IsActive { get; set; } = true;
         public string RecordedBy { get; set; } = string.Empty;
         public DateTime RecordedOn { get; set; } = DateTime.Now;
@@ -34,11 +34,11 @@ namespace Diagnostic.Domain.APT
         public string PatientCode { get; set; } = string.Empty;
         public string PatientName { get; set; } = string.Empty;
         public string DoctorName { get; set; } = string.Empty;
-        public string? DoctorSpecialization { get; set; }
+        public string DoctorSpecialization { get; set; }
         public DateTime AppointmentDate { get; set; }
         public string AppointmentTime { get; set; } = string.Empty;
         public string Status { get; set; } = string.Empty;
         public int StatusLookupId { get; set; }
-        public string? Notes { get; set; }
+        public string Notes { get; set; }
     }
 }

@@ -8,6 +8,7 @@ namespace Diagnostic.Web.Pages.FIN
     [Authorize]
     public class FINExpenseNewModel(IFINExpense expenseMangr, IDbLogger logger) : SecurityPage
     {
+        protected override string ModuleKey => SecurityModules.Finance;
         [BindProperty]
         public FIN_Expense Expense { get; set; } = new();
         public string SuccessMessage { get; set; } = string.Empty;

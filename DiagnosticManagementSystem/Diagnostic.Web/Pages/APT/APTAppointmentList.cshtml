@@ -1,4 +1,4 @@
-@page
+﻿@page
 @model Diagnostic.Web.Pages.APT.APTAppointmentListModel
 @{
     ViewData["Title"] = "Appointments";
@@ -18,23 +18,32 @@
             <div class="row g-2 align-items-end">
                 <div class="col-md-3">
                     <label class="form-label mb-1" style="font-size:12px;">Date</label>
-                    <input type="date" id="filterDate" class="form-control form-control-sm" value="@DateTime.Today.ToString("yyyy-MM-dd")" />
+                    <input type="date" id="filterDate" class="form-control form-control-sm" data-table-date="#aptTable" title="Filter by date" />
                 </div>
-                <div class="col-md-3">
+                <div class="col-md-4">
                     <label class="form-label mb-1" style="font-size:12px;">Search</label>
-                    <input type="text" id="searchInput" class="form-control form-control-sm" placeholder="Patient / Doctor..." />
+                    <div class="table-search-wrap w-100">
+                        <i class="bi bi-search"></i>
+                        <input type="text" class="form-control table-search" data-table-search="#aptTable" placeholder="Patient / Doctor..." autocomplete="off" />
+                        <button type="button" class="table-search-clear" data-clear-for="#aptTable" aria-label="Clear search"><i class="bi bi-x-lg"></i></button>
+                    </div>
                 </div>
                 <div class="col-md-2">
-                    <button class="btn btn-primary btn-sm w-100">
-                        <i class="bi bi-search me-1"></i>Filter
+                    <button type="button" class="btn btn-light btn-sm w-100" data-reset-filters="#aptTable">
+                        <i class="bi bi-x-circle me-1"></i>Clear
                     </button>
                 </div>
             </div>
         </div>
     </div>
 
-    <div class="card">
-        <div class="card-header">All Appointments</div>
+    <div class="card premium-table-card">
+        <div class="table-toolbar">
+            <div class="table-toolbar-title">
+                <span><i class="bi bi-calendar-check-fill me-2 text-primary"></i>All Appointments</span>
+                <span class="table-resolution" data-table-count="#aptTable"></span>
+            </div>
+        </div>
         <div class="card-body p-0">
             @if (Model.AppointmentList?.Count > 0)
             {
@@ -55,8 +64,8 @@
                             @{ int i = 1; }
                             @foreach (var apt in Model.AppointmentList)
                             {
-                                <tr>
-                                    <td class="text-muted">@i++</td>
+                                <tr data-date="@apt.AppointmentDate.ToString("yyyy-MM-dd")">
+                                    <td class="text-muted is-index">@i++</td>
                                     <td>
                                         <div class="fw-semibold" style="font-size:13px;">@apt.PatientName</div>
                                         <div class="text-muted" style="font-size:11px;">@apt.PatientCode</div>
@@ -76,7 +85,7 @@
                                         <span class="badge @cls badge-status">@apt.Status</span>
                                     </td>
                                     <td>
-                                        <div class="d-flex gap-1">
+                                        <div class="table-actions">
                                             <a href="/APT/APTAppointmentDetail/@apt.Id" class="btn btn-sm btn-light"><i class="bi bi-eye"></i></a>
                                             <a href="/APT/APTConsultation/@apt.Id" class="btn btn-sm btn-primary" title="Consultation"><i class="bi bi-clipboard2-heart"></i></a>
                                         </div>
@@ -100,11 +109,10 @@
 
 @section Scripts {
 <script>
-    document.getElementById('searchInput').addEventListener('keyup', function () {
-        const filter = this.value.toLowerCase();
-        document.querySelectorAll('#aptTable tbody tr').forEach(row => {
-            row.style.display = row.textContent.toLowerCase().includes(filter) ? '' : 'none';
-        });
-    });
+    function resetAppointmentFilters() {
+        document.getElementById('filterDate').value = '';
+        document.querySelector('[data-table-search="#aptTable"]').value = '';
+        refreshList('#aptTable');
+    }
 </script>
 }

@@ -12,6 +12,7 @@ namespace Diagnostic.DataAccess
         int CreatePatient(PT_Patient entity);
         bool UpdatePatient(PT_Patient entity);
         string GetNextPatientCode();
+        string PeekNextPatientCode();
         #endregion Patient
 
         #region Doctor

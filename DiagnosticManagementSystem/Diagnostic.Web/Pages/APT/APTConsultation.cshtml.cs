@@ -8,10 +8,10 @@ namespace Diagnostic.Web.Pages.APT
     public class MedicineItemInput
     {
         public string MedicineName { get; set; } = string.Empty;
-        public string? Dose { get; set; }
-        public string? Frequency { get; set; }
-        public string? Duration { get; set; }
-        public string? Instructions { get; set; }
+        public string Dose { get; set; }
+        public string Frequency { get; set; }
+        public string Duration { get; set; }
+        public string Instructions { get; set; }
     }
 
     [Authorize]
@@ -20,6 +20,7 @@ namespace Diagnostic.Web.Pages.APT
         IAPTPrescription prescriptionMangr,
         IDbLogger logger) : SecurityPage
     {
+        protected override string ModuleKey => SecurityModules.Appointments;
         [BindProperty]
         public APT_Prescription Prescription { get; set; } = new();
 
@@ -77,8 +78,8 @@ namespace Diagnostic.Web.Pages.APT
                     m_Prescription.CreatePrescriptionItem(prescItem);
                 }
 
-                // Mark appointment as completed
-                m_Appointment.UpdateAppointmentStatus(AppointmentId, 2, User.Identity?.Name ?? "system");
+                // Mark appointment as completed (AppointmentStatusLookup: 3 = Completed)
+                m_Appointment.UpdateAppointmentStatus(AppointmentId, 3, User.Identity?.Name ?? "system");
 
                 NewPrescriptionId = prescriptionId;
                 SuccessMessage = "Prescription saved successfully!";

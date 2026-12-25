@@ -8,6 +8,7 @@ namespace Diagnostic.Web.Pages.BIL
     [Authorize]
     public class BILInvoiceDetailModel(IBILInvoice invoiceMangr, IBILPayment paymentMangr, IDbLogger logger) : SecurityPage
     {
+        protected override string ModuleKey => SecurityModules.Billing;
         public BIL_Invoice? Invoice { get; set; }
         public IList<BIL_InvoiceItem> Items { get; set; } = new List<BIL_InvoiceItem>();
         public IList<BIL_Payment> Payments { get; set; } = new List<BIL_Payment>();
@@ -31,10 +32,31 @@ namespace Diagnostic.Web.Pages.BIL
             }
         }
 
-        public IActionResult OnPost(int invoiceId, decimal amount, int paymentMethod, string? notes)
+        public IActionResult OnPost(int invoiceId, decimal amount, int paymentMethod, string notes)
         {
             try
             {
+                var inv = m_Invoice.GetInvoice(invoiceId);
+                if (inv == null)
+                {
+                    ErrorMessage = "Invoice not found.";
+                    return Page();
+                }
+
+                if (amount <= 0)
+                {
+                    ErrorMessage = "Enter a valid payment amount.";
+                    LoadData(invoiceId);
+                    return Page();
+                }
+
+                if (amount > inv.DueAmount)
+                {
+                    ErrorMessage = $"Payment cannot exceed the due amount (৳{inv.DueAmount:N2}).";
+                    LoadData(invoiceId);
+                    return Page();
+                }
+
                 var payment = new BIL_Payment
                 {
                     InvoiceId = invoiceId,
@@ -47,14 +69,10 @@ namespace Diagnostic.Web.Pages.BIL
                 m_Payment.CreatePayment(payment);
 
                 // Update invoice paid/due amounts
-                var inv = m_Invoice.GetInvoice(invoiceId);
-                if (inv != null)
-                {
-                    inv.PaidAmount += amount;
-                    inv.DueAmount = inv.TotalAmount - inv.PaidAmount;
-                    if (inv.DueAmount < 0) inv.DueAmount = 0;
-                    m_Invoice.UpdateInvoice(inv);
-                }
+                inv.PaidAmount += amount;
+                inv.DueAmount = inv.TotalAmount - inv.PaidAmount;
+                if (inv.DueAmount < 0) inv.DueAmount = 0;
+                m_Invoice.UpdateInvoice(inv);
 
                 SuccessMessage = $"Payment of ৳{amount:N2} recorded successfully.";
                 LoadData(invoiceId);
@@ -65,6 +83,18 @@ namespace Diagnostic.Web.Pages.BIL
                 m_Log.CriticalEntry(User.Identity?.Name ?? "unknown", ex.ToString());
                 throw;
             }
+        }
+
+        public string GetPaymentMethodName(int? paymentMethodLookupId)
+        {
+            return paymentMethodLookupId switch
+            {
+                1 => "Cash",
+                2 => "Card",
+                3 => "bKash/Nagad",
+                4 => "Insurance",
+                _ => "—"
+            };
         }
 
         private void LoadData(int id)

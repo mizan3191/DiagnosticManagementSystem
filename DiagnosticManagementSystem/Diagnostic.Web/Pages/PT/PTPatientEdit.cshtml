@@ -40,13 +40,9 @@
                         <div class="card-header"><i class="bi bi-person-vcard me-2 text-warning"></i>Personal Information</div>
                         <div class="card-body">
                             <div class="row g-3">
-                                <div class="col-md-6">
-                                    <label class="form-label">First Name <span class="text-danger">*</span></label>
-                                    <input asp-for="Patient.FirstName" class="form-control" required />
-                                </div>
-                                <div class="col-md-6">
-                                    <label class="form-label">Last Name <span class="text-danger">*</span></label>
-                                    <input asp-for="Patient.LastName" class="form-control" required />
+                                <div class="col-12">
+                                    <label class="form-label">Name <span class="text-danger">*</span></label>
+                                    <input asp-for="FullName" id="nameInput" class="form-control" placeholder="Patient full name" required autocomplete="name" />
                                 </div>
                                 <div class="col-md-6">
                                     <label class="form-label">Date of Birth <span class="text-danger">*</span></label>
@@ -73,11 +69,8 @@
                                 </div>
                                 <div class="col-md-6">
                                     <label class="form-label">Phone <span class="text-danger">*</span></label>
-                                    <input asp-for="Patient.Phone" class="form-control" required />
-                                </div>
-                                <div class="col-md-6">
-                                    <label class="form-label">Email</label>
-                                    <input asp-for="Patient.Email" type="email" class="form-control" />
+                                    <input asp-for="Patient.Phone" id="phoneInput" data-phone class="form-control" placeholder="01XXXXXXXXX" inputmode="numeric" maxlength="11" pattern="0[0-9]{10}" title="11 digits, starting with 0" required autocomplete="tel" />
+                                    <div class="form-text">11 digits, starting with 0 (e.g. 01712345678).</div>
                                 </div>
                                 <div class="col-12">
                                     <label class="form-label">Address</label>

@@ -1,4 +1,4 @@
-@page
+﻿@page
 @model Diagnostic.Web.Pages.HR.HRStaffRegisterModel
 @{
     ViewData["Title"] = "Register Staff";
@@ -43,7 +43,7 @@
                             </div>
                             <div class="col-md-6">
                                 <label class="form-label">Phone</label>
-                                <input asp-for="Staff.Phone" class="form-control" placeholder="01XXXXXXXXX" />
+                                <input asp-for="Staff.Phone" data-phone class="form-control" placeholder="01XXXXXXXXX" inputmode="numeric" maxlength="11" pattern="0[0-9]{10}" title="11 digits, starting with 0" autocomplete="off" />
                             </div>
                             <div class="col-md-6">
                                 <label class="form-label">Email</label>
@@ -65,14 +65,11 @@
                                 <label class="form-label">Role <span class="text-danger">*</span></label>
                                 <select asp-for="Staff.RoleLookupId" class="form-select" required>
                                     <option value="">— Select Role —</option>
-                                    <option value="1">Doctor</option>
-                                    <option value="2">Nurse</option>
-                                    <option value="3">Lab Technician</option>
-                                    <option value="4">Receptionist</option>
+                                    <option value="1">Admin</option>
+                                    <option value="2">Doctor</option>
+                                    <option value="3">Receptionist</option>
+                                    <option value="4">Lab Technician</option>
                                     <option value="5">Accountant</option>
-                                    <option value="6">Admin</option>
-                                    <option value="7">Cleaner</option>
-                                    <option value="8">Other</option>
                                 </select>
                             </div>
                             <div class="col-md-6">

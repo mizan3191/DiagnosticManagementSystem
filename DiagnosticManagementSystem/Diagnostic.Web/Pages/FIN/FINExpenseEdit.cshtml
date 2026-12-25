@@ -1,4 +1,4 @@
-@page "{id:int}"
+﻿@page "{id:int}"
 @model Diagnostic.Web.Pages.FIN.FINExpenseEditModel
 @{
     ViewData["Title"] = "Edit Expense";
@@ -43,15 +43,13 @@
                                     <label class="form-label">Category <span class="text-danger">*</span></label>
                                     <select asp-for="Expense.CategoryLookupId" class="form-select" required>
                                         <option value="">— Select Category —</option>
-                                        <option value="1">Utilities (Electricity/Water)</option>
-                                        <option value="2">Rent</option>
+                                        <option value="1">Rent</option>
+                                        <option value="2">Utilities</option>
                                         <option value="3">Medical Supplies</option>
-                                        <option value="4">Equipment Maintenance</option>
-                                        <option value="5">Salary & Wages</option>
-                                        <option value="6">Marketing</option>
-                                        <option value="7">Office Supplies</option>
-                                        <option value="8">Transportation</option>
-                                        <option value="9">Miscellaneous</option>
+                                        <option value="4">Equipment</option>
+                                        <option value="5">Staff Welfare</option>
+                                        <option value="6">Maintenance</option>
+                                        <option value="7">Miscellaneous</option>
                                     </select>
                                 </div>
                                 <div class="col-md-6">

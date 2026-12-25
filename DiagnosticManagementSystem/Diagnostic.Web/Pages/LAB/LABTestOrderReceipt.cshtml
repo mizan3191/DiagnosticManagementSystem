@@ -1,0 +1,309 @@
+@page "{id:int}"
+@model Diagnostic.Web.Pages.LAB.LABTestOrderReceiptModel
+@{
+    ViewData["Title"] = "Order Money Receipt";
+    Layout = null;
+    string stampClass = Model.StatusText == "PAID" ? "" : (Model.StatusText == "PARTIAL" ? "partial" : "due");
+    string orderNo = Model.Order == null ? string.Empty : (string.IsNullOrWhiteSpace(Model.Order.OrderNo) ? "#" + Model.Order.Id : Model.Order.OrderNo);
+}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Money Receipt — @orderNo</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet" />
+    <partial name="~/Pages/Print/_LetterheadCss.cshtml" />
+    <style>
+        .mr-title {
+            text-align: center;
+            font-size: 17px;
+            font-weight: 800;
+            letter-spacing: .14em;
+            border-top: 1.2px solid #111827;
+            border-bottom: 1.2px solid #111827;
+            padding: 7px 0 6px;
+            margin-top: 2px;
+        }
+        .mr-meta { display: flex; align-items: center; gap: 28px; padding: 10px 2px 9px; font-size: 12.8px; }
+        .mr-meta .mr-k { margin-right: 4px; }
+        .mr-stamp {
+            margin-left: auto;
+            border: 2px solid #0b4d8c;
+            color: #0b4d8c;
+            font-weight: 800;
+            letter-spacing: .14em;
+            font-size: 11.5px;
+            padding: 3px 11px;
+            border-radius: 3px;
+            transform: rotate(-2deg);
+        }
+        .mr-stamp.partial { border-color: #b45309; color: #b45309; }
+        .mr-stamp.due { border-color: #b91c1c; color: #b91c1c; }
+
+        .mr-band { display: flex; gap: 22px; border-bottom: 1.6px solid #111827; padding: 2px 0 10px; }
+        .mr-col { flex: 1 1 50%; min-width: 0; }
+        .mr-band .kv { font-size: 12.8px; }
+
+        .mr-table { width: 100%; border-collapse: collapse; border: 1.6px solid #111827; margin-top: 14px; table-layout: fixed; }
+        .mr-table th, .mr-table td {
+            border: 1px solid #111827;
+            padding: 6px 8px;
+            font-size: 12.8px;
+            line-height: 1.35;
+            text-align: left;
+            vertical-align: top;
+            word-wrap: break-word;
+        }
+        .mr-table thead th {
+            background: #e8e8e8;
+            font-size: 12px;
+            font-weight: 800;
+            letter-spacing: .04em;
+            text-transform: uppercase;
+        }
+        .mr-table .c-no { width: 6%; text-align: center; }
+        .mr-table .c-qty { width: 8%; text-align: center; }
+        .mr-table .c-disc { width: 14%; text-align: right; white-space: nowrap; }
+        .mr-table .c-amt { width: 18%; text-align: right; white-space: nowrap; }
+        .mr-table td.c-no { text-align: center; }
+        .mr-table td.c-qty { text-align: center; }
+        .mr-table td.c-disc { text-align: right; white-space: nowrap; color: #374151; }
+        .mr-table td.c-amt { text-align: right; font-weight: 600; white-space: nowrap; }
+
+        .mr-bc-row {
+            display: flex; align-items: center; gap: 18px;
+            margin-top: 10px; padding: 8px 12px;
+            border: 1px solid #cbd5e1; border-radius: 6px; background: #fafafa;
+        }
+        .mr-bc { flex: 0 0 auto; text-align: center; }
+        .mr-bc svg { display: block; height: 42px; width: auto; margin: 0 auto; }
+        .mr-bc-text { font-size: 11px; font-weight: 700; letter-spacing: .12em; margin-top: 3px; }
+        .mr-bc-note { font-size: 11px; line-height: 1.5; color: #374151; }
+        .mr-bc-note strong { display: block; font-size: 11px; text-transform: uppercase; letter-spacing: .05em; margin-bottom: 1px; }
+        .mr-table tfoot td { font-weight: 700; background: #fafafa; text-align: right; }
+        .mr-table tfoot tr.grand td { font-weight: 800; background: #eef1f6; font-size: 13.2px; }
+        .mr-table tfoot td.due-text { color: #b91c1c; }
+        .mr-table tfoot td.paid-text { color: #15803d; }
+
+        .mr-words { margin-top: 12px; font-size: 12.8px; line-height: 1.7; }
+        .mr-words .kv { font-size: 12.8px; }
+
+        .mr-sub-title {
+            margin-top: 16px;
+            font-size: 12.5px;
+            font-weight: 800;
+            text-transform: uppercase;
+            letter-spacing: .05em;
+            border-bottom: 1.4px solid #111827;
+            padding-bottom: 4px;
+        }
+        .mr-pay-table { width: 100%; border-collapse: collapse; margin-top: 8px; }
+        .mr-pay-table th, .mr-pay-table td {
+            border: 1px solid #9ca3af;
+            padding: 5px 8px;
+            font-size: 12px;
+            text-align: left;
+        }
+        .mr-pay-table thead th {
+            background: #f3f4f6;
+            font-weight: 700;
+            text-transform: uppercase;
+            font-size: 11px;
+            letter-spacing: .04em;
+        }
+        .mr-pay-table .num { text-align: right; white-space: nowrap; }
+
+        .receipt-missing { max-width: 480px; margin: 60px auto; background: #fff; padding: 24px; border-radius: 10px; text-align: center; color: #b45309; }
+    </style>
+</head>
+<body>
+    <div class="print-toolbar">
+        <button type="button" class="btn-print" onclick="window.print()">Print / Save PDF</button>
+        <a class="btn-back" href="javascript:history.back()">← Back</a>
+        <span class="toolbar-hint">A4 · choose "Save as PDF" as the printer to download</span>
+    </div>
+
+    @if (Model.Order == null)
+    {
+        <div class="receipt-missing">
+            <strong>Test order not found.</strong><br />
+            <a href="javascript:history.back()">Go back</a>
+        </div>
+    }
+    else
+    {
+        <div class="page">
+            <partial name="~/Pages/Print/_LetterheadHeader.cshtml" model="Model.Center" />
+
+            <div class="page-body">
+                <div class="mr-title">MONEY RECEIPT</div>
+
+                <div class="mr-meta">
+                    <div><span class="mr-k">Receipt No.</span> <strong>@orderNo</strong></div>
+                    <div><span class="mr-k">Date</span> <strong>@Model.Order.OrderDate.ToString("dd/MM/yyyy")</strong></div>
+                    <div class="mr-stamp @stampClass">@Model.StatusText</div>
+                </div>
+
+                <div class="mr-band">
+                    <div class="mr-col">
+                        <div class="kv"><span class="k">Received with thanks from</span><span class="c">:</span><span class="v"><strong>@Model.PatientTitle @Model.PatientName</strong></span></div>
+                        <div class="kv"><span class="k">Patient ID</span><span class="c">:</span><span class="v">@Model.PatientCode</span></div>
+                        <div class="kv"><span class="k">Phone</span><span class="c">:</span><span class="v">@Model.Phone</span></div>
+                        <div class="kv"><span class="k">Referred By</span><span class="c">:</span><span class="v">@Model.ReferredBy</span></div>
+                    </div>
+                    <div class="mr-col">
+                        <div class="kv"><span class="k">Age / Sex</span><span class="c">:</span><span class="v">@Model.AgeSex</span></div>
+                        <div class="kv"><span class="k">Address</span><span class="c">:</span><span class="v">@Model.Address</span></div>
+                        <div class="kv"><span class="k">Payment method</span><span class="c">:</span><span class="v">@Model.PaymentMethod</span></div>
+                        <div class="kv"><span class="k">Prepared By</span><span class="c">:</span><span class="v"><strong>@Model.PreparedBy</strong></span></div>
+                    </div>
+                </div>
+
+                @if (!string.IsNullOrEmpty(Model.BarcodeSvg))
+                {
+                    <div class="mr-bc-row">
+                        <div class="mr-bc">
+                            @Html.Raw(Model.BarcodeSvg)
+                            <div class="mr-bc-text">@orderNo</div>
+                        </div>
+                        <div class="mr-bc-note">
+                            <strong>Scan to retrieve this test order</strong>
+                            Scan the barcode with a barcode scanner, then search the order number under
+                            Lab Test Orders to open this order again.
+                        </div>
+                    </div>
+                }
+
+                <table class="mr-table">
+                    <thead>
+                        <tr>
+                            <th class="c-no">#</th>
+                            <th>PARTICULARS</th>
+                            <th class="c-qty">QTY</th>
+                            <th class="c-amt">RATE (৳)</th>
+                            <th class="c-disc">DISCOUNT (৳)</th>
+                            <th class="c-amt">AMOUNT (৳)</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @{ int idx = 1; }
+                        @foreach (var item in Model.Items)
+                        {
+                            <tr>
+                                <td class="c-no">@(idx++)</td>
+                                <td>@item.TestName</td>
+                                <td class="c-qty">@item.Quantity</td>
+                                <td class="c-amt">@item.UnitPrice.ToString("N2")</td>
+                                <td class="c-disc">@(item.Discount > 0 ? "- " + item.Discount.ToString("N2") : "—")</td>
+                                <td class="c-amt">@item.Total.ToString("N2")</td>
+                            </tr>
+                        }
+                        @if (Model.Items.Count == 0)
+                        {
+                            <tr><td colspan="6" style="text-align:center;color:#6b7280;">No items found for this order.</td></tr>
+                        }
+                    </tbody>
+                    <tfoot>
+                        @if (Model.HasDiscount)
+                        {
+                            <tr>
+                                <td colspan="5">Sub Total</td>
+                                <td class="c-amt">৳@Model.SubTotal.ToString("N2")</td>
+                            </tr>
+                        }
+                        @if (Model.ItemDiscountTotal > 0)
+                        {
+                            <tr>
+                                <td colspan="5">Item Discounts</td>
+                                <td class="c-amt">- ৳@Model.ItemDiscountTotal.ToString("N2")</td>
+                            </tr>
+                        }
+                        @if (Model.OrderDiscount > 0)
+                        {
+                            <tr>
+                                <td colspan="5">@Model.DiscountLabel@(string.IsNullOrWhiteSpace(Model.Order.DiscountReason) ? "" : " — " + Model.Order.DiscountReason)</td>
+                                <td class="c-amt">- ৳@Model.OrderDiscount.ToString("N2")</td>
+                            </tr>
+                        }
+                        <tr class="grand">
+                            <td colspan="5">Total Amount</td>
+                            <td class="c-amt">৳@Model.Order.TotalAmount.ToString("N2")</td>
+                        </tr>
+                        <tr>
+                            <td colspan="5" class="paid-text">Amount Paid</td>
+                            <td class="c-amt paid-text">৳@Model.Order.PaidAmount.ToString("N2")</td>
+                        </tr>
+                        <tr>
+                            <td colspan="5" class="@(Model.Order.DueAmount > 0 ? "due-text" : "paid-text")">Due Amount</td>
+                            <td class="c-amt @(Model.Order.DueAmount > 0 ? "due-text" : "paid-text")">৳@Model.Order.DueAmount.ToString("N2")</td>
+                        </tr>
+                    </tfoot>
+                </table>
+
+                <div class="mr-words">
+                    <div class="kv"><span class="k">Amount received in words</span><span class="c">:</span><span class="v"><strong>@Model.PaidInWords</strong></span></div>
+                </div>
+
+                @if (Model.Payments.Count > 0)
+                {
+                    <div class="mr-sub-title">Payment Details</div>
+                    <table class="mr-pay-table">
+                        <thead>
+                            <tr>
+                                <th style="width:6%;text-align:center;">#</th>
+                                <th style="width:21%;">Date</th>
+                                <th style="width:14%;">Method</th>
+                                <th>Notes</th>
+                                <th style="width:19%;">Received By</th>
+                                <th class="num" style="width:16%;">Amount (৳)</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @{ int pidx = 1; }
+                            @foreach (var pay in Model.Payments)
+                            {
+                                <tr>
+                                    <td style="text-align:center;">@(pidx++)</td>
+                                    <td>@pay.PaymentDate.ToString("dd/MM/yyyy hh:mm tt")</td>
+                                    <td>@Model.GetPaymentMethodName(pay.PaymentMethodLookupId)</td>
+                                    <td>@(string.IsNullOrWhiteSpace(pay.Notes) ? "—" : pay.Notes)</td>
+                                    <td>@Model.GetRecordedByName(pay.RecordedBy)</td>
+                                    <td class="num">@pay.Amount.ToString("N2")</td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                }
+
+                <div class="signs">
+                    <div class="sign">
+                        <div class="sign-space"></div>
+                        <div class="sign-name">Received By</div>
+                        <div class="sign-desig">@(Model.PreparedBy == "—" ? "Cashier / Receptionist" : Model.PreparedBy)</div>
+                    </div>
+                    <div class="sign-page">&nbsp;</div>
+                    <div class="sign">
+                        <div class="sign-space"></div>
+                        <div class="sign-name">Authorized Signature</div>
+                        <div class="sign-desig">@Model.Center.CenterName</div>
+                    </div>
+                </div>
+            </div>
+
+            <partial name="~/Pages/Print/_LetterheadFooter.cshtml" model="Model.Center"
+                     view-data='new ViewDataDictionary(ViewData) { ["FooterText"] = Model.Center.ReceiptNote }' />
+        </div>
+    }
+
+    @if (Model.AutoPrint && Model.Order != null)
+    {
+        <script>
+            window.addEventListener('load', function () {
+                setTimeout(function () { window.print(); }, 300);
+            });
+        </script>
+    }
+</body>
+</html>

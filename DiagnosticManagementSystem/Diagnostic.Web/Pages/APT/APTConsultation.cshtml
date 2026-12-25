@@ -1,4 +1,4 @@
-@page "{appointmentId:int}"
+﻿@page "{appointmentId:int}"
 @model Diagnostic.Web.Pages.APT.APTConsultationModel
 @{
     ViewData["Title"] = "Consultation & Prescription";
@@ -89,8 +89,8 @@
                         </div>
                         <div class="card-body p-0">
                             <div class="table-responsive">
-                                <table class="table table-bordered mb-0" id="medicineTable">
-                                    <thead class="table-light">
+                                <table class="table mb-0" id="medicineTable">
+                                    <thead>
                                         <tr>
                                             <th style="width:30%">Medicine Name</th>
                                             <th style="width:15%">Dose</th>

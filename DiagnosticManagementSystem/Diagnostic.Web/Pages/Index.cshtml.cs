@@ -1,14 +1,23 @@
 using Diagnostic.DataAccess;
 using Diagnostic.Common;
 using Diagnostic.Domain.APT;
+using Diagnostic.Domain.FIN;
+using Diagnostic.Domain.LAB;
+using Diagnostic.Domain.PT;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace Diagnostic.Web.Pages
 {
     [Authorize]
-    public class IndexModel(IAPTAppointment aptMangr, IDbLogger logger) : SecurityPage
+    public class IndexModel(
+        IAPTAppointment aptMangr,
+        IPTPatient patientMangr,
+        ILABTestOrder testOrderMangr,
+        IFINTransaction transMangr,
+        IDbLogger logger) : SecurityPage
     {
+        protected override string ModuleKey => SecurityModules.Dashboard;
         public int TotalPatients { get; set; }
         public int TodayAppointments { get; set; }
         public int PendingTests { get; set; }
@@ -16,6 +25,9 @@ namespace Diagnostic.Web.Pages
         public IList<APT_AppointmentListDTO> TodayAppointmentList { get; set; } = new List<APT_AppointmentListDTO>();
 
         private readonly IAPTAppointment m_Apt = aptMangr;
+        private readonly IPTPatient m_Patient = patientMangr;
+        private readonly ILABTestOrder m_TestOrder = testOrderMangr;
+        private readonly IFINTransaction m_Trans = transMangr;
         private readonly IDbLogger m_Log = logger;
 
         public void OnGet()
@@ -24,9 +36,9 @@ namespace Diagnostic.Web.Pages
             {
                 TodayAppointmentList = m_Apt.GetAppointments_ByDate(DateTime.Today);
                 TodayAppointments = TodayAppointmentList.Count;
-                TotalPatients = 0;
-                PendingTests = 0;
-                TodayRevenue = 0;
+                TotalPatients = m_Patient.GetAllPatients().Count;
+                PendingTests = m_TestOrder.GetPendingTestCount();
+                TodayRevenue = m_Trans.GetDailySummary(DateTime.Today).TotalIncome;
             }
             catch (Exception ex)
             {

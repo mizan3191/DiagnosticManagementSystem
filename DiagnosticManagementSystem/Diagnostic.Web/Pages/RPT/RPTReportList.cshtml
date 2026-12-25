@@ -1,4 +1,4 @@
-@page
+﻿@page
 @model Diagnostic.Web.Pages.RPT.RPTReportListModel
 @{
     ViewData["Title"] = "Reports";
@@ -6,13 +6,23 @@
 
 <div class="page-title-bar">
     <h5><i class="bi bi-file-earmark-bar-graph me-2 text-primary"></i>Patient Reports</h5>
+    <a href="/RPT/RPTTemplateList" class="btn btn-sm btn-outline-primary">
+        <i class="bi bi-file-earmark-ruled me-1"></i>Report Templates
+    </a>
 </div>
 
 <div class="page-content">
-    <div class="card">
-        <div class="card-header d-flex align-items-center justify-content-between">
-            <span>All Reports</span>
-            <input type="text" id="searchInput" class="form-control form-control-sm" placeholder="Search patient / test..." style="width:220px;" />
+    <div class="card premium-table-card">
+        <div class="table-toolbar">
+            <div class="table-toolbar-title">
+                <span><i class="bi bi-file-earmark-bar-graph me-2 text-primary"></i>All Reports</span>
+                <span class="table-resolution" data-table-count="#reportTable"></span>
+            </div>
+            <div class="table-search-wrap">
+                <i class="bi bi-search"></i>
+                <input type="text" class="form-control table-search" data-table-search="#reportTable" placeholder="Search patient / test..." autocomplete="off" />
+                <button type="button" class="table-search-clear" data-clear-for="#reportTable" aria-label="Clear search"><i class="bi bi-x-lg"></i></button>
+            </div>
         </div>
         <div class="card-body p-0">
             @if (Model.ReportList?.Count > 0)
@@ -34,7 +44,7 @@
                             @foreach (var r in Model.ReportList)
                             {
                                 <tr>
-                                    <td class="text-muted">@i++</td>
+                                    <td class="text-muted is-index">@i++</td>
                                     <td>
                                         <div class="fw-semibold" style="font-size:13px;">@r.PatientName</div>
                                         <div class="text-muted" style="font-size:11px;">@r.PatientCode</div>
@@ -43,8 +53,9 @@
                                     <td><span class="badge bg-secondary bg-opacity-10 text-secondary">@r.TemplateName</span></td>
                                     <td style="font-size:13px;">@r.RecordedOn.ToString("dd MMM yyyy")</td>
                                     <td>
-                                        <div class="d-flex gap-1">
+                                        <div class="table-actions">
                                             <a href="/RPT/RPTReportView/@r.Id" class="btn btn-sm btn-light" title="View Report"><i class="bi bi-eye"></i></a>
+                                            <a href="/RPT/RPTReportEntry?reportId=@r.Id" class="btn btn-sm btn-light" title="Edit Report Values"><i class="bi bi-pencil-square"></i></a>
                                             <a href="/RPT/RPTReportView/@r.Id?print=1" class="btn btn-sm btn-outline-secondary" title="Print" target="_blank"><i class="bi bi-printer"></i></a>
                                         </div>
                                     </td>
@@ -65,13 +76,3 @@
     </div>
 </div>
 
-@section Scripts {
-<script>
-    document.getElementById('searchInput').addEventListener('keyup', function () {
-        const filter = this.value.toLowerCase();
-        document.querySelectorAll('#reportTable tbody tr').forEach(row => {
-            row.style.display = row.textContent.toLowerCase().includes(filter) ? '' : 'none';
-        });
-    });
-</script>
-}

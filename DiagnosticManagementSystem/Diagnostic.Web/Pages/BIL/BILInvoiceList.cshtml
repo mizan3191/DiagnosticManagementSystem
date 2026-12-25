@@ -1,11 +1,16 @@
-@page
+﻿@page
 @model Diagnostic.Web.Pages.BIL.BILInvoiceListModel
 @{
     ViewData["Title"] = "Billing & Invoices";
 }
 
+<style>
+    #invoiceTable .table-actions .btn-success { background: #16a34a; border-color: #16a34a; color: #fff; }
+    #invoiceTable .table-actions .btn-success:hover { background: #15803d; border-color: #15803d; }
+</style>
+
 <div class="page-title-bar">
-    <h5><i class="bi bi-receipt me-2 text-primary"></i>Billing & Invoices</h5>
+    <h5><i class="bi bi-receipt me-2 text-primary"></i>Billing &amp; Invoices</h5>
     <a href="/BIL/BILInvoiceNew" class="btn btn-primary btn-sm">
         <i class="bi bi-plus-lg me-1"></i>New Invoice
     </a>
@@ -49,10 +54,41 @@
         </div>
     </div>
 
-    <div class="card">
-        <div class="card-header d-flex align-items-center justify-content-between">
-            <span>All Invoices</span>
-            <input type="text" id="searchInput" class="form-control form-control-sm" placeholder="Search..." style="width:200px;" />
+    <div class="card mb-3">
+        <div class="card-body py-3">
+            <form method="get" action="/BIL/BILInvoiceList" class="d-flex flex-wrap align-items-center gap-2">
+                <input type="hidden" name="handler" value="Find" />
+                <label for="scanInvoiceNo" class="fw-semibold mb-0" style="font-size:13px;">
+                    <i class="bi bi-upc-scan me-1 text-primary"></i>Scan receipt barcode
+                </label>
+                <input type="text" id="scanInvoiceNo" name="invoiceNo" class="form-control form-control-sm"
+                       style="max-width:270px;" placeholder="Scan / type invoice no..."
+                       autocomplete="off" autofocus />
+                <button type="submit" class="btn btn-sm btn-primary">
+                    <i class="bi bi-box-arrow-in-right me-1"></i>Open Invoice
+                </button>
+                <span class="text-muted small">Scan the barcode printed on a money receipt and press Enter to retrieve that invoice.</span>
+            </form>
+            @if (!string.IsNullOrEmpty(Model.ScanMessage))
+            {
+                <div class="alert alert-warning py-2 px-3 mt-2 mb-0 small d-flex align-items-center gap-2">
+                    <i class="bi bi-exclamation-triangle-fill"></i> @Model.ScanMessage
+                </div>
+            }
+        </div>
+    </div>
+
+    <div class="card premium-table-card">
+        <div class="table-toolbar">
+            <div class="table-toolbar-title">
+                <span><i class="bi bi-receipt-cutoff me-2 text-primary"></i>All Invoices</span>
+                <span class="table-resolution" data-table-count="#invoiceTable"></span>
+            </div>
+            <div class="table-search-wrap">
+                <i class="bi bi-search"></i>
+                <input type="text" class="form-control table-search" data-table-search="#invoiceTable" placeholder="Search invoice / patient..." autocomplete="off" />
+                <button type="button" class="table-search-clear" data-clear-for="#invoiceTable" aria-label="Clear search"><i class="bi bi-x-lg"></i></button>
+            </div>
         </div>
         <div class="card-body p-0">
             @if (Model.InvoiceList?.Count > 0)
@@ -86,11 +122,12 @@
                                     <td class="@(inv.DueAmount > 0 ? "text-danger" : "text-success") fw-semibold">@inv.DueAmount.ToString("N0")</td>
                                     <td style="font-size:12px;">@inv.PaymentMethod</td>
                                     <td>
-                                        <div class="d-flex gap-1">
+                                        <div class="table-actions">
                                             <a href="/BIL/BILInvoiceDetail/@inv.Id" class="btn btn-sm btn-light" title="View"><i class="bi bi-eye"></i></a>
+                                            <a href="/BIL/BILMoneyReceipt/@inv.Id" target="_blank" class="btn btn-sm btn-outline-primary" title="Money Receipt"><i class="bi bi-receipt-cutoff"></i></a>
                                             @if (inv.DueAmount > 0)
                                             {
-                                                <a href="/BIL/BILPaymentEntry/@inv.Id" class="btn btn-sm btn-success" title="Collect Payment"><i class="bi bi-cash"></i></a>
+                                                <a href="/BIL/BILInvoiceDetail/@inv.Id" class="btn btn-sm btn-success" title="Collect Payment"><i class="bi bi-cash"></i></a>
                                             }
                                         </div>
                                     </td>
@@ -111,13 +148,3 @@
     </div>
 </div>
 
-@section Scripts {
-<script>
-    document.getElementById('searchInput').addEventListener('keyup', function () {
-        const filter = this.value.toLowerCase();
-        document.querySelectorAll('#invoiceTable tbody tr').forEach(row => {
-            row.style.display = row.textContent.toLowerCase().includes(filter) ? '' : 'none';
-        });
-    });
-</script>
-}

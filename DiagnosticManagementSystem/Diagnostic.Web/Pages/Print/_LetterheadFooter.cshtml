@@ -1,0 +1,24 @@
+@model Diagnostic.Domain.SET.SET_CenterSettings
+@{
+    // A page may pass its own footer text via ViewData["FooterText"] (e.g. money receipt)
+    string? footerOverride = ViewData["FooterText"] as string;
+    string footerText = !string.IsNullOrWhiteSpace(footerOverride)
+        ? footerOverride!
+        : (Model.Disclaimer ?? string.Empty);
+}
+<div class="lh-footer">
+    <div class="lf-line"></div>
+    @if (!string.IsNullOrWhiteSpace(Model.FooterNote))
+    {
+        <div class="lf-note">@Model.FooterNote</div>
+    }
+    @if (!string.IsNullOrWhiteSpace(Model.WorkTimings))
+    {
+        <div class="lf-time">Work timings: @Model.WorkTimings</div>
+    }
+    @if (!string.IsNullOrWhiteSpace(footerText))
+    {
+        <div class="lf-disc">@footerText</div>
+    }
+    <div class="lf-band"></div>
+</div>

@@ -8,6 +8,7 @@ namespace Diagnostic.Web.Pages.HR
     [Authorize]
     public class HRStaffListModel(IHRStaff staffMangr, IDbLogger logger) : SecurityPage
     {
+        protected override string ModuleKey => SecurityModules.Staff;
         public IList<HR_StaffListDTO> StaffList { get; set; } = new List<HR_StaffListDTO>();
 
         private readonly IHRStaff m_Staff = staffMangr;

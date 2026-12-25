@@ -1,0 +1,110 @@
+@page "{id:int?}"
+@model Diagnostic.Web.Pages.Security.RoleEditModel
+@{
+    ViewData["Title"] = Model.IsEdit ? "Edit Role" : "Add Role";
+}
+
+<div class="page-title-bar">
+    <h5><i class="bi @(Model.IsEdit ? "bi-pencil-square text-warning" : "bi-plus-circle text-primary") me-2"></i>@(Model.IsEdit ? "Edit Role" : "Add Role")</h5>
+    <a href="/Security/RoleList" class="btn btn-sm btn-light">
+        <i class="bi bi-arrow-left me-1"></i>Back to Roles
+    </a>
+</div>
+
+<div class="page-content">
+    @if (!string.IsNullOrEmpty(Model.ErrorMessage))
+    {
+        <div class="alert alert-danger d-flex align-items-center gap-2 mb-3">
+            <i class="bi bi-exclamation-circle-fill"></i> @Model.ErrorMessage
+        </div>
+    }
+
+    <div class="row justify-content-center">
+        <div class="col-lg-8">
+            <form method="post">
+                @Html.AntiForgeryToken()
+                <input type="hidden" asp-for="RoleId" />
+
+                <div class="card mb-3">
+                    <div class="card-header"><i class="bi bi-shield-lock me-2 text-primary"></i>Role Information</div>
+                    <div class="card-body">
+                        <div class="row g-3">
+                            <div class="col-md-6">
+                                <label class="form-label">Role Name <span class="text-danger">*</span></label>
+                                <input asp-for="RoleName" class="form-control" required placeholder="e.g. Nurse" />
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label">Description</label>
+                                <input asp-for="Description" class="form-control" placeholder="Short description of this role" />
+                            </div>
+                            <div class="col-12">
+                                <div class="form-check">
+                                    <input asp-for="IsActive" class="form-check-input" type="checkbox" disabled="@(Model.IsSelfRole ? "disabled" : null)" />
+                                    <label class="form-label mb-0" asp-for="IsActive">Active</label>
+                                    @if (Model.IsSelfRole)
+                                    {
+                                        <input type="hidden" asp-for="IsActive" value="true" />
+                                        <div class="form-text">You cannot deactivate the role you are signed in with.</div>
+                                    }
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="card mb-3">
+                    <div class="card-header d-flex align-items-center justify-content-between">
+                        <span><i class="bi bi-grid-3x3-gap me-2 text-primary"></i>Module Permissions</span>
+                        <div class="d-flex gap-2">
+                            <button type="button" class="btn btn-sm btn-light" onclick="toggleAll(true)">Select All</button>
+                            <button type="button" class="btn btn-sm btn-light" onclick="toggleAll(false)">Clear All</button>
+                        </div>
+                    </div>
+                    <div class="card-body">
+                        <p class="text-muted" style="font-size:12.5px;">
+                            Tick the modules this role can open. Changes apply to signed-in users on their next click — no re-login needed.
+                        </p>
+                        <div class="row g-2">
+                            @foreach (var m in Model.Modules)
+                            {
+                                bool isSelfLocked = Model.IsSelfRole && m.Key == SecurityModules.Users;
+                                <div class="col-md-6">
+                                    <div class="form-check border rounded p-2 ps-4" style="border-color:#e2e8f0 !important;">
+                                        <input class="form-check-input module-check" type="checkbox" name="SelectedModules" value="@m.Key"
+                                               id="mod_@m.Key" checked="@Model.SelectedModules.Contains(m.Key)"
+                                               disabled="@(isSelfLocked ? "disabled" : null)" />
+                                        <label class="form-check-label d-flex align-items-center gap-2" for="mod_@m.Key" style="font-size:13px;">
+                                            <i class="bi @m.Icon text-primary"></i>
+                                            <span>@m.Label</span>
+                                        </label>
+                                        @if (isSelfLocked)
+                                        {
+                                            <input type="hidden" name="SelectedModules" value="@m.Key" />
+                                        }
+                                    </div>
+                                </div>
+                            }
+                        </div>
+                    </div>
+                </div>
+
+                <div class="d-flex gap-2">
+                    <button type="submit" class="btn btn-primary px-4">
+                        <i class="bi bi-check-circle me-1"></i>@(Model.IsEdit ? "Update Role" : "Create Role")
+                    </button>
+                    <a href="/Security/RoleList" class="btn btn-outline-secondary px-4">
+                        <i class="bi bi-x-circle me-1"></i>Cancel
+                    </a>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+<script>
+    function toggleAll(checked) {
+        document.querySelectorAll('.module-check:not(:disabled)').forEach(cb => cb.checked = checked);
+    }
+</script>
+}

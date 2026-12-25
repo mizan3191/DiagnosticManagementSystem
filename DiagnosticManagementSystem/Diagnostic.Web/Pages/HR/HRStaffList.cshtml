@@ -1,4 +1,4 @@
-@page
+﻿@page
 @model Diagnostic.Web.Pages.HR.HRStaffListModel
 @{
     ViewData["Title"] = "Staff Management";
@@ -12,10 +12,17 @@
 </div>
 
 <div class="page-content">
-    <div class="card">
-        <div class="card-header d-flex align-items-center justify-content-between">
-            <span>All Staff Members</span>
-            <input type="text" id="searchInput" class="form-control form-control-sm" placeholder="Search..." style="width:200px;" />
+    <div class="card premium-table-card">
+        <div class="table-toolbar">
+            <div class="table-toolbar-title">
+                <span><i class="bi bi-person-badge-fill me-2 text-primary"></i>All Staff Members</span>
+                <span class="table-resolution" data-table-count="#staffTable"></span>
+            </div>
+            <div class="table-search-wrap">
+                <i class="bi bi-search"></i>
+                <input type="text" class="form-control table-search" data-table-search="#staffTable" placeholder="Search staff..." autocomplete="off" />
+                <button type="button" class="table-search-clear" data-clear-for="#staffTable" aria-label="Clear search"><i class="bi bi-x-lg"></i></button>
+            </div>
         </div>
         <div class="card-body p-0">
             @if (Model.StaffList?.Count > 0)
@@ -39,7 +46,7 @@
                             @foreach (var s in Model.StaffList)
                             {
                                 <tr>
-                                    <td class="text-muted">@i++</td>
+                                    <td class="text-muted is-index">@i++</td>
                                     <td>
                                         <div class="d-flex align-items-center gap-2">
                                             <div class="d-flex align-items-center justify-content-center rounded-circle text-white fw-bold"
@@ -55,7 +62,7 @@
                                     <td style="font-size:13px;">@s.JoiningDate.ToString("dd MMM yyyy")</td>
                                     <td class="fw-semibold">@s.BasicSalary.ToString("N0")</td>
                                     <td>
-                                        <div class="d-flex gap-1">
+                                        <div class="table-actions">
                                             <a href="/HR/HRStaffEdit/@s.Id" class="btn btn-sm btn-light"><i class="bi bi-pencil"></i></a>
                                             <a href="/HR/HRSalaryList?staffId=@s.Id" class="btn btn-sm btn-light" title="Salary History"><i class="bi bi-cash-coin"></i></a>
                                         </div>
@@ -77,13 +84,3 @@
     </div>
 </div>
 
-@section Scripts {
-<script>
-    document.getElementById('searchInput').addEventListener('keyup', function () {
-        const filter = this.value.toLowerCase();
-        document.querySelectorAll('#staffTable tbody tr').forEach(row => {
-            row.style.display = row.textContent.toLowerCase().includes(filter) ? '' : 'none';
-        });
-    });
-</script>
-}

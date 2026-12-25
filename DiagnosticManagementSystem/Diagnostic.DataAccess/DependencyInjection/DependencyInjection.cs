@@ -1,4 +1,4 @@
-using Microsoft.Extensions.DependencyInjection;
+﻿using Microsoft.Extensions.DependencyInjection;
 using Diagnostic.DataAccess.Managers.PT;
 using Diagnostic.DataAccess.Managers.APT;
 using Diagnostic.DataAccess.Managers.LAB;
@@ -6,6 +6,8 @@ using Diagnostic.DataAccess.Managers.RPT;
 using Diagnostic.DataAccess.Managers.BIL;
 using Diagnostic.DataAccess.Managers.HR;
 using Diagnostic.DataAccess.Managers.FIN;
+using Diagnostic.DataAccess.Managers.SEC;
+using Diagnostic.DataAccess.Managers.SET;
 
 namespace Diagnostic.DataAccess
 {
@@ -39,6 +41,12 @@ namespace Diagnostic.DataAccess
             // FIN - Finance
             services.AddScoped<IFINExpense, FINExpenseManager>();
             services.AddScoped<IFINTransaction, FINTransactionManager>();
+
+            // SEC - Security
+            services.AddScoped<ISecurity, SecurityManager>();
+
+            // SET - Center profile / letterhead settings
+            services.AddScoped<ISettings, SettingsManager>();
 
             return services;
         }

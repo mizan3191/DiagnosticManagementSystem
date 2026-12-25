@@ -28,84 +28,134 @@
             </div>
         }
 
-        <div class="row g-3">
-            <div class="col-lg-8">
-                <div class="card">
-                    <div class="card-header"><i class="bi bi-person-vcard me-2 text-primary"></i>Personal Information</div>
-                    <div class="card-body">
-                        <div class="row g-3">
-                            <div class="col-md-6">
-                                <label class="form-label">First Name <span class="text-danger">*</span></label>
-                                <input asp-for="Patient.FirstName" class="form-control" placeholder="First name" required />
-                            </div>
-                            <div class="col-md-6">
-                                <label class="form-label">Last Name <span class="text-danger">*</span></label>
-                                <input asp-for="Patient.LastName" class="form-control" placeholder="Last name" required />
-                            </div>
-                            <div class="col-md-6">
-                                <label class="form-label">Date of Birth <span class="text-danger">*</span></label>
-                                <input asp-for="Patient.DateOfBirth" type="date" class="form-control" required />
-                            </div>
-                            <div class="col-md-6">
-                                <label class="form-label">Gender</label>
-                                <select asp-for="Patient.GenderLookupId" class="form-select">
-                                    <option value="">— Select Gender —</option>
-                                    <option value="1">Male</option>
-                                    <option value="2">Female</option>
-                                    <option value="3">Other</option>
-                                </select>
-                            </div>
-                            <div class="col-md-6">
-                                <label class="form-label">Blood Group</label>
-                                <select asp-for="Patient.BloodGroup" class="form-select">
-                                    <option value="">— Select —</option>
-                                    <option>A+</option><option>A-</option>
-                                    <option>B+</option><option>B-</option>
-                                    <option>AB+</option><option>AB-</option>
-                                    <option>O+</option><option>O-</option>
-                                </select>
-                            </div>
-                            <div class="col-md-6">
-                                <label class="form-label">Phone <span class="text-danger">*</span></label>
-                                <input asp-for="Patient.Phone" class="form-control" placeholder="01XXXXXXXXX" required />
-                            </div>
-                            <div class="col-md-6">
-                                <label class="form-label">Email</label>
-                                <input asp-for="Patient.Email" type="email" class="form-control" placeholder="email@example.com" />
-                            </div>
-                            <div class="col-12">
-                                <label class="form-label">Address</label>
-                                <textarea asp-for="Patient.Address" class="form-control" rows="2" placeholder="Full address"></textarea>
-                            </div>
-                        </div>
+        <div class="card">
+            <div class="card-header"><i class="bi bi-person-vcard me-2 text-primary"></i>Personal Information</div>
+            <div class="card-body">
+                <div class="row g-3">
+                    <div class="col-12">
+                        <label class="form-label">Name <span class="text-danger">*</span></label>
+                        <input asp-for="FullName" id="nameInput" class="form-control" placeholder="Patient full name" required autocomplete="name" />
                     </div>
-                </div>
-            </div>
 
-            <div class="col-lg-4">
-                <div class="card">
-                    <div class="card-header"><i class="bi bi-info-circle me-2 text-primary"></i>Patient ID</div>
-                    <div class="card-body">
-                        <label class="form-label">Auto-generated Patient Code</label>
+                    <div class="col-md-3">
+                        <label class="form-label" for="ageYears">Age — Years <span class="text-danger">*</span></label>
+                        <input type="text" id="ageYears" name="AgeYears" value="@Model.AgeYears" class="form-control" inputmode="numeric" maxlength="3" placeholder="e.g. 20" autocomplete="off" required />
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label" for="ageMonths">Age — Months</label>
+                        <input type="text" id="ageMonths" name="AgeMonths" value="@Model.AgeMonths" class="form-control" inputmode="numeric" maxlength="2" placeholder="0 – 11" autocomplete="off" />
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label">Date of Birth <span class="text-danger">*</span></label>
+                        <input asp-for="Patient.DateOfBirth" id="dobInput" type="date" class="form-control bg-light" readonly required />
+                        <div class="form-text" id="dobHint">Calculated automatically from age.</div>
+                    </div>
+
+                    <div class="col-md-6">
+                        <label class="form-label">Gender</label>
+                        <select asp-for="Patient.GenderLookupId" class="form-select">
+                            <option value="">— Select Gender —</option>
+                            <option value="1">Male</option>
+                            <option value="2">Female</option>
+                            <option value="3">Other</option>
+                        </select>
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label">Blood Group</label>
+                        <select asp-for="Patient.BloodGroup" class="form-select">
+                            <option value="">— Select —</option>
+                            <option>A+</option><option>A-</option>
+                            <option>B+</option><option>B-</option>
+                            <option>AB+</option><option>AB-</option>
+                            <option>O+</option><option>O-</option>
+                        </select>
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label">Phone <span class="text-danger">*</span></label>
+                        <input asp-for="Patient.Phone" id="phoneInput" data-phone class="form-control" placeholder="01XXXXXXXXX" inputmode="numeric" maxlength="11" pattern="0[0-9]{10}" title="11 digits, starting with 0" required autocomplete="tel" />
+                        <div class="form-text">11 digits, starting with 0 (e.g. 01712345678).</div>
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label">Patient Code</label>
                         <div class="input-group">
                             <span class="input-group-text bg-light"><i class="bi bi-hash"></i></span>
                             <input type="text" value="@Model.NextPatientCode" class="form-control bg-light" readonly />
                         </div>
-                        <small class="text-muted">This code is assigned automatically on save.</small>
+                        <div class="form-text">Assigned automatically on save.</div>
+                    </div>
+                    <div class="col-12">
+                        <label class="form-label">Address</label>
+                        <textarea asp-for="Patient.Address" class="form-control" rows="2" placeholder="Full address"></textarea>
                     </div>
                 </div>
 
-                <div class="card mt-3">
-                    <div class="card-body">
-                        <button type="submit" class="btn btn-primary w-100 mb-2">
-                            <i class="bi bi-check-lg me-1"></i>Save Patient
-                        </button>
-                        <a href="/PT/PTPatientList" class="btn btn-light w-100">
-                            <i class="bi bi-x me-1"></i>Cancel
-                        </a>
-                    </div>
+                <div class="d-flex gap-2 mt-3 pt-3 border-top">
+                    <button type="submit" class="btn btn-primary px-4">
+                        <i class="bi bi-check-lg me-1"></i>Save Patient
+                    </button>
+                    <a href="/PT/PTPatientList" class="btn btn-light px-4">
+                        <i class="bi bi-x me-1"></i>Cancel
+                    </a>
                 </div>
             </div>
         </div>
     </form>
 </div>
+
+@section Scripts {
+<script>
+    (function () {
+        const ageYears = document.getElementById('ageYears');
+        const ageMonths = document.getElementById('ageMonths');
+        const dobInput = document.getElementById('dobInput');
+        const dobHint = document.getElementById('dobHint');
+
+        function onlyDigits(el, maxLen) {
+            let v = (el.value || '').replace(/\D/g, '').slice(0, maxLen);
+            if (el.value !== v) el.value = v;
+            return v;
+        }
+
+        function pad2(n) { return (n < 10 ? '0' : '') + n; }
+
+        // Age (years + months) → Date of Birth
+        function calcDob() {
+            const yText = onlyDigits(ageYears, 3);
+            const mText = onlyDigits(ageMonths, 2);
+            const years = yText === '' ? 0 : parseInt(yText, 10);
+            const months = mText === '' ? 0 : parseInt(mText, 10);
+
+            ageYears.setCustomValidity(years > 130 ? 'Age years cannot be more than 130.' : '');
+            ageMonths.setCustomValidity(months > 11 ? 'Months must be between 0 and 11.' : '');
+
+            if (years > 130 || months > 11) {
+                dobHint.textContent = 'Enter a valid age to calculate Date of Birth.';
+                return;
+            }
+
+            const today = new Date();
+            const totalMonths = years * 12 + months;
+            const currentTotal = today.getFullYear() * 12 + today.getMonth();
+            const target = currentTotal - totalMonths;
+            const ty = Math.floor(target / 12);
+            const tm = target % 12; // 0-based month
+            const lastDay = new Date(ty, tm + 1, 0).getDate();
+            const td = Math.min(today.getDate(), lastDay);
+
+            dobInput.value = ty + '-' + pad2(tm + 1) + '-' + pad2(td);
+
+            const dobText = new Date(ty, tm, td).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' });
+            const parts = [];
+            if (years > 0) parts.push(years + (years === 1 ? ' year' : ' years'));
+            if (months > 0) parts.push(months + (months === 1 ? ' month' : ' months'));
+            const ageText = parts.length ? parts.join(' ') : 'newborn';
+            dobHint.textContent = 'Age ' + ageText + ' → Date of Birth ' + dobText + ' (auto-calculated).';
+        }
+
+        ageYears.addEventListener('input', calcDob);
+        ageMonths.addEventListener('input', calcDob);
+
+        calcDob();
+    })();
+</script>
+}

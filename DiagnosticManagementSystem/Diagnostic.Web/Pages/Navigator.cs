@@ -9,6 +9,11 @@ namespace Diagnostic.Web.Pages
         // Security
         public const string Login = "/Security/Login";
         public const string Logout = "/Security/Logout";
+        public const string AccessDenied = "/Security/AccessDenied";
+        public const string SECUserList = "/Security/UserList";
+        public const string SECUserEdit = "/Security/UserEdit";
+        public const string SECRoleList = "/Security/RoleList";
+        public const string SECRoleEdit = "/Security/RoleEdit";
 
         // Dashboard
         public const string Dashboard = "/Index";
@@ -43,7 +48,6 @@ namespace Diagnostic.Web.Pages
         public const string BILInvoiceList = "/BIL/BILInvoiceList";
         public const string BILInvoiceNew = "/BIL/BILInvoiceNew";
         public const string BILInvoiceDetail = "/BIL/BILInvoiceDetail";
-        public const string BILPaymentEntry = "/BIL/BILPaymentEntry";
 
         // HR - Human Resources
         public const string HRStaffList = "/HR/HRStaffList";

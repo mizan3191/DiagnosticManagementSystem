@@ -1,4 +1,19 @@
 ﻿<!DOCTYPE html>
+@{
+    var canDashboard = User.HasClaim(SecurityClaims.PermissionClaim, SecurityModules.Dashboard);
+    var canPatients = User.HasClaim(SecurityClaims.PermissionClaim, SecurityModules.Patients);
+    var canAppointments = User.HasClaim(SecurityClaims.PermissionClaim, SecurityModules.Appointments);
+    var canLaboratory = User.HasClaim(SecurityClaims.PermissionClaim, SecurityModules.Laboratory);
+    var canReports = User.HasClaim(SecurityClaims.PermissionClaim, SecurityModules.Reports);
+    var canBilling = User.HasClaim(SecurityClaims.PermissionClaim, SecurityModules.Billing);
+    var canStaff = User.HasClaim(SecurityClaims.PermissionClaim, SecurityModules.Staff);
+    var canSalary = User.HasClaim(SecurityClaims.PermissionClaim, SecurityModules.Salary);
+    var canFinance = User.HasClaim(SecurityClaims.PermissionClaim, SecurityModules.Finance);
+    var canAdmin = User.HasClaim(SecurityClaims.PermissionClaim, SecurityModules.Users);
+    var roleName = User.FindFirst(System.Security.Claims.ClaimTypes.Role)?.Value ?? "";
+    var displayName = User.FindFirst(SecurityClaims.FullNameClaim)?.Value ?? User.Identity?.Name ?? "";
+    var avatarChar = string.IsNullOrEmpty(displayName) ? "U" : displayName.Substring(0, 1).ToUpper();
+}
 <html lang="en">
 <head>
     <meta charset="utf-8" />
@@ -10,7 +25,7 @@
     <!-- Bootstrap Icons -->
     <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet" />
     <!-- Google Fonts -->
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700&family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
 
     <style>
         :root {
@@ -165,20 +180,170 @@
         }
 
         /* ===== TABLES ===== */
-        .table { font-size: 13.5px; }
-        .table thead th {
-            background: #f8fafc;
-            font-weight: 600;
-            font-size: 12px;
-            text-transform: uppercase;
-            letter-spacing: 0.04em;
-            color: #64748b;
-            border-bottom: 1px solid #e2e8f0;
-            padding: 12px 16px;
+        .table {
+            font-size: 13.5px;
+            margin-bottom: 0;
+            border-color: #eef2f7;
+            --bs-table-bg: transparent;
+            --bs-table-hover-bg: transparent;
         }
-
-        .table tbody td { padding: 12px 16px; vertical-align: middle; color: #374151; }
-        .table tbody tr:hover { background: #f8fafc; }
+        .table thead th {
+            background: linear-gradient(180deg, #fbfdff 0%, #f6f8fc 100%);
+            font-weight: 700;
+            font-size: 11px;
+            text-transform: uppercase;
+            letter-spacing: 0.065em;
+            color: #64748b;
+            border-top: none;
+            border-bottom: 1px solid #e2e8f0;
+            padding: 13px 18px;
+            white-space: nowrap;
+            vertical-align: middle;
+            position: relative;
+            background-clip: padding-box;
+        }
+        .table thead th:first-child { padding-left: 22px; }
+        .table tbody td {
+            padding: 14px 18px;
+            vertical-align: middle;
+            color: #334155;
+            border-bottom: 1px solid #eef2f7;
+            transition: background-color 0.18s ease, color 0.18s ease;
+        }
+        .table tbody td:first-child { padding-left: 22px; }
+        .table tbody tr { transition: background-color 0.18s ease, box-shadow 0.18s ease; }
+        .table tbody tr:nth-child(even) td { background-color: #fcfdff; }
+        .table tbody tr:hover td { background-color: #f4f8ff !important; }
+        .table tbody tr:not(.no-results-row):hover td:first-child { box-shadow: inset 3px 0 0 var(--accent); }
+        .table tbody tr:last-child td { border-bottom: none; }
+        .table tfoot td, .table tfoot th {
+            background: #f7f9fc !important;
+            border-top: 1px solid #dfe7f1 !important;
+            color: #0f172a;
+            font-weight: 700;
+            padding: 14px 18px;
+            font-size: 13px;
+        }
+        .table tfoot td:first-child { padding-left: 22px; }
+        .table tbody tr { position: relative; }
+        .table tbody tr.no-results-row td {
+            text-align: center;
+            color: #64748b;
+            font-size: 13px;
+            padding: 42px 16px;
+            background-color: #ffffff !important;
+            border-bottom: none;
+        }
+        .table .btn-sm { border-radius: 8px; }
+        .table .badge {
+            font-weight: 600;
+            letter-spacing: 0.01em;
+        }
+        .table .table-actions {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            flex-wrap: nowrap;
+        }
+        .table .table-actions form { margin: 0; }
+        .table .table-actions .btn {
+            width: 32px;
+            height: 32px;
+            padding: 0;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            border: 1px solid #e2e8f0;
+            background: #fff;
+            color: #64748b;
+            box-shadow: 0 1px 2px rgba(15,23,42,0.04);
+            transition: all 0.16s ease;
+        }
+        .table .table-actions .btn:hover {
+            background: #eff6ff;
+            border-color: #bfdbfe;
+            color: var(--accent);
+            transform: translateY(-1px);
+            box-shadow: 0 4px 10px rgba(37,99,235,0.12);
+        }
+        .table .table-actions .btn-primary,
+        .table .table-actions .btn-success {
+            color: #fff;
+            border-color: transparent;
+        }
+        .table .table-actions .btn-primary:hover { background: #1d4ed8; border-color: #1d4ed8; color: #fff; }
+        .table .table-actions .btn-success:hover { background: #15803d; border-color: #15803d; color: #fff; }
+        .table-toolbar {
+            display: flex;
+            align-items: flex-end;
+            justify-content: space-between;
+            gap: 16px;
+            flex-wrap: wrap;
+            padding: 18px 22px;
+            background: #fff;
+            border-bottom: 1px solid #eef2f7;
+            border-radius: 12px 12px 0 0;
+        }
+        .table-toolbar-title { display: flex; align-items: center; gap: 10px; color: #0f172a; font-weight: 700; font-size: 14px; }
+        .table-toolbar-title small { display: block; color: #94a3b8; font-weight: 400; font-size: 12px; margin-top: 2px; }
+        .table-resolution {
+            margin-left: auto;
+            color: #64748b;
+            font-size: 12.5px;
+            white-space: nowrap;
+        }
+        .table-search-wrap { position: relative; width: 260px; max-width: 100%; }
+        .table-search-wrap i {
+            position: absolute;
+            left: 13px;
+            top: 50%;
+            transform: translateY(-50%);
+            color: #94a3b8;
+            font-size: 13px;
+            pointer-events: none;
+        }
+        .table-search-wrap .table-search {
+            padding-left: 36px;
+            padding-right: 34px;
+            border-radius: 10px;
+            border: 1px solid #dfe7f1;
+            background: #f8fafc;
+            font-size: 13px;
+            height: 38px;
+            transition: all 0.18s ease;
+        }
+        .table-search-wrap .table-search:focus {
+            background: #fff;
+            border-color: var(--accent);
+            box-shadow: 0 0 0 3px rgba(37,99,235,0.1);
+        }
+        .table-search-clear {
+            position: absolute;
+            right: 9px;
+            top: 50%;
+            transform: translateY(-50%);
+            border: 0;
+            background: transparent;
+            color: #94a3b8;
+            width: 22px;
+            height: 22px;
+            border-radius: 50%;
+            display: none;
+            align-items: center;
+            justify-content: center;
+            font-size: 14px;
+            padding: 0;
+        }
+        .table-search-clear.show { display: inline-flex; }
+        .table-search-clear:hover { background: #e2e8f0; color: #334155; }
+        .table-filters { display: flex; align-items: flex-end; gap: 12px; flex-wrap: wrap; }
+        .table-filter-field { display: flex; flex-direction: column; gap: 6px; }
+        .table-filter-field label { font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: .06em; color: #64748b; }
+        .table-filter-field .form-control { height: 38px; min-width: 160px; border-radius: 10px; background: #f8fafc; }
+        .table-filter-field .form-control:focus { background: #fff; }
+        .premium-table-card { overflow: hidden; }
+        .premium-table-card .card-body.p-0 { overflow: hidden; }
+        .premium-table-card .table-responsive { margin: 0; }
 
         /* ===== BADGES ===== */
         .badge-status {
@@ -239,50 +404,104 @@
 
     <div class="sidebar-nav flex-grow-1 overflow-auto py-2">
 
-        <a href="/" class="nav-link @(Context.Request.Path == "/" ? "active" : "")">
-            <i class="bi bi-grid-1x2"></i> Dashboard
-        </a>
+        @if (canDashboard)
+        {
+            <a href="/" class="nav-link @(Context.Request.Path == "/" ? "active" : "")">
+                <i class="bi bi-grid-1x2"></i> Dashboard
+            </a>
+        }
 
-        <div class="nav-section-label">Patients & Doctors</div>
-        <a href="/PT/PTPatientList" class="nav-link @(Context.Request.Path.StartsWithSegments("/PT") ? "active" : "")">
-            <i class="bi bi-people"></i> Patients
-        </a>
-        <a href="/APT/APTAppointmentList" class="nav-link @(Context.Request.Path.StartsWithSegments("/APT") ? "active" : "")">
-            <i class="bi bi-calendar-check"></i> Appointments
-        </a>
+        @if (canPatients || canAppointments)
+        {
+            <div class="nav-section-label">Patients &amp; Doctors</div>
+            @if (canPatients)
+            {
+                <a href="/PT/PTPatientList" class="nav-link @(Context.Request.Path.StartsWithSegments("/PT") ? "active" : "")">
+                    <i class="bi bi-people"></i> Patients
+                </a>
+            }
+            @if (canAppointments)
+            {
+                <a href="/APT/APTAppointmentList" class="nav-link @(Context.Request.Path.StartsWithSegments("/APT") ? "active" : "")">
+                    <i class="bi bi-calendar-check"></i> Appointments
+                </a>
+            }
+        }
 
-        <div class="nav-section-label">Laboratory</div>
-        <a href="/LAB/LABTestOrderList" class="nav-link @(Context.Request.Path.Value?.Contains("TestOrder") == true ? "active" : "")">
-            <i class="bi bi-clipboard2-pulse"></i> Lab Orders
-        </a>
-        <a href="/LAB/LABTestCatalog" class="nav-link @(Context.Request.Path.Value?.Contains("TestCatalog") == true ? "active" : "")">
-            <i class="bi bi-journals"></i> Test Catalog
-        </a>
-        <a href="/RPT/RPTReportList" class="nav-link @(Context.Request.Path.StartsWithSegments("/RPT") ? "active" : "")">
-            <i class="bi bi-file-earmark-bar-graph"></i> Reports
-        </a>
+        @if (canLaboratory || canReports)
+        {
+            <div class="nav-section-label">Laboratory</div>
+            @if (canLaboratory)
+            {
+                <a href="/LAB/LABTestOrderList" class="nav-link @(Context.Request.Path.Value?.Contains("TestOrder") == true ? "active" : "")">
+                    <i class="bi bi-clipboard2-pulse"></i> Lab Orders
+                </a>
+                <a href="/LAB/LABTestCatalog" class="nav-link @(Context.Request.Path.Value?.Contains("TestCatalog") == true ? "active" : "")">
+                    <i class="bi bi-journals"></i> Test Catalog
+                </a>
+            }
+            @if (canReports)
+            {
+                var onReportTemplates = Context.Request.Path.Value?.Contains("Template", StringComparison.OrdinalIgnoreCase) == true;
+                <a href="/RPT/RPTReportList" class="nav-link @(Context.Request.Path.StartsWithSegments("/RPT") && !onReportTemplates ? "active" : "")">
+                    <i class="bi bi-file-earmark-bar-graph"></i> Reports
+                </a>
+                <a href="/RPT/RPTTemplateList" class="nav-link @(onReportTemplates ? "active" : "")">
+                    <i class="bi bi-file-earmark-ruled"></i> Report Templates
+                </a>
+            }
+        }
 
-        <div class="nav-section-label">Finance & HR</div>
-        <a href="/BIL/BILInvoiceList" class="nav-link @(Context.Request.Path.StartsWithSegments("/BIL") ? "active" : "")">
-            <i class="bi bi-receipt"></i> Billing
-        </a>
-        <a href="/HR/HRStaffList" class="nav-link @(Context.Request.Path.Value?.Contains("/HR/HRStaff") == true ? "active" : "")">
-            <i class="bi bi-person-badge"></i> Staff
-        </a>
-        <a href="/HR/HRSalaryList" class="nav-link @(Context.Request.Path.Value?.Contains("Salary") == true ? "active" : "")">
-            <i class="bi bi-cash-coin"></i> Salary
-        </a>
-        <a href="/FIN/FINDashboard" class="nav-link @(Context.Request.Path.StartsWithSegments("/FIN") ? "active" : "")">
-            <i class="bi bi-graph-up-arrow"></i> Finance
-        </a>
+        @if (canBilling || canStaff || canSalary || canFinance)
+        {
+            <div class="nav-section-label">Finance &amp; HR</div>
+            @if (canBilling)
+            {
+                <a href="/BIL/BILInvoiceList" class="nav-link @(Context.Request.Path.StartsWithSegments("/BIL") ? "active" : "")">
+                    <i class="bi bi-receipt"></i> Billing
+                </a>
+            }
+            @if (canStaff)
+            {
+                <a href="/HR/HRStaffList" class="nav-link @(Context.Request.Path.Value?.Contains("/HR/HRStaff") == true ? "active" : "")">
+                    <i class="bi bi-person-badge"></i> Staff
+                </a>
+            }
+            @if (canSalary)
+            {
+                <a href="/HR/HRSalaryList" class="nav-link @(Context.Request.Path.Value?.Contains("Salary") == true ? "active" : "")">
+                    <i class="bi bi-cash-coin"></i> Salary
+                </a>
+            }
+            @if (canFinance)
+            {
+                <a href="/FIN/FINDashboard" class="nav-link @(Context.Request.Path.StartsWithSegments("/FIN") ? "active" : "")">
+                    <i class="bi bi-graph-up-arrow"></i> Finance
+                </a>
+            }
+        }
+
+        @if (canAdmin)
+        {
+            <div class="nav-section-label">Administration</div>
+            <a href="/Security/UserList" class="nav-link @(Context.Request.Path.StartsWithSegments("/Security/User") ? "active" : "")">
+                <i class="bi bi-person-gear"></i> Users
+            </a>
+            <a href="/Security/RoleList" class="nav-link @(Context.Request.Path.StartsWithSegments("/Security/Role") ? "active" : "")">
+                <i class="bi bi-shield-lock"></i> Roles &amp; Permissions
+            </a>
+            <a href="/SET/CenterSettings" class="nav-link @(Context.Request.Path.StartsWithSegments("/SET") ? "active" : "")">
+                <i class="bi bi-building-gear"></i> Center Settings
+            </a>
+        }
     </div>
 
     <div class="sidebar-footer">
         <div class="d-flex align-items-center gap-2">
-            <div class="sidebar-user-avatar">@(User.Identity?.Name?.Substring(0,1).ToUpper() ?? "A")</div>
+            <div class="sidebar-user-avatar">@avatarChar</div>
             <div>
-                <div class="text-white fw-semibold" style="font-size:13px;">@User.Identity?.Name</div>
-                <div class="text-secondary" style="font-size:11px;">Administrator</div>
+                <div class="text-white fw-semibold" style="font-size:13px;">@displayName</div>
+                <div class="text-secondary" style="font-size:11px;">@roleName</div>
             </div>
         </div>
     </div>
@@ -314,6 +533,7 @@
 
 <!-- Bootstrap JS -->
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<script src="~/js/phone-input.js"></script>
 <script>
     function toggleSidebar() {
         const sidebar = document.getElementById('sidebar');
@@ -329,6 +549,124 @@
             topbar.style.left = '0';
         }
     }
+
+    // Live search + date filter for list tables (see _Layout markup for [data-table-search] / [data-table-date])
+    function refreshList(selector) {
+        const tables = document.querySelectorAll(selector);
+        if (!tables.length) return;
+        const sInput = document.querySelector('[data-table-search="' + selector + '"]');
+        const dInput = document.querySelector('[data-table-date="' + selector + '"]');
+        const q = sInput ? sInput.value.trim().toLowerCase() : '';
+        const d = dInput ? dInput.value : '';
+        const active = !!q || !!d;
+        const terms = q.split(/\s+/).filter(Boolean);
+
+        tables.forEach(function (table) {
+            const tbody = table.querySelector('tbody');
+            if (!tbody) return;
+            let dataRows = 0, shown = 0, visibleIndex = 0;
+            tbody.querySelectorAll('tr').forEach(function (r) {
+                if (r.classList.contains('no-results-row')) return;
+                dataRows++;
+                const text = r.innerText ? r.innerText.toLowerCase() : r.textContent.toLowerCase();
+                const matchQ = terms.length === 0 || terms.every(function (term) { return text.indexOf(term) !== -1; });
+                const matchD = !d || !r.hasAttribute('data-date') || r.getAttribute('data-date') === d;
+                const ok = matchQ && matchD;
+                r.style.display = ok ? '' : 'none';
+                if (ok) {
+                    shown++;
+                    const idxCell = r.querySelector('td.is-index');
+                    if (idxCell) idxCell.textContent = String(++visibleIndex);
+                }
+            });
+
+            const item = table.closest('[data-search-item]');
+            if (item) item.style.display = (active && shown === 0) ? 'none' : '';
+
+            let emptyRow = tbody.querySelector('tr.no-results-row');
+            if (dataRows === 0) { if (emptyRow) emptyRow.remove(); return; }
+            const itemHidden = item && item.style.display === 'none';
+            if (shown === 0 && active && !itemHidden) {
+                if (!emptyRow) {
+                    emptyRow = document.createElement('tr');
+                    emptyRow.className = 'no-results-row';
+                    const td = document.createElement('td');
+                    td.colSpan = table.querySelectorAll('thead th').length || 1;
+                    td.innerHTML = '<i class="bi bi-search me-2"></i>No matching records found';
+                    emptyRow.appendChild(td);
+                    tbody.appendChild(emptyRow);
+                }
+            } else if (emptyRow) {
+                emptyRow.remove();
+            }
+
+            // Show/hide a resolution counter for the table, if present.
+            const counter = document.querySelector('[data-table-count="' + selector + '"]');
+            if (counter) {
+                counter.textContent = active
+                    ? shown + ' of ' + dataRows + ' shown'
+                    : dataRows + ' record' + (dataRows === 1 ? '' : 's');
+            }
+        });
+    }
+    function onListFilterChange(e) {
+        const t = e.target;
+        if (!t || !t.matches) return;
+        const sel = t.getAttribute('data-table-search') || t.getAttribute('data-table-date');
+        if (sel) {
+            document.querySelectorAll('[data-table-search="' + sel + '"]').forEach(function (el) {
+                const clear = el.parentElement ? el.parentElement.querySelector('.table-search-clear') : null;
+                if (clear) clear.classList.toggle('show', !!el.value.trim());
+            });
+            refreshList(sel);
+        }
+    }
+    function clearTableFilter(btn) {
+        const sel = btn.getAttribute('data-clear-for');
+        const input = document.querySelector('[data-table-search="' + sel + '"]');
+        if (!input) return;
+        input.value = '';
+        input.focus();
+        refreshList(sel);
+        btn.classList.remove('show');
+    }
+    document.addEventListener('input', onListFilterChange);
+    document.addEventListener('change', onListFilterChange);
+    document.addEventListener('click', function (e) {
+        const clear = e.target.closest && e.target.closest('.table-search-clear');
+        if (clear) clearTableFilter(clear);
+        const reset = e.target.closest && e.target.closest('[data-reset-filters]');
+        if (reset) {
+            const sel = reset.getAttribute('data-reset-filters');
+            document.querySelectorAll('[data-table-search="' + sel + '"], [data-table-date="' + sel + '"]').forEach(function (el) {
+                el.value = '';
+            });
+            document.querySelectorAll('[data-table-search="' + sel + '"]').forEach(function (el) {
+                const clear = el.parentElement ? el.parentElement.querySelector('.table-search-clear') : null;
+                if (clear) clear.classList.remove('show');
+            });
+            refreshList(sel);
+        }
+    });
+    window.addEventListener('DOMContentLoaded', function () {
+        document.querySelectorAll('[data-table-search], [data-table-date]').forEach(function (el) {
+            const sel = el.getAttribute('data-table-search') || el.getAttribute('data-table-date');
+            if (el.hasAttribute('data-table-search')) {
+                const clear = el.parentElement ? el.parentElement.querySelector('.table-search-clear') : null;
+                if (clear) clear.classList.toggle('show', !!el.value.trim());
+            }
+            if (sel) refreshList(sel);
+        });
+        document.querySelectorAll('[data-table-count]').forEach(function (el) {
+            const sel = el.getAttribute('data-table-count');
+            const tables = document.querySelectorAll(sel);
+            if (!tables.length) return;
+            const rows = Array.prototype.reduce.call(tables, function (sum, table) {
+                return sum + table.querySelectorAll('tbody tr:not(.no-results-row)').length;
+            }, 0);
+            el.textContent = rows + ' record' + (rows === 1 ? '' : 's');
+        });
+    });
 </script>
 @RenderSection("Scripts", required: false)
 </body>

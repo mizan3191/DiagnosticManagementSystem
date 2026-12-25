@@ -76,6 +76,16 @@ namespace Diagnostic.DataAccess.Managers.PT
             catch (Exception ex) { Debug.WriteLine(ex.ToString()); throw; }
         }
 
+        public string PeekNextPatientCode()
+        {
+            try
+            {
+                var result = GetListData<PT_PatientCodeDTO>("EXEC GetNextPatientCode @increment=0");
+                return result.FirstOrDefault()?.PatientCode ?? "DX-0001";
+            }
+            catch (Exception ex) { Debug.WriteLine(ex.ToString()); throw; }
+        }
+
         #endregion Patient
 
         #region Doctor

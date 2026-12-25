@@ -1,0 +1,167 @@
+@page
+@model Diagnostic.Web.Pages.SET.CenterSettingsModel
+@{
+    ViewData["Title"] = "Center Settings";
+}
+
+<div class="page-title-bar">
+    <h5><i class="bi bi-building-gear me-2 text-primary"></i>Center Settings</h5>
+    <span class="text-muted" style="font-size:12.5px;">Letterhead information used on printed reports &amp; money receipts</span>
+</div>
+
+<div class="page-content">
+    @if (!string.IsNullOrEmpty(Model.SuccessMessage))
+    {
+        <div class="alert alert-success d-flex align-items-center gap-2 mb-3">
+            <i class="bi bi-check-circle-fill"></i> @Model.SuccessMessage
+        </div>
+    }
+    @if (!string.IsNullOrEmpty(Model.ErrorMessage))
+    {
+        <div class="alert alert-danger d-flex align-items-center gap-2 mb-3">
+            <i class="bi bi-exclamation-circle-fill"></i> @Model.ErrorMessage
+        </div>
+    }
+
+    <form method="post" enctype="multipart/form-data">
+        @Html.AntiForgeryToken()
+        <div class="row g-3">
+            <div class="col-lg-8">
+                <div class="card mb-3">
+                    <div class="card-header"><i class="bi bi-card-heading me-2 text-primary"></i>Letterhead Header</div>
+                    <div class="card-body">
+                        <div class="row g-3">
+                            <div class="col-md-7">
+                                <label class="form-label">Center Name <span class="text-danger">*</span></label>
+                                <input asp-for="Settings.CenterName" class="form-control" required placeholder="e.g. City Diagnostic Center" />
+                            </div>
+                            <div class="col-md-5">
+                                <label class="form-label">Tagline / Second Line</label>
+                                <input asp-for="Settings.Tagline" class="form-control" placeholder="e.g. Diagnostic &amp; Consultation Center" />
+                            </div>
+                            <div class="col-md-4">
+                                <label class="form-label">Regd. No.</label>
+                                <input asp-for="Settings.RegNo" class="form-control" placeholder="e.g. XXXX54826XX" />
+                            </div>
+                            <div class="col-md-8">
+                                <label class="form-label">Address</label>
+                                <input asp-for="Settings.Address" class="form-control" placeholder="e.g. 123, Main Road, Dhaka" />
+                            </div>
+                            <div class="col-md-4">
+                                <label class="form-label">Phone</label>
+                                <input asp-for="Settings.Phone" data-phone class="form-control" placeholder="01XXXXXXXXX" inputmode="numeric" maxlength="11" pattern="0[0-9]{10}" title="11 digits, starting with 0" autocomplete="off" />
+                            </div>
+                            <div class="col-md-4">
+                                <label class="form-label">Email</label>
+                                <input asp-for="Settings.Email" type="email" class="form-control" placeholder="e.g. info@yourcenter.com" />
+                            </div>
+                            <div class="col-md-4">
+                                <label class="form-label">Website</label>
+                                <input asp-for="Settings.Website" class="form-control" placeholder="e.g. www.yourcenter.com" />
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="card mb-3">
+                    <div class="card-header"><i class="bi bi-pen me-2 text-primary"></i>Signatures (Report Footer)</div>
+                    <div class="card-body">
+                        <div class="row g-3">
+                            <div class="col-md-6">
+                                <label class="form-label">Lab Incharge — Name</label>
+                                <input asp-for="Settings.LabInchargeName" class="form-control" placeholder="e.g. Mr. Sachin Sharma" />
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label">Lab Incharge — Designation / Qualification</label>
+                                <input asp-for="Settings.LabInchargeDesignation" class="form-control" placeholder="e.g. DMLT, Lab Incharge" />
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label">Pathologist — Name</label>
+                                <input asp-for="Settings.PathologistName" class="form-control" placeholder="e.g. Dr. A. K. Asthana" />
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label">Pathologist — Designation / Qualification</label>
+                                <input asp-for="Settings.PathologistDesignation" class="form-control" placeholder="e.g. MBBS, MD Pathologist" />
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="card mb-3">
+                    <div class="card-header"><i class="bi bi-layout-text-window-reverse me-2 text-primary"></i>Page Footer</div>
+                    <div class="card-body">
+                        <div class="row g-3">
+                            <div class="col-md-6">
+                                <label class="form-label">Footer Note (bold line)</label>
+                                <input asp-for="Settings.FooterNote" class="form-control" placeholder="e.g. NOT VALID FOR MEDICO LEGAL PURPOSE" />
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label">Work Timings</label>
+                                <input asp-for="Settings.WorkTimings" class="form-control" placeholder="e.g. Monday to Sunday, 8 am to 8 pm" />
+                            </div>
+                            <div class="col-12">
+                                <label class="form-label">Report Disclaimer</label>
+                                <textarea asp-for="Settings.Disclaimer" class="form-control" rows="3" placeholder="Small disclaimer text printed at the bottom of every page"></textarea>
+                            </div>
+                            <div class="col-12">
+                                <label class="form-label">Money Receipt Footer Text</label>
+                                <textarea asp-for="Settings.ReceiptNote" class="form-control" rows="2" placeholder="e.g. This is a computer generated money receipt. Please keep it for future reference."></textarea>
+                                <div class="form-text">Printed instead of the report disclaimer at the bottom of money receipts.</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-lg-4">
+                <div class="card mb-3">
+                    <div class="card-header"><i class="bi bi-image me-2 text-primary"></i>Logo</div>
+                    <div class="card-body">
+                        <div class="text-center p-3 mb-3 rounded" style="background:#0d4f8b;">
+                            @if (!string.IsNullOrWhiteSpace(Model.Settings.LogoPath))
+                            {
+                                <img src="@Model.Settings.LogoPath" alt="Logo" style="max-height:64px;max-width:100%;" />
+                            }
+                            else
+                            {
+                                <span class="text-white-50" style="font-size:12.5px;"><i class="bi bi-eyedropper me-1"></i>Built-in lab icon will be used</span>
+                            }
+                        </div>
+                        <label class="form-label">Upload Logo</label>
+                        <input type="file" name="LogoFile" class="form-control" accept=".png,.jpg,.jpeg,.webp,.svg" />
+                        <div class="form-text">PNG, JPG, WEBP or SVG, up to 2 MB. Best on a white or transparent background.</div>
+                        @if (!string.IsNullOrWhiteSpace(Model.Settings.LogoPath))
+                        {
+                            <div class="form-check mt-2">
+                                <input class="form-check-input" type="checkbox" asp-for="RemoveLogo" id="removeLogo" />
+                                <label class="form-check-label" for="removeLogo">Remove current logo</label>
+                            </div>
+                        }
+                    </div>
+                </div>
+
+                <div class="card mb-3">
+                    <div class="card-header"><i class="bi bi-info-circle me-2 text-primary"></i>Where This Appears</div>
+                    <div class="card-body" style="font-size:13px;">
+                        <p class="mb-2">The header (name, tagline, regd. no., address, phone, email, website, logo) is printed at the top of:</p>
+                        <ul class="mb-2 ps-3">
+                            <li>Laboratory reports</li>
+                            <li>Money receipts</li>
+                        </ul>
+                        <p class="mb-0 text-muted">Signature names, work timings, footer note and disclaimer are printed in the page footer.</p>
+                    </div>
+                </div>
+
+                <button type="submit" class="btn btn-primary w-100">
+                    <i class="bi bi-check-circle me-1"></i>Save Settings
+                </button>
+                @if (Model.Settings.UpdatedOn.HasValue)
+                {
+                    <div class="text-muted text-center mt-2" style="font-size:11.5px;">
+                        Last updated @Model.Settings.UpdatedOn.Value.ToString("dd MMM yyyy, hh:mm tt") by @Model.Settings.UpdatedBy
+                    </div>
+                }
+            </div>
+        </div>
+    </form>
+</div>

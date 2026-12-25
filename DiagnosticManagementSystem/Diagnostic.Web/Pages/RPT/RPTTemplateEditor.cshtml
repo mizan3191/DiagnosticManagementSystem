@@ -1,4 +1,4 @@
-@page "{id:int?}"
+﻿@page "{id:int?}"
 @model Diagnostic.Web.Pages.RPT.RPTTemplateEditorModel
 @{
     ViewData["Title"] = Model.IsEdit ? "Edit Template" : "New Template";
@@ -9,12 +9,23 @@
         <i class="bi bi-file-earmark-plus me-2 text-primary"></i>
         @(Model.IsEdit ? "Edit Report Template" : "New Report Template")
     </h5>
-    <a href="/RPT/RPTTemplateList" class="btn btn-sm btn-light">
-        <i class="bi bi-arrow-left me-1"></i>Back to Templates
+    <a href="@Model.BackUrl" class="btn btn-sm btn-light">
+        <i class="bi bi-arrow-left me-1"></i>@Model.BackLabel
     </a>
 </div>
 
 <div class="page-content">
+    @if (!Model.IsEdit && Model.Template.TestId > 0)
+    {
+        var selTest = Model.TestList.FirstOrDefault(t => t.Id == Model.Template.TestId);
+        if (selTest != null)
+        {
+            <div class="alert alert-info d-flex align-items-center gap-2 mb-3">
+                <i class="bi bi-info-circle-fill"></i>
+                <span>Adding a report template for test <strong>@selTest.TestName</strong> (@selTest.TestCode). Once saved, entering results for this test will load these parameters automatically — no need to pick a template again.</span>
+            </div>
+        }
+    }
     @if (!string.IsNullOrEmpty(Model.ErrorMessage))
     {
         <div class="alert alert-danger d-flex align-items-center gap-2 mb-3">
@@ -23,12 +34,13 @@
     }
 
     <div class="row justify-content-center">
-        <div class="col-lg-9">
+        <div class="col-lg-10">
             <form method="post">
                 @Html.AntiForgeryToken()
+                <input type="hidden" asp-for="ReturnUrl" />
                 <input type="hidden" asp-for="Template.Id" />
                 <input type="hidden" asp-for="Template.FieldsJson" id="fieldsJsonInput" />
-                <input type="hidden" asp-for="Template.ReferenceRangesJson" id="refRangesJsonInput" />
+                <input type="hidden" asp-for="Template.ReferenceRangesJson" />
 
                 <div class="card mb-3">
                     <div class="card-header"><i class="bi bi-info-circle me-2"></i>Template Info</div>
@@ -36,7 +48,7 @@
                         <div class="row g-3">
                             <div class="col-md-6">
                                 <label class="form-label">Template Name <span class="text-danger">*</span></label>
-                                <input asp-for="Template.TemplateName" class="form-control" required />
+                                <input asp-for="Template.TemplateName" class="form-control" required placeholder="e.g. Complete Blood Count (CBC)" />
                             </div>
                             <div class="col-md-6">
                                 <label class="form-label">Associated Test <span class="text-danger">*</span></label>
@@ -54,16 +66,38 @@
 
                 <div class="card mb-3">
                     <div class="card-header d-flex justify-content-between align-items-center">
-                        <span><i class="bi bi-list-ul me-2"></i>Report Fields</span>
+                        <span><i class="bi bi-list-ul me-2"></i>Report Parameters &amp; Reference Values</span>
                         <button type="button" class="btn btn-sm btn-primary" onclick="addField()">
-                            <i class="bi bi-plus-circle me-1"></i>Add Field
+                            <i class="bi bi-plus-circle me-1"></i>Add Parameter
                         </button>
                     </div>
                     <div class="card-body">
+                        <p class="text-muted mb-3" style="font-size:12.5px;">
+                            Add every parameter of this report. For each parameter set the normal (reference) value for each
+                            <strong>age group</strong> and <strong>sex</strong> — e.g. <em>Male, 18–120: 13–17</em>;
+                            <em>Female, 18–120: 12–15.5</em>; <em>Any, 2–5: 11–14</em>.
+                            Age is in completed years and both limits are inclusive. For text results (e.g. <em>Negative</em>)
+                            use the <strong>Text</strong> column instead of Normal min/max.
+                        </p>
                         <div id="fieldsContainer">
                             <!-- Fields rendered by JS -->
                         </div>
-                        <p id="noFieldsMsg" class="text-muted text-center py-2">No fields added yet. Click "Add Field" to begin.</p>
+                        <p id="noFieldsMsg" class="text-muted text-center py-2">No parameters added yet. Click "Add Parameter" to begin.</p>
+                    </div>
+                </div>
+
+                <div class="card mb-3">
+                    <div class="card-header">
+                        <i class="bi bi-journal-text me-2"></i>Interpretation / Comments
+                        <span class="text-muted fw-normal ms-1" style="font-size:12px;">(optional — printed in the grey box under the result table)</span>
+                    </div>
+                    <div class="card-body">
+                        <textarea asp-for="Template.Interpretation" class="form-control" rows="6"
+                                  placeholder="Example:&#10;**Physiological Basis**&#10;Bilirubin is the orange-yellow pigment derived from the breakdown of hemoglobin.&#10;**Interpretation**&#10;Increased in: Acute or chronic hepatitis, cirrhosis, biliary tract obstruction.&#10;- Bullet point line"></textarea>
+                        <div class="form-text">
+                            Start a line with <code>**</code> and end it with <code>**</code> to print it as a bold heading.
+                            Lines starting with <code>-</code> are printed as bullet points. Leave empty to hide this box on the report.
+                        </div>
                     </div>
                 </div>
 
@@ -83,44 +117,290 @@
 @section Scripts {
 <script>
     let fields = @Html.Raw(Model.Template.FieldsJson ?? "[]");
-    let fieldIdx = 0;
+    if (!Array.isArray(fields)) fields = [];
+    fields.forEach(f => { if (!Array.isArray(f.ranges)) f.ranges = []; });
+
+    const GENDERS = ['Any', 'Male', 'Female'];
+
+    function esc(s) {
+        return String(s === null || s === undefined ? '' : s)
+            .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+    }
+
+    function newRange() {
+        return { gender: 'Any', minAge: 0, maxAge: 120, min: null, max: null, text: '' };
+    }
 
     function renderFields() {
         const container = document.getElementById('fieldsContainer');
         container.innerHTML = '';
         const noMsg = document.getElementById('noFieldsMsg');
-        if (fields.length === 0) { noMsg.style.display = ''; return; }
+        if (fields.length === 0) { noMsg.style.display = ''; syncJson(); return; }
         noMsg.style.display = 'none';
+
         fields.forEach((f, i) => {
+            const type = f.type || 'text';
+            const isHeading = type === 'heading';
+
+            let optionsCol = '';
+            if (type === 'select') {
+                optionsCol = `
+                    <div class="col-12 col-xl-3">
+                        <label class="form-label mb-1">Options (comma separated)</label>
+                        <input class="form-control" value="${esc(f.options || '')}" placeholder="Negative, Positive"
+                               oninput="fields[${i}].options=this.value;syncJson()" />
+                    </div>`;
+            }
+
+            let rangeBlock = '';
+            if (!isHeading) {
+                const ranges = Array.isArray(f.ranges) ? f.ranges : [];
+                let rowsHtml = '';
+                ranges.forEach((r, j) => {
+                    rowsHtml += `
+                    <tr>
+                        <td class="rpt-col-gender">
+                            <label class="rpt-cell-label" for="rptGender_${i}_${j}">For</label>
+                            <select id="rptGender_${i}_${j}" class="form-select" onchange="fields[${i}].ranges[${j}].gender=this.value;syncJson()">
+                                ${GENDERS.map(g => `<option value="${g}" ${((r.gender || 'Any') === g) ? 'selected' : ''}>${g}</option>`).join('')}
+                            </select>
+                        </td>
+                        <td class="rpt-col-age">
+                            <label class="rpt-cell-label" for="rptMinAge_${i}_${j}">Age from</label>
+                            <input id="rptMinAge_${i}_${j}" type="number" step="1" min="0" max="120" class="form-control" value="${esc(r.minAge ?? 0)}"
+                                   oninput="fields[${i}].ranges[${j}].minAge=this.value;syncJson()" placeholder="0" />
+                        </td>
+                        <td class="rpt-col-age">
+                            <label class="rpt-cell-label" for="rptMaxAge_${i}_${j}">Age to</label>
+                            <input id="rptMaxAge_${i}_${j}" type="number" step="1" min="0" max="120" class="form-control" value="${esc(r.maxAge ?? 120)}"
+                                   oninput="fields[${i}].ranges[${j}].maxAge=this.value;syncJson()" placeholder="120" />
+                        </td>
+                        <td class="rpt-col-range">
+                            <label class="rpt-cell-label" for="rptMin_${i}_${j}">Normal min</label>
+                            <input id="rptMin_${i}_${j}" type="number" step="any" class="form-control" value="${esc(r.min ?? '')}"
+                                   oninput="fields[${i}].ranges[${j}].min=this.value;syncJson()" placeholder="e.g. 13" />
+                        </td>
+                        <td class="rpt-col-range">
+                            <label class="rpt-cell-label" for="rptMax_${i}_${j}">Normal max</label>
+                            <input id="rptMax_${i}_${j}" type="number" step="any" class="form-control" value="${esc(r.max ?? '')}"
+                                   oninput="fields[${i}].ranges[${j}].max=this.value;syncJson()" placeholder="e.g. 17" />
+                        </td>
+                        <td class="rpt-col-text">
+                            <label class="rpt-cell-label" for="rptText_${i}_${j}">or Text</label>
+                            <input id="rptText_${i}_${j}" type="text" class="form-control" value="${esc(r.text || '')}"
+                                   oninput="fields[${i}].ranges[${j}].text=this.value;syncJson()" placeholder="e.g. Negative" />
+                        </td>
+                        <td class="rpt-col-action">
+                            <button type="button" class="btn rpt-remove-btn text-danger" title="Remove range" aria-label="Remove range" onclick="removeRange(${i},${j})">
+                                <i class="bi bi-x-lg"></i>
+                            </button>
+                        </td>
+                    </tr>`;
+                });
+
+                const tableHtml = ranges.length > 0
+                    ? `<div class="table-responsive rpt-range-table-wrap">
+                        <table class="table mb-0 align-middle rpt-range-table">
+                            <thead>
+                                <tr>
+                                    <th>For</th><th>Age from</th><th>Age to</th><th>Normal min</th><th>Normal max</th><th>or Text</th><th></th>
+                                </tr>
+                            </thead>
+                            <tbody>${rowsHtml}</tbody>
+                        </table>
+                       </div>`
+                    : `<div class="rpt-empty-range"><i class="bi bi-info-circle me-1"></i>No reference values yet — click "Add range" to add age &amp; sex specific values.</div>`;
+
+                rangeBlock = `
+                <div class="rpt-range-block mt-4">
+                    <div class="d-flex justify-content-between align-items-center gap-2 mb-2 flex-wrap">
+                        <div>
+                            <div class="fw-semibold text-dark" style="font-size:13px;"><i class="bi bi-sliders me-1 text-primary"></i>Reference values <span class="text-muted fw-normal">(age &amp; sex)</span></div>
+                            <div class="text-muted" style="font-size:11.5px;">Set normal range for each age group and sex.</div>
+                        </div>
+                        <button type="button" class="btn btn-outline-primary" data-add-range="${i}" onclick="addRange(${i}, this)">
+                            <i class="bi bi-plus-lg me-1"></i>Add range
+                        </button>
+                    </div>
+                    ${tableHtml}
+                </div>`;
+            }
+
             container.insertAdjacentHTML('beforeend', `
-            <div class="row g-2 align-items-center border rounded p-2 mb-2" id="frow_${i}">
-                <div class="col-md-4">
-                    <input class="form-control form-control-sm" placeholder="Field label (e.g. Hemoglobin)"
-                        value="${f.label||''}" onchange="fields[${i}].label=this.value;syncJson()" required />
-                </div>
-                <div class="col-md-3">
-                    <select class="form-select form-select-sm" onchange="fields[${i}].type=this.value;syncJson()">
-                        <option value="text" ${f.type==='text'?'selected':''}>Text</option>
-                        <option value="number" ${f.type==='number'?'selected':''}>Number</option>
-                        <option value="textarea" ${f.type==='textarea'?'selected':''}>Textarea</option>
-                    </select>
-                </div>
-                <div class="col-md-3">
-                    <input class="form-control form-control-sm" placeholder="Unit (e.g. g/dL)"
-                        value="${f.unit||''}" onchange="fields[${i}].unit=this.value;syncJson()" />
-                </div>
-                <div class="col-md-2 text-end">
-                    <button type="button" class="btn btn-sm btn-outline-danger py-0" onclick="removeField(${i})">
-                        <i class="bi bi-trash"></i>
+            <div class="rpt-field-card mb-3" data-field-index="${i}">
+                <div class="rpt-field-head">
+                    <span class="rpt-field-num"><i class="bi bi-grip-vertical me-1"></i>Parameter ${i + 1}</span>
+                    <button type="button" class="btn btn-outline-danger rpt-remove-field" title="Remove parameter" onclick="removeField(${i})">
+                        <i class="bi bi-trash me-1"></i>Remove
                     </button>
+                </div>
+                <div class="rpt-field-body">
+                    <div class="row g-3 align-items-end">
+                        <div class="col-12 col-lg-4">
+                            <label class="form-label mb-1">Parameter label</label>
+                            <input class="form-control" value="${esc(f.label || '')}" placeholder="e.g. Hemoglobin"
+                                   oninput="fields[${i}].label=this.value;syncJson()" />
+                        </div>
+                        <div class="col-6 col-lg-2">
+                            <label class="form-label mb-1">Type</label>
+                            <select class="form-select" onchange="changeType(${i}, this.value)">
+                                <option value="number" ${type === 'number' ? 'selected' : ''}>Number</option>
+                                <option value="text" ${type === 'text' ? 'selected' : ''}>Text</option>
+                                <option value="textarea" ${type === 'textarea' ? 'selected' : ''}>Textarea</option>
+                                <option value="select" ${type === 'select' ? 'selected' : ''}>Dropdown</option>
+                                <option value="heading" ${type === 'heading' ? 'selected' : ''}>Section heading</option>
+                            </select>
+                        </div>
+                        <div class="col-6 col-lg-2">
+                            <label class="form-label mb-1">Unit</label>
+                            <input class="form-control" value="${esc(f.unit || '')}" placeholder="e.g. g/dL"
+                                   oninput="fields[${i}].unit=this.value;syncJson()" />
+                        </div>
+                        ${optionsCol}
+                    </div>
+                    ${rangeBlock}
                 </div>
             </div>`);
         });
+
         syncJson();
     }
+</script>
 
+<style>
+    .rpt-field-card {
+        border: 1px solid #dfe7f1;
+        border-radius: 14px;
+        background: #fff;
+        box-shadow: 0 1px 2px rgba(15,23,42,0.04);
+        overflow: hidden;
+    }
+    .rpt-field-card .form-label {
+        font-size: 11.5px;
+        font-weight: 600;
+        text-transform: uppercase;
+        letter-spacing: 0.045em;
+        color: #64748b;
+    }
+    .rpt-field-head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        padding: 11px 16px;
+        background: linear-gradient(180deg, #fbfdff 0%, #f6f8fc 100%);
+        border-bottom: 1px solid #e7eef6;
+    }
+    .rpt-field-num {
+        font-size: 12.5px;
+        font-weight: 700;
+        color: #1e293b;
+    }
+    .rpt-field-num i { color: #94a3b8; }
+    .rpt-field-body { padding: 18px 16px 20px; }
+    .rpt-field-card .form-control,
+    .rpt-field-card .form-select {
+        min-height: 46px;
+        font-size: 14.5px;
+        padding: 10px 14px;
+        border-radius: 10px;
+    }
+    .rpt-field-card .form-control::placeholder { color: #a8b3c2; }
+    .rpt-remove-field {
+        padding: 6px 12px;
+        font-size: 12px;
+        border-radius: 9px;
+    }
+    .rpt-range-block {
+        border-top: 1px dashed #dfe7f1;
+        padding-top: 16px;
+    }
+    .rpt-range-table-wrap {
+        border: 1px solid #e7eef6;
+        border-radius: 12px;
+        overflow: hidden;
+    }
+    .rpt-range-table { min-width: 860px; }
+    .rpt-range-table thead th {
+        padding: 11px 10px;
+        font-size: 10.5px;
+    }
+    .rpt-range-table tbody td {
+        padding: 10px;
+        vertical-align: middle;
+    }
+    .rpt-range-table .form-control,
+    .rpt-range-table .form-select {
+        min-height: 44px;
+        font-size: 14px;
+        padding: 9px 12px;
+    }
+    .rpt-col-gender { width: 110px; }
+    .rpt-col-age { width: 100px; }
+    .rpt-col-range { width: 120px; }
+    .rpt-col-text { min-width: 160px; }
+    .rpt-col-action { width: 52px; }
+    .rpt-cell-label { display: none; }
+    .rpt-remove-btn {
+        width: 38px;
+        height: 38px;
+        padding: 0;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        border: 1px solid #f1d6db;
+        border-radius: 10px;
+        background: #fff;
+    }
+    .rpt-remove-btn:hover { background: #fef2f4; border-color: #f3b6c0; }
+    .rpt-empty-range {
+        border: 1px dashed #cfd9e6;
+        border-radius: 12px;
+        padding: 14px 16px;
+        color: #64748b;
+        font-size: 13px;
+        background: #fbfdff;
+    }
+    @@media (max-width: 1199.98px) {
+        .rpt-field-card .form-control,
+        .rpt-field-card .form-select { min-height: 48px; font-size: 15px; }
+    }
+    @@media (max-width: 767.98px) {
+        .rpt-range-table { min-width: 0; }
+        .rpt-range-table thead { display: none; }
+        .rpt-range-table,
+        .rpt-range-table tbody,
+        .rpt-range-table tr,
+        .rpt-range-table td { display: block; width: 100%; }
+        .rpt-range-table tbody tr {
+            padding: 14px;
+            border-bottom: 1px solid #e7eef6;
+        }
+        .rpt-range-table tbody tr:last-child { border-bottom: 0; }
+        .rpt-range-table tbody td {
+            width: 100% !important;
+            padding: 5px 0 !important;
+            border: 0 !important;
+            background: transparent !important;
+        }
+        .rpt-cell-label {
+            display: block;
+            font-size: 11px;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: .04em;
+            color: #64748b;
+            margin-bottom: 4px;
+        }
+        .rpt-col-action { text-align: right !important; }
+        .rpt-range-table tbody td[colspan] { text-align: center; }
+    }
+</style>
+
+<script>
     function addField() {
-        fields.push({ label: '', type: 'text', unit: '' });
+        fields.push({ label: '', type: 'number', unit: '', options: '', ranges: [newRange()] });
         renderFields();
     }
 
@@ -129,8 +409,57 @@
         renderFields();
     }
 
+    function addRange(i) {
+        if (!Array.isArray(fields[i].ranges)) fields[i].ranges = [];
+        fields[i].ranges.push(newRange());
+        renderFields();
+        // Scroll the newly added row into view after re-rendering.
+        const card = document.querySelector('[data-field-index="' + i + '"]');
+        if (card) {
+            const wrap = card.querySelector('.rpt-range-table-wrap');
+            if (wrap) wrap.scrollTop = wrap.scrollHeight;
+            const inputs = card.querySelectorAll('.rpt-range-table tbody tr:last-child input, .rpt-range-table tbody tr:last-child select');
+            if (inputs.length) inputs[0].focus({ preventScroll: true });
+        }
+    }
+
+    function removeRange(i, j) {
+        fields[i].ranges.splice(j, 1);
+        renderFields();
+    }
+
+    function changeType(i, v) {
+        fields[i].type = v;
+        if (v === 'heading') {
+            fields[i].ranges = [];
+        } else if (!Array.isArray(fields[i].ranges) || fields[i].ranges.length === 0) {
+            fields[i].ranges = [newRange()];
+        }
+        renderFields();
+    }
+
+    function toNum(v) {
+        if (v === '' || v === null || v === undefined) return null;
+        const n = Number(v);
+        return isNaN(n) ? null : n;
+    }
+
     function syncJson() {
-        document.getElementById('fieldsJsonInput').value = JSON.stringify(fields);
+        const clean = fields.map(f => ({
+            label: (f.label || '').trim(),
+            type: f.type || 'text',
+            unit: (f.unit || '').trim(),
+            options: (f.options || '').trim(),
+            ranges: (f.type === 'heading') ? [] : (f.ranges || []).map(r => ({
+                gender: r.gender || 'Any',
+                minAge: toNum(r.minAge) === null ? 0 : toNum(r.minAge),
+                maxAge: toNum(r.maxAge) === null ? 120 : toNum(r.maxAge),
+                min: toNum(r.min),
+                max: toNum(r.max),
+                text: (r.text || '').trim()
+            }))
+        }));
+        document.getElementById('fieldsJsonInput').value = JSON.stringify(clean);
     }
 
     renderFields();
