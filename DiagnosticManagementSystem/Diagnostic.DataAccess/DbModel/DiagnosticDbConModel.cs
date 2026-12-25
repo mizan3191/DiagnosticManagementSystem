@@ -3,6 +3,7 @@ using Diagnostic.DataAccess.Managers.LAB;
 using Diagnostic.DataAccess.Managers.PT;
 using Diagnostic.Domain.APT;
 using Diagnostic.Domain.BIL;
+using Diagnostic.Domain.DSB;
 using Diagnostic.Domain.FIN;
 using Diagnostic.Domain.HR;
 using Diagnostic.Domain.LAB;
@@ -59,9 +60,13 @@ namespace Diagnostic.DataAccess
         public DbSet<SEC_User> SEC_Users { get; set; }
         public DbSet<SEC_Role> SEC_Roles { get; set; }
         public DbSet<SEC_RolePermission> SEC_RolePermissions { get; set; }
+        public DbSet<SEC_UserPermission> SEC_UserPermissions { get; set; }
 
         // SET - Center profile / letterhead settings
         public DbSet<SET_CenterSettings> SET_CenterSettings { get; set; }
+
+        // DSB - User-wise dashboard widgets
+        public DbSet<Widget> DSB_Widgets { get; set; }
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {

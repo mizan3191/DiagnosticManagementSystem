@@ -1,0 +1,240 @@
+@page "{userId:int?}"
+@model Diagnostic.Web.Pages.Security.ManageUserPermissionsModel
+@{
+    ViewData["Title"] = "User Permissions";
+    var roleModules = Model.Modules.Where(m => Model.RoleModuleKeys.Contains(m.Key)).ToList();
+    var lockedModules = Model.Modules.Where(m => !Model.RoleModuleKeys.Contains(m.Key)).ToList();
+}
+
+<div class="page-title-bar">
+    <h5><i class="bi bi-shield-check me-2 text-primary"></i>Manage User Permissions</h5>
+    <div class="d-flex gap-2">
+        <a href="/Security/RoleList" class="btn btn-sm btn-light">
+            <i class="bi bi-shield-lock me-1"></i>Role Permissions
+        </a>
+        <a href="/Security/UserList" class="btn btn-sm btn-light">
+            <i class="bi bi-arrow-left me-1"></i>Back to Users
+        </a>
+    </div>
+</div>
+
+<div class="page-content">
+    @if (!string.IsNullOrEmpty(Model.SuccessMessage))
+    {
+        <div class="alert alert-success d-flex align-items-center gap-2 mb-3">
+            <i class="bi bi-check-circle-fill"></i> @Model.SuccessMessage
+        </div>
+    }
+    @if (!string.IsNullOrEmpty(Model.ErrorMessage))
+    {
+        <div class="alert alert-danger d-flex align-items-center gap-2 mb-3">
+            <i class="bi bi-exclamation-circle-fill"></i> @Model.ErrorMessage
+        </div>
+    }
+
+    <!-- Switch User -->
+    <div class="card mb-3">
+        <div class="card-header"><i class="bi bi-person-check me-2 text-primary"></i>Select User</div>
+        <div class="card-body">
+            <form method="post" asp-page-handler="SwitchUser" class="row g-2 align-items-end">
+                @Html.AntiForgeryToken()
+                <div class="col-md-6">
+                    <label class="form-label" for="permUserId">User</label>
+                    <select id="permUserId" name="UserId" class="form-select" onchange="this.form.submit()">
+                        <option value="0">— Select User —</option>
+                        @foreach (var u in Model.AllUsers)
+                        {
+                            var permTag = u.HasCustomPermissions
+                                ? $"Custom {u.PermissionCount}/{u.RolePermissionCount}"
+                                : $"Role {u.RolePermissionCount}";
+                            <option value="@u.Id" selected="@(Model.UserId == u.Id ? "selected" : null)">
+                                @(string.IsNullOrWhiteSpace(u.FullName) ? u.UserName : u.FullName) (@u.UserName — @u.RoleName · @permTag)
+                            </option>
+                        }
+                    </select>
+                </div>
+                <div class="col-md-3">
+                    <button type="submit" class="btn btn-primary w-100">
+                        <i class="bi bi-arrow-right-circle me-1"></i>Load Permissions
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    @if (Model.SelectedUser != null)
+    {
+        <!-- Status Banner -->
+        <div class="card mb-3">
+            <div class="card-body d-flex align-items-center justify-content-between flex-wrap gap-3 py-3">
+                <div class="d-flex align-items-center gap-3">
+                    <div class="d-flex align-items-center justify-content-center rounded-circle text-white fw-bold"
+                         style="width:42px;height:42px;font-size:15px;flex-shrink:0;background:#0f172a;">
+                        @(string.IsNullOrEmpty(Model.SelectedUser.UserName) ? "?" : Model.SelectedUser.UserName.Substring(0, 1).ToUpper())
+                    </div>
+                    <div>
+                        <div class="fw-semibold" style="font-size:14.5px;">
+                            @(string.IsNullOrWhiteSpace(Model.SelectedUser.FullName) ? Model.SelectedUser.UserName : Model.SelectedUser.FullName)
+                            <span class="text-muted fw-normal small ms-1">(@Model.SelectedUser.UserName)</span>
+                        </div>
+                        <div class="d-flex align-items-center gap-2 mt-1 flex-wrap">
+                            <span class="badge bg-primary bg-opacity-10 text-primary">
+                                <i class="bi bi-shield-lock me-1"></i>@Model.SelectedUser.RoleName
+                            </span>
+                            @if (Model.HasCustomPermissions)
+                            {
+                                <span class="badge bg-warning bg-opacity-10 text-warning">
+                                    <i class="bi bi-sliders me-1"></i>Custom User Permissions (@Model.SelectedModules.Count / @roleModules.Count)
+                                </span>
+                            }
+                            else
+                            {
+                                <span class="badge bg-success bg-opacity-10 text-success">
+                                    <i class="bi bi-link-45deg me-1"></i>Inheriting Role Defaults (@roleModules.Count modules)
+                                </span>
+                            }
+                        </div>
+                    </div>
+                </div>
+                <div class="d-flex gap-2 flex-wrap">
+                    <a href="/Security/RoleEdit/@Model.SelectedUser.RoleId" class="btn btn-sm btn-outline-primary">
+                        <i class="bi bi-shield-lock me-1"></i>Edit @Model.SelectedUser.RoleName Role
+                    </a>
+                    @if (Model.HasCustomPermissions)
+                    {
+                        <form method="post" asp-page-handler="ResetToRole" class="m-0"
+                              onsubmit="return confirm('Reset @Model.SelectedUser.UserName to inherit all permissions from @Model.SelectedUser.RoleName?');">
+                            @Html.AntiForgeryToken()
+                            <input type="hidden" name="userId" value="@Model.SelectedUser.Id" />
+                            <button type="submit" class="btn btn-sm btn-outline-warning">
+                                <i class="bi bi-arrow-counterclockwise me-1"></i>Reset to Role Defaults
+                            </button>
+                        </form>
+                    }
+                </div>
+            </div>
+        </div>
+
+        <!-- Permission Assignment Form -->
+        <form method="post" asp-page-handler="Save">
+            @Html.AntiForgeryToken()
+            <input type="hidden" asp-for="UserId" />
+
+            <div class="card mb-3">
+                <div class="card-header d-flex align-items-center justify-content-between flex-wrap gap-2">
+                    <span>
+                        <i class="bi bi-grid-3x3-gap me-2 text-primary"></i>Modules Allowed by Role: <strong>@Model.SelectedUser.RoleName</strong>
+                    </span>
+                    @if (roleModules.Count > 0)
+                    {
+                        <div class="d-flex gap-2">
+                            <button type="button" class="btn btn-sm btn-light" onclick="toggleAll(true)">Select All</button>
+                            <button type="button" class="btn btn-sm btn-light" onclick="toggleAll(false)">Clear All</button>
+                        </div>
+                    }
+                </div>
+                <div class="card-body">
+                    <p class="text-muted mb-3" style="font-size:12.5px;">
+                        Only modules enabled for the <strong>@Model.SelectedUser.RoleName</strong> role can be assigned here.
+                        Tick the modules this user should access and click <strong>Save User Permissions</strong>.
+                        Changes take effect immediately on the user's next click — no re-login required.
+                    </p>
+
+                    @if (roleModules.Count > 0)
+                    {
+                        <div class="row g-2">
+                            @foreach (var m in roleModules)
+                            {
+                                bool isSelfLocked = Model.IsSelf && m.Key == SecurityModules.Users;
+                                bool isChecked = Model.SelectedModules.Contains(m.Key, StringComparer.OrdinalIgnoreCase);
+                                <div class="col-md-6 col-lg-4">
+                                    <div class="form-check border rounded p-2 ps-4 h-100" style="border-color:#e2e8f0 !important;">
+                                        <input class="form-check-input perm-check" type="checkbox"
+                                               name="SelectedModules" value="@m.Key"
+                                               id="umod_@m.Key"
+                                               checked="@(isChecked ? "checked" : null)"
+                                               disabled="@(isSelfLocked ? "disabled" : null)" />
+                                        <label class="form-check-label d-flex align-items-center gap-2" for="umod_@m.Key" style="font-size:13px;">
+                                            <i class="bi @m.Icon text-primary"></i>
+                                            <span class="fw-medium">@m.Label</span>
+                                        </label>
+                                        @if (isSelfLocked)
+                                        {
+                                            <input type="hidden" name="SelectedModules" value="@m.Key" />
+                                            <div class="form-text mt-1" style="font-size:11px;">Locked for your own account.</div>
+                                        }
+                                    </div>
+                                </div>
+                            }
+                        </div>
+                    }
+                    else
+                    {
+                        <div class="text-center py-4 text-muted">
+                            <i class="bi bi-shield-x fs-2 opacity-25 d-block mb-2"></i>
+                            <strong>No modules are enabled for the @Model.SelectedUser.RoleName role.</strong>
+                            <div class="small mt-1">
+                                First grant modules in <a href="/Security/RoleEdit/@Model.SelectedUser.RoleId">Edit @Model.SelectedUser.RoleName Role</a>.
+                            </div>
+                        </div>
+                    }
+                </div>
+            </div>
+
+            @if (lockedModules.Count > 0)
+            {
+                <div class="card mb-3">
+                    <div class="card-header text-muted">
+                        <i class="bi bi-lock me-2"></i>Not Enabled in @Model.SelectedUser.RoleName Role (@lockedModules.Count)
+                    </div>
+                    <div class="card-body">
+                        <p class="text-muted mb-2" style="font-size:12px;">
+                            These modules cannot be granted to this user unless they are enabled on the <strong>@Model.SelectedUser.RoleName</strong> role first.
+                        </p>
+                        <div class="row g-2">
+                            @foreach (var m in lockedModules)
+                            {
+                                <div class="col-md-6 col-lg-4">
+                                    <div class="form-check border rounded p-2 ps-4 bg-light h-100" style="border-color:#e2e8f0 !important; opacity:0.7;">
+                                        <input class="form-check-input" type="checkbox" disabled />
+                                        <label class="form-check-label d-flex align-items-center gap-2 text-muted" style="font-size:13px;">
+                                            <i class="bi @m.Icon"></i>
+                                            <span>@m.Label</span>
+                                        </label>
+                                    </div>
+                                </div>
+                            }
+                        </div>
+                    </div>
+                </div>
+            }
+
+            <div class="d-flex gap-2">
+                <button type="submit" class="btn btn-primary px-4" disabled="@(roleModules.Count == 0 ? "disabled" : null)">
+                    <i class="bi bi-check-circle me-1"></i>Save User Permissions
+                </button>
+                <a href="/Security/UserList" class="btn btn-outline-secondary px-4">
+                    <i class="bi bi-x-circle me-1"></i>Cancel
+                </a>
+            </div>
+        </form>
+    }
+    else
+    {
+        <div class="card">
+            <div class="card-body text-center py-5 text-muted">
+                <i class="bi bi-person-lines-fill fs-1 opacity-25 d-block mb-2"></i>
+                <strong>Select a user above to customize their module permissions.</strong>
+                <div class="small mt-1">Users inherit their role's modules by default until customized here.</div>
+            </div>
+        </div>
+    }
+</div>
+
+@section Scripts {
+<script>
+    function toggleAll(checked) {
+        document.querySelectorAll('.perm-check:not(:disabled)').forEach(cb => cb.checked = checked);
+    }
+</script>
+}

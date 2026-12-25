@@ -2781,3 +2781,105 @@ BEGIN
         (N'Stat',      N'Single dose now',      10, 1);
 END
 GO
+
+/************************************************************
+Original Script Date: 2026
+References
+API: IDashboard
+Manager: DashboardManager
+Page: Pages.Index, Pages.Security.ManageUserWidgets
+Description: User-wise dashboard widgets table (DSB_Widgets) mirroring
+             the WidgetComponents enum for ViewComponent rendering.
+Change History:
+Date of Check-in: 25-Dec-26    Developer: <developer name>
+*************************************************************/
+IF NOT EXISTS (SELECT 1 FROM sys.tables WHERE name = 'DSB_Widgets')
+BEGIN
+    CREATE TABLE dbo.DSB_Widgets (
+        Id                INT PRIMARY KEY IDENTITY,
+        UserId            INT NOT NULL REFERENCES dbo.SEC_Users(Id) ON DELETE CASCADE,
+        WidgetComponentId INT NOT NULL,
+        WidgetType        INT NOT NULL DEFAULT 0,
+        WidgetOrder       INT NOT NULL DEFAULT 1,
+        IsMyStuff         BIT NOT NULL DEFAULT 0
+    );
+END
+GO
+
+SET QUOTED_IDENTIFIER ON;
+GO
+
+IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = 'UX_DSB_Widgets_UserComponent' AND object_id = OBJECT_ID('dbo.DSB_Widgets'))
+    CREATE UNIQUE INDEX UX_DSB_Widgets_UserComponent ON dbo.DSB_Widgets (UserId, WidgetComponentId);
+GO
+
+/************************************************************
+Original Script Date: 2026
+References
+API: ISecurity
+Manager: SecurityManager
+Page: Pages.Security.ManageUserPermissions, Pages.Security.UserList
+Description: User-wise module permissions table (SEC_UserPermissions)
+             and HasCustomPermissions flag on SEC_Users. Users inherit
+             their role's permissions when HasCustomPermissions = 0,
+             or use the intersection of SEC_UserPermissions and
+             SEC_RolePermissions when HasCustomPermissions = 1.
+Change History:
+Date of Check-in: 25-Dec-26    Developer: <developer name>
+*************************************************************/
+IF COL_LENGTH('dbo.SEC_Users', 'HasCustomPermissions') IS NULL
+BEGIN
+    ALTER TABLE dbo.SEC_Users
+        ADD HasCustomPermissions BIT NOT NULL
+            CONSTRAINT DF_SEC_Users_HasCustomPermissions DEFAULT 0;
+END
+GO
+
+IF NOT EXISTS (SELECT 1 FROM sys.tables WHERE name = 'SEC_UserPermissions')
+BEGIN
+    CREATE TABLE dbo.SEC_UserPermissions (
+        Id        INT PRIMARY KEY IDENTITY,
+        UserId    INT NOT NULL REFERENCES dbo.SEC_Users(Id) ON DELETE CASCADE,
+        ModuleKey NVARCHAR(100) NOT NULL
+    );
+END
+GO
+
+SET QUOTED_IDENTIFIER ON;
+GO
+
+IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = 'UX_SEC_UserPermissions_UserModule' AND object_id = OBJECT_ID('dbo.SEC_UserPermissions'))
+    CREATE UNIQUE INDEX UX_SEC_UserPermissions_UserModule ON dbo.SEC_UserPermissions (UserId, ModuleKey);
+GO
+
+CREATE OR ALTER PROCEDURE [dbo].[GetAllUsers]
+AS
+BEGIN
+    SET NOCOUNT ON;
+    SELECT
+        U.Id,
+        U.UserName,
+        ISNULL(U.FullName, '') AS FullName,
+        U.RoleId,
+        ISNULL(R.RoleName, '') AS RoleName,
+        U.IsActive,
+        U.LastLoginOn,
+        S.Id AS StaffId,
+        ISNULL(U.HasCustomPermissions, 0) AS HasCustomPermissions,
+        (SELECT COUNT(*) FROM dbo.SEC_RolePermissions RP WHERE RP.RoleId = U.RoleId) AS RolePermissionCount,
+        CASE
+            WHEN ISNULL(U.HasCustomPermissions, 0) = 1 THEN
+                (SELECT COUNT(*)
+                 FROM dbo.SEC_UserPermissions UP
+                 INNER JOIN dbo.SEC_RolePermissions RP
+                     ON RP.RoleId = U.RoleId AND RP.ModuleKey = UP.ModuleKey
+                 WHERE UP.UserId = U.Id)
+            ELSE
+                (SELECT COUNT(*) FROM dbo.SEC_RolePermissions RP WHERE RP.RoleId = U.RoleId)
+        END AS PermissionCount
+    FROM dbo.SEC_Users U
+    LEFT JOIN dbo.SEC_Roles R ON R.Id = U.RoleId
+    LEFT JOIN dbo.HR_Staff S ON S.UserId = U.Id
+    ORDER BY U.UserName;
+END
+GO

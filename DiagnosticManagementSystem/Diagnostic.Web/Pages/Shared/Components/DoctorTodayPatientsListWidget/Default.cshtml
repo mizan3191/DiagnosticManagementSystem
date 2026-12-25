@@ -1,0 +1,75 @@
+@model IList<Diagnostic.Domain.APT.APT_AppointmentListDTO>
+<div class="card premium-table-card h-100">
+    <div class="table-toolbar">
+        <div class="table-toolbar-title">
+            <span><i class="bi bi-calendar-check-fill me-2 text-primary"></i>My Patients Today</span>
+            <small>Patients booked with you today</small>
+        </div>
+        <a href="/APT/APTAppointmentList" class="btn btn-sm btn-light" style="font-size:12px;">View All →</a>
+    </div>
+    <div class="card-body p-0">
+        @if (Model?.Count > 0)
+        {
+            <div class="table-responsive">
+                <table class="table table-hover mb-0">
+                    <thead>
+                        <tr>
+                            <th>Patient</th>
+                            <th>Time</th>
+                            <th>Status</th>
+                            <th></th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var apt in Model.Take(8))
+                        {
+                            <tr>
+                                <td>
+                                    <div class="d-flex align-items-center gap-2">
+                                        <div class="d-flex align-items-center justify-content-center rounded-circle bg-primary text-white fw-bold"
+                                             style="width:32px;height:32px;font-size:13px;">
+                                            @(string.IsNullOrEmpty(apt.PatientName) ? "P" : apt.PatientName.Substring(0, 1))
+                                        </div>
+                                        <div>
+                                            <div class="fw-semibold" style="font-size:13px;">@apt.PatientName</div>
+                                            <div class="text-muted" style="font-size:11px;">@apt.PatientCode</div>
+                                        </div>
+                                    </div>
+                                </td>
+                                <td style="font-size:13px;">@apt.AppointmentTime</td>
+                                <td>
+                                    @{
+                                        var badgeClass = apt.Status switch {
+                                            "Completed" => "bg-success",
+                                            "Cancelled" => "bg-danger",
+                                            "Confirmed" => "bg-primary",
+                                            _ => "bg-warning text-dark"
+                                        };
+                                    }
+                                    <span class="badge @badgeClass badge-status">@apt.Status</span>
+                                </td>
+                                <td>
+                                    <div class="table-actions">
+                                        <a href="/APT/APTAppointmentDetail/@apt.Id" class="btn btn-sm btn-light" title="Details"><i class="bi bi-eye"></i></a>
+                                        <a href="/APT/APTConsultation/@apt.Id" class="btn btn-sm btn-primary" title="@(apt.PrescriptionId is > 0 ? "Edit Prescription" : "Consultation")"><i class="bi bi-clipboard2-heart"></i></a>
+                                        @if (apt.PrescriptionId is > 0)
+                                        {
+                                            <a href="/APT/APTPrescriptionView/@apt.PrescriptionId" target="_blank" rel="noopener" class="btn btn-sm btn-outline-success" title="View / Print Prescription"><i class="bi bi-file-earmark-medical"></i></a>
+                                        }
+                                    </div>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+        else
+        {
+            <div class="text-center py-5 text-muted">
+                <i class="bi bi-calendar-x fs-1 opacity-25 d-block mb-2"></i>
+                <p class="mb-0" style="font-size:13px;">No patients booked for today</p>
+            </div>
+        }
+    </div>
+</div>

@@ -54,7 +54,7 @@ builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationSc
                     return;
                 }
 
-                IList<string> permissions = security.GetPermissionsByRoleId(user.RoleId);
+                IList<string> permissions = security.GetEffectivePermissionsForUser(user);
                 string stamp = SecurityClaims.BuildStamp(user, permissions);
 
                 if (ctx.Principal?.FindFirstValue(SecurityClaims.StampClaim) != stamp)

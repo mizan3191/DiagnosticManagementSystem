@@ -270,7 +270,7 @@ namespace Diagnostic.Web.Pages.HR
                 }
 
                 // Refresh cookie principal so updated display name shows immediately in sidebar
-                IList<string> perms = m_Security.GetPermissionsByRoleId(user.RoleId);
+                IList<string> perms = m_Security.GetEffectivePermissionsForUser(user);
                 await HttpContext.SignInAsync(
                     CookieAuthenticationDefaults.AuthenticationScheme,
                     SecurityClaims.Build(user, RoleName, perms),

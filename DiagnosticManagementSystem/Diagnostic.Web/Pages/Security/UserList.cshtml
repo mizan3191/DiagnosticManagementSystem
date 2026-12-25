@@ -48,6 +48,7 @@
                                 <th>Username</th>
                                 <th>Full Name</th>
                                 <th>Role</th>
+                                <th>Permissions</th>
                                 <th>Status</th>
                                 <th>Last Login</th>
                                 <th>Actions</th>
@@ -71,6 +72,20 @@
                                     <td style="font-size:13px;">@u.FullName</td>
                                     <td><span class="badge bg-primary bg-opacity-10 text-primary">@u.RoleName</span></td>
                                     <td>
+                                        @if (u.HasCustomPermissions)
+                                        {
+                                            <a href="/Security/ManageUserPermissions/@u.Id" class="badge bg-warning bg-opacity-10 text-warning text-decoration-none" title="Custom user permissions — click to manage">
+                                                <i class="bi bi-sliders me-1"></i>Custom @u.PermissionCount/@u.RolePermissionCount
+                                            </a>
+                                        }
+                                        else
+                                        {
+                                            <a href="/Security/ManageUserPermissions/@u.Id" class="badge bg-light text-muted border text-decoration-none" title="Inheriting role defaults — click to customize">
+                                                Role (@u.RolePermissionCount)
+                                            </a>
+                                        }
+                                    </td>
+                                    <td>
                                         @if (u.IsActive)
                                         {
                                             <span class="badge bg-success bg-opacity-10 text-success badge-status">Active</span>
@@ -86,6 +101,8 @@
                                     <td>
                                         <div class="table-actions">
                                             <a href="/Security/UserEdit/@u.Id" class="btn btn-sm btn-light" title="Edit User"><i class="bi bi-pencil"></i></a>
+                                            <a href="/Security/ManageUserPermissions/@u.Id" class="btn btn-sm btn-light" title="User Permissions"><i class="bi bi-shield-check"></i></a>
+                                            <a href="/Security/ManageUserWidgets/@u.Id" class="btn btn-sm btn-light" title="Dashboard Widgets"><i class="bi bi-grid-1x2"></i></a>
                                             @if (u.StaffId is > 0)
                                             {
                                                 <a href="/HR/HRStaffEdit/@u.StaffId" class="btn btn-sm btn-light" title="Staff Profile"><i class="bi bi-person-badge"></i></a>

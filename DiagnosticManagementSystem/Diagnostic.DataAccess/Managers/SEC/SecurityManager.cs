@@ -83,10 +83,20 @@ namespace Diagnostic.DataAccess.Managers.SEC
                 var existing = FindEntity<SEC_User>(user.Id);
                 if (existing == null) return false;
 
+                bool roleChanged = existing.RoleId != user.RoleId;
+
                 existing.FullName = user.FullName ?? string.Empty;
                 existing.RoleId = user.RoleId;
                 existing.IsActive = user.IsActive;
                 existing.DoctorId = user.DoctorId;
+
+                if (roleChanged)
+                {
+                    existing.HasCustomPermissions = false;
+                    var oldUserPerms = dbModel.Set<SEC_UserPermission>().Where(p => p.UserId == existing.Id).ToList();
+                    if (oldUserPerms.Count > 0)
+                        dbModel.Set<SEC_UserPermission>().RemoveRange(oldUserPerms);
+                }
 
                 if (!string.IsNullOrWhiteSpace(newPassword))
                     existing.PasswordHash = PasswordHasher.Hash(newPassword);
@@ -175,6 +185,79 @@ namespace Diagnostic.DataAccess.Managers.SEC
                     .Where(p => p.RoleId == roleId)
                     .Select(p => p.ModuleKey)
                     .ToList();
+            }
+            catch (Exception ex) { Debug.WriteLine(ex.ToString()); throw; }
+        }
+
+        public IList<string> GetUserCustomPermissions(int userId)
+        {
+            try
+            {
+                return dbModel.Set<SEC_UserPermission>().AsNoTracking()
+                    .Where(p => p.UserId == userId)
+                    .Select(p => p.ModuleKey)
+                    .ToList();
+            }
+            catch (Exception ex) { Debug.WriteLine(ex.ToString()); throw; }
+        }
+
+        public IList<string> GetEffectivePermissionsForUser(SEC_User user)
+        {
+            try
+            {
+                var rolePerms = GetPermissionsByRoleId(user.RoleId);
+                if (!user.HasCustomPermissions)
+                    return rolePerms;
+
+                var roleSet = new HashSet<string>(rolePerms, StringComparer.OrdinalIgnoreCase);
+                return GetUserCustomPermissions(user.Id)
+                    .Where(k => roleSet.Contains(k))
+                    .Distinct(StringComparer.OrdinalIgnoreCase)
+                    .ToList();
+            }
+            catch (Exception ex) { Debug.WriteLine(ex.ToString()); throw; }
+        }
+
+        public bool SaveUserPermissions(int userId, IEnumerable<string> moduleKeys)
+        {
+            try
+            {
+                var existing = FindEntity<SEC_User>(userId);
+                if (existing == null) return false;
+
+                var roleSet = new HashSet<string>(GetPermissionsByRoleId(existing.RoleId), StringComparer.OrdinalIgnoreCase);
+                var allowedKeys = NormalizeModules(moduleKeys)
+                    .Where(k => roleSet.Contains(k))
+                    .ToList();
+
+                var oldPerms = dbModel.Set<SEC_UserPermission>().Where(p => p.UserId == userId).ToList();
+                if (oldPerms.Count > 0)
+                    dbModel.Set<SEC_UserPermission>().RemoveRange(oldPerms);
+
+                foreach (string key in allowedKeys)
+                    dbModel.Set<SEC_UserPermission>().Add(new SEC_UserPermission { UserId = userId, ModuleKey = key });
+
+                existing.HasCustomPermissions = true;
+                dbModel.SaveChanges();
+                return true;
+            }
+            catch (Exception ex) { Debug.WriteLine(ex.ToString()); throw; }
+        }
+
+        public bool ResetUserPermissionsToRole(int userId)
+        {
+            try
+            {
+                var existing = FindEntity<SEC_User>(userId);
+                if (existing == null) return false;
+
+                var oldPerms = dbModel.Set<SEC_UserPermission>().Where(p => p.UserId == userId).ToList();
+                if (oldPerms.Count > 0)
+                    dbModel.Set<SEC_UserPermission>().RemoveRange(oldPerms);
+
+                existing.HasCustomPermissions = false;
+                dbModel.SaveChanges();
+                return true;
             }
             catch (Exception ex) { Debug.WriteLine(ex.ToString()); throw; }
         }

@@ -14,6 +14,8 @@ namespace Diagnostic.Web.Pages
         public const string SECUserEdit = "/Security/UserEdit";
         public const string SECRoleList = "/Security/RoleList";
         public const string SECRoleEdit = "/Security/RoleEdit";
+        public const string SECManageUserPermissions = "/Security/ManageUserPermissions";
+        public const string SECManageUserWidgets = "/Security/ManageUserWidgets";
 
         // Dashboard
         public const string Dashboard = "/Index";

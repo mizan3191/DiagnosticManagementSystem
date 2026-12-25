@@ -12,6 +12,9 @@ namespace Diagnostic.Domain.Security
         /// <summary>Optional link to Doctors.Id: a login linked to a doctor only sees that doctor's appointments.</summary>
         public int? DoctorId { get; set; }
 
+        /// <summary>When false, the user inherits all permissions from their role. When true, only SEC_UserPermissions intersected with the role's permissions apply.</summary>
+        public bool HasCustomPermissions { get; set; }
+
         public bool IsActive { get; set; } = true;
         public DateTime? LastLoginOn { get; set; }
         public string RecordedBy { get; set; } = string.Empty;
@@ -37,6 +40,14 @@ namespace Diagnostic.Domain.Security
         public string ModuleKey { get; set; } = string.Empty;
     }
 
+    /// <summary>Per-user module permission override (scoped to modules allowed by the user's role).</summary>
+    public class SEC_UserPermission
+    {
+        public int Id { get; set; }
+        public int UserId { get; set; }
+        public string ModuleKey { get; set; } = string.Empty;
+    }
+
     public class SEC_UserListDTO
     {
         public int Id { get; set; }
@@ -47,6 +58,9 @@ namespace Diagnostic.Domain.Security
         public bool IsActive { get; set; }
         public DateTime? LastLoginOn { get; set; }
         public int? StaffId { get; set; }
+        public bool HasCustomPermissions { get; set; }
+        public int PermissionCount { get; set; }
+        public int RolePermissionCount { get; set; }
     }
 
     public class SEC_RoleListDTO

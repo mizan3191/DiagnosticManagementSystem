@@ -47,7 +47,7 @@ namespace Diagnostic.Web.Pages.Security
                 }
 
                 SEC_Role? role = m_Security.GetRole(user.RoleId);
-                IList<string> permissions = m_Security.GetPermissionsByRoleId(user.RoleId);
+                IList<string> permissions = m_Security.GetEffectivePermissionsForUser(user);
                 ClaimsPrincipal principal = SecurityClaims.Build(user, role?.RoleName ?? string.Empty, permissions);
 
                 await HttpContext.SignInAsync(

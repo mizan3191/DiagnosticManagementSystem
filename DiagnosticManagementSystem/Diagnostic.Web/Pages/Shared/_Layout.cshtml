@@ -588,6 +588,12 @@
             <a href="/Security/RoleList" class="nav-link @(Context.Request.Path.StartsWithSegments("/Security/Role") ? "active" : "")">
                 <i class="bi bi-shield-lock"></i> Roles &amp; Permissions
             </a>
+            <a href="/Security/ManageUserPermissions" class="nav-link @(Context.Request.Path.StartsWithSegments("/Security/ManageUserPermissions") ? "active" : "")">
+                <i class="bi bi-shield-check"></i> User Permissions
+            </a>
+            <a href="/Security/ManageUserWidgets" class="nav-link @(Context.Request.Path.StartsWithSegments("/Security/ManageUserWidgets") ? "active" : "")">
+                <i class="bi bi-grid-1x2"></i> Dashboard Widgets
+            </a>
             <a href="/SET/CenterSettings" class="nav-link @(Context.Request.Path.StartsWithSegments("/SET") ? "active" : "")">
                 <i class="bi bi-building-gear"></i> Center Settings
             </a>

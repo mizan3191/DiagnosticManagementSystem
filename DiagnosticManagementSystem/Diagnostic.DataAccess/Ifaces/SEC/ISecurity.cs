@@ -26,6 +26,10 @@ namespace Diagnostic.DataAccess
         SEC_Role? GetRole(int roleId);
         SEC_Role? GetRoleByName(string roleName);
         IList<string> GetPermissionsByRoleId(int roleId);
+        IList<string> GetUserCustomPermissions(int userId);
+        IList<string> GetEffectivePermissionsForUser(SEC_User user);
+        bool SaveUserPermissions(int userId, IEnumerable<string> moduleKeys);
+        bool ResetUserPermissionsToRole(int userId);
         int CreateRole(SEC_Role role, IEnumerable<string> moduleKeys);
         bool UpdateRole(SEC_Role role, IEnumerable<string> moduleKeys);
         bool DeleteRole(int roleId);

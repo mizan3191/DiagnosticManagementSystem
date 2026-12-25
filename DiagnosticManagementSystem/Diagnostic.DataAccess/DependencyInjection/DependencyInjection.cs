@@ -8,6 +8,7 @@ using Diagnostic.DataAccess.Managers.HR;
 using Diagnostic.DataAccess.Managers.FIN;
 using Diagnostic.DataAccess.Managers.SEC;
 using Diagnostic.DataAccess.Managers.Common;
+using Diagnostic.DataAccess.Managers.DSB;
 using Diagnostic.DataAccess.Managers.SET;
 
 namespace Diagnostic.DataAccess
@@ -51,6 +52,9 @@ namespace Diagnostic.DataAccess
 
             // Common - Database-driven dropdown lookups
             services.AddScoped<ILookupService, LookupManager>();
+
+            // DSB - User-wise dashboard widgets
+            services.AddScoped<IDashboard, DashboardManager>();
 
             return services;
         }
