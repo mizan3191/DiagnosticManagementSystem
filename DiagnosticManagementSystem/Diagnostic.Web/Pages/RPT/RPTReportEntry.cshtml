@@ -100,6 +100,22 @@
 </div>
 
 <div class="page-content">
+    @if (Model.Saved)
+    {
+        <div class="alert alert-success d-flex align-items-center gap-2 flex-wrap mb-3">
+            <i class="bi bi-check-circle-fill"></i>
+            <span>Report saved successfully.</span>
+            @if (Model.SavedReportId > 0)
+            {
+                <a href="/RPT/RPTReportView/@Model.SavedReportId" target="_blank" rel="noopener" class="btn btn-sm btn-outline-primary ms-auto">
+                    <i class="bi bi-eye me-1"></i>View Report
+                </a>
+                <a href="/RPT/RPTReportView/@Model.SavedReportId?print=1" target="_blank" rel="noopener" class="btn btn-sm btn-primary">
+                    <i class="bi bi-printer me-1"></i>Print Report
+                </a>
+            }
+        </div>
+    }
     @if (!string.IsNullOrEmpty(Model.ErrorMessage))
     {
         <div class="alert alert-danger d-flex align-items-center gap-2 mb-3">

@@ -97,8 +97,11 @@
     <div class="d-flex gap-2">
         @if (Model.Order != null)
         {
-            <a href="/LAB/LABTestOrderReceipt/@Model.Order.Id" target="_blank" class="btn btn-sm btn-outline-primary">
+            <a href="/LAB/LABTestOrderReceipt/@Model.Order.Id" target="_blank" rel="noopener" class="btn btn-sm btn-outline-primary">
                 <i class="bi bi-receipt-cutoff me-1"></i>Money Receipt
+            </a>
+            <a href="/LAB/LABTestOrderReceipt/@Model.Order.Id?print=1" target="_blank" rel="noopener" class="btn btn-sm btn-outline-secondary">
+                <i class="bi bi-printer me-1"></i>Print
             </a>
         }
         <a href="/LAB/LABTestOrderList" class="btn btn-sm btn-light">
@@ -400,8 +403,11 @@
                         <a href="/RPT/RPTReportEntry?orderId=@Model.Order.Id" class="btn btn-outline-success btn-sm">
                             <i class="bi bi-file-earmark-text me-1"></i>Enter Report Results
                         </a>
-                        <a href="/LAB/LABTestOrderReceipt/@Model.Order.Id" target="_blank" class="btn btn-outline-primary btn-sm">
+                        <a href="/LAB/LABTestOrderReceipt/@Model.Order.Id" target="_blank" rel="noopener" class="btn btn-outline-primary btn-sm">
                             <i class="bi bi-receipt-cutoff me-1"></i>Money Receipt
+                        </a>
+                        <a href="/LAB/LABTestOrderReceipt/@Model.Order.Id?print=1" target="_blank" rel="noopener" class="btn btn-outline-secondary btn-sm">
+                            <i class="bi bi-printer me-1"></i>Print Receipt
                         </a>
                         <a href="/BIL/BILInvoiceNew?patientId=@Model.Order.PatientId" class="btn btn-outline-secondary btn-sm">
                             <i class="bi bi-receipt me-1"></i>Generate Invoice

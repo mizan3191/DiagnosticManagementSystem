@@ -9,13 +9,13 @@
     <div class="d-flex gap-2">
         @if (Model.Invoice != null)
         {
-            <a href="/BIL/BILMoneyReceipt/@Model.Invoice.Id" target="_blank" class="btn btn-sm btn-outline-primary">
+            <a href="/BIL/BILMoneyReceipt/@Model.Invoice.Id" target="_blank" rel="noopener" class="btn btn-sm btn-outline-primary">
                 <i class="bi bi-receipt-cutoff me-1"></i>Money Receipt
             </a>
+            <a href="/BIL/BILMoneyReceipt/@Model.Invoice.Id?print=1" target="_blank" rel="noopener" class="btn btn-sm btn-outline-secondary">
+                <i class="bi bi-printer me-1"></i>Print
+            </a>
         }
-        <button onclick="window.print()" class="btn btn-sm btn-outline-secondary">
-            <i class="bi bi-printer me-1"></i>Print
-        </button>
         <a href="/BIL/BILInvoiceList" class="btn btn-sm btn-light">
             <i class="bi bi-arrow-left me-1"></i>Back
         </a>

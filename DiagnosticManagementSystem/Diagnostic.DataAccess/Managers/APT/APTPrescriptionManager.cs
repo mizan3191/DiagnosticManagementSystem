@@ -1,4 +1,5 @@
 using Diagnostic.Domain.APT;
+using Microsoft.EntityFrameworkCore;
 using System.Diagnostics;
 
 namespace Diagnostic.DataAccess.Managers.APT
@@ -33,6 +34,18 @@ namespace Diagnostic.DataAccess.Managers.APT
             try
             {
                 return GetListData<APT_PrescriptionItemDTO>($"EXEC GetPrescriptionItems_ByPrescriptionId @prescriptionId={prescriptionId}");
+            }
+            catch (Exception ex) { Debug.WriteLine(ex.ToString()); throw; }
+        }
+
+        public IList<APT_PrescriptionListDTO> GetPrescriptions_ByPatientId(int patientId)
+        {
+            try
+            {
+                return dbModel.Set<APT_PrescriptionListDTO>()
+                    .FromSqlRaw("EXEC GetPrescriptions_ByPatientId @patientId={0}", patientId)
+                    .AsNoTracking()
+                    .ToList();
             }
             catch (Exception ex) { Debug.WriteLine(ex.ToString()); throw; }
         }

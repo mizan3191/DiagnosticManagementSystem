@@ -8,6 +8,10 @@ namespace Diagnostic.Domain.Security
         public string PasswordHash { get; set; } = string.Empty;
         public string FullName { get; set; } = string.Empty;
         public int RoleId { get; set; }
+
+        /// <summary>Optional link to Doctors.Id: a login linked to a doctor only sees that doctor's appointments.</summary>
+        public int? DoctorId { get; set; }
+
         public bool IsActive { get; set; } = true;
         public DateTime? LastLoginOn { get; set; }
         public string RecordedBy { get; set; } = string.Empty;

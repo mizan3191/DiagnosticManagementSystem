@@ -7,6 +7,7 @@ namespace Diagnostic.DataAccess
         #region Prescription
         APT_Prescription? GetPrescription_ByAppointmentId(int appointmentId);
         APT_PrescriptionDetailDTO? GetPrescriptionDetail(int prescriptionId);
+        IList<APT_PrescriptionListDTO> GetPrescriptions_ByPatientId(int patientId);
         IList<APT_PrescriptionItemDTO> GetPrescriptionItems_ByPrescriptionId(int prescriptionId);
         int CreatePrescription(APT_Prescription entity);
         bool UpdatePrescription(APT_Prescription entity);

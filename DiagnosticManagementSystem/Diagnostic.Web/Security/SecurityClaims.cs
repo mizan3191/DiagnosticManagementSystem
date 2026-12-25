@@ -12,12 +12,13 @@ namespace Diagnostic.Web.Security
         public const string PermissionClaim = "perm";
         public const string FullNameClaim = "fullname";
         public const string RoleIdClaim = "roleid";
+        public const string DoctorIdClaim = "doctorid";
         public const string StampClaim = "stamp";
 
         public static string BuildStamp(SEC_User user, IEnumerable<string> permissions)
         {
             string perms = string.Join(",", permissions.Distinct().OrderBy(p => p, StringComparer.OrdinalIgnoreCase));
-            return $"{user.RoleId}|{user.UserName}|{perms}";
+            return $"{user.RoleId}|{user.DoctorId}|{user.UserName}|{perms}";
         }
 
         public static ClaimsPrincipal Build(SEC_User user, string roleName, IEnumerable<string> permissions)
@@ -33,6 +34,10 @@ namespace Diagnostic.Web.Security
                 new(RoleIdClaim, user.RoleId.ToString()),
                 new(StampClaim, BuildStamp(user, perms))
             };
+
+            // Doctor-linked logins only see their own appointments / patients
+            if (user.DoctorId.HasValue && user.DoctorId.Value > 0)
+                claims.Add(new Claim(DoctorIdClaim, user.DoctorId.Value.ToString()));
 
             claims.AddRange(perms.Select(p => new Claim(PermissionClaim, p)));
 

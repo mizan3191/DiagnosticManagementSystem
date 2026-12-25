@@ -1,4 +1,4 @@
-@page "{id:int}"
+﻿@page "{id:int}"
 @model Diagnostic.Web.Pages.RPT.RPTReportViewModel
 @{
     ViewData["Title"] = "Report View";
@@ -175,7 +175,7 @@
 <body>
     <div class="print-toolbar">
         <button type="button" class="btn-print" onclick="window.print()">Print / Save PDF</button>
-        <a class="btn-back" href="javascript:history.back()">← Back</a>
+        <a class="btn-back" href="/RPT/RPTReportList" onclick="if (history.length > 1) { history.back(); return false; }">← Back</a>
         <span class="toolbar-hint">A4 · choose "Save as PDF" as the printer to download</span>
     </div>
 
@@ -183,7 +183,7 @@
     {
         <div class="report-missing">
             <strong>Report not found.</strong><br />
-            <a href="javascript:history.back()">Go back</a>
+            <a href="/RPT/RPTReportList" onclick="if (history.length > 1) { history.back(); return false; }">Go back</a>
         </div>
     }
     else

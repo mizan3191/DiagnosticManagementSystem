@@ -1,25 +1,33 @@
 ﻿@page "{appointmentId:int}"
 @model Diagnostic.Web.Pages.APT.APTConsultationModel
 @{
-    ViewData["Title"] = "Consultation & Prescription";
+    ViewData["Title"] = Model.IsExisting ? "Edit Prescription" : "Consultation & Prescription";
 }
 
 <div class="page-title-bar">
-    <h5><i class="bi bi-clipboard2-pulse me-2 text-success"></i>Consultation & Prescription</h5>
-    <a href="/APT/APTAppointmentDetail/@Model.AppointmentId" class="btn btn-sm btn-light">
-        <i class="bi bi-arrow-left me-1"></i>Back to Appointment
-    </a>
+    <h5><i class="bi bi-clipboard2-pulse me-2 text-success"></i>@(Model.IsExisting ? "Edit Prescription" : "Consultation & Prescription")</h5>
+    <div class="d-flex gap-2">
+        <a href="/PT/PTPatientProfile/@Model.AppointmentDetail?.PatientId" class="btn btn-sm btn-outline-info">
+            <i class="bi bi-person-lines-fill me-1"></i>Patient History
+        </a>
+        <a href="/APT/APTAppointmentDetail/@Model.AppointmentId" class="btn btn-sm btn-light">
+            <i class="bi bi-arrow-left me-1"></i>Back to Appointment
+        </a>
+    </div>
 </div>
 
 <div class="page-content">
     @if (!string.IsNullOrEmpty(Model.SuccessMessage))
     {
-        <div class="alert alert-success d-flex align-items-center gap-2 mb-3">
+        <div class="alert alert-success d-flex align-items-center gap-2 mb-3 flex-wrap">
             <i class="bi bi-check-circle-fill"></i> @Model.SuccessMessage
             @if (Model.NewPrescriptionId > 0)
             {
-                <a href="/APT/APTPrescriptionView/@Model.NewPrescriptionId" class="btn btn-sm btn-outline-success ms-2">
+                <a href="/APT/APTPrescriptionView/@Model.NewPrescriptionId?print=1" target="_blank" rel="noopener" class="btn btn-sm btn-outline-success ms-2">
                     <i class="bi bi-printer me-1"></i>Print Prescription
+                </a>
+                <a href="/APT/APTPrescriptionView/@Model.NewPrescriptionId" target="_blank" rel="noopener" class="btn btn-sm btn-light">
+                    <i class="bi bi-eye me-1"></i>View
                 </a>
             }
         </div>
@@ -33,22 +41,36 @@
 
     @if (Model.AppointmentDetail != null)
     {
+        @if (Model.IsExisting)
+        {
+            <div class="alert alert-info d-flex align-items-center gap-2 mb-3">
+                <i class="bi bi-info-circle-fill"></i>
+                <span>A prescription already exists for this appointment. Saving will update it (the same prescription number is kept).</span>
+            </div>
+        }
+
         <!-- Patient Info Bar -->
         <div class="card mb-3 border-primary">
             <div class="card-body py-2">
-                <div class="row align-items-center">
+                <div class="row align-items-center g-2">
                     <div class="col-md-4">
                         <span class="text-muted small">Patient:</span>
                         <strong class="ms-1">@Model.AppointmentDetail.PatientName</strong>
                         <span class="badge bg-primary ms-1">@Model.AppointmentDetail.PatientCode</span>
+                        @if (Model.AppointmentDetail.IsWalkIn)
+                        {
+                            <span class="badge bg-warning text-dark ms-1">Walk-in</span>
+                        }
                     </div>
                     <div class="col-md-4">
                         <span class="text-muted small">Doctor:</span>
                         <strong class="ms-1">Dr. @Model.AppointmentDetail.DoctorName</strong>
+                        <div class="text-muted small d-inline-block ms-2">@Model.AppointmentDetail.DoctorSpecialization</div>
                     </div>
                     <div class="col-md-4">
                         <span class="text-muted small">Date:</span>
                         <strong class="ms-1">@Model.AppointmentDetail.AppointmentDate.ToString("dd MMM yyyy")</strong>
+                        <span class="text-muted small ms-1">@(Model.AppointmentDetail.IsWalkIn ? "(no fixed slot)" : Model.AppointmentDetail.AppointmentTime)</span>
                     </div>
                 </div>
             </div>
@@ -113,15 +135,22 @@
                     <div class="card">
                         <div class="card-header"><i class="bi bi-calendar-check me-2 text-info"></i>Follow-up</div>
                         <div class="card-body">
-                            <label class="form-label">Follow-up Date (Optional)</label>
-                            <input asp-for="Prescription.FollowUpDate" type="date" class="form-control" />
+                            <label class="form-label">Next Visit / Follow-up Date (Optional)</label>
+                            <input asp-for="Prescription.FollowUpDate" type="date" class="form-control" id="followUpDate" />
+                            <div class="d-flex flex-wrap gap-1 mt-2">
+                                <button type="button" class="btn btn-sm btn-outline-info" onclick="setFollowUp(7)">+7 days</button>
+                                <button type="button" class="btn btn-sm btn-outline-info" onclick="setFollowUp(15)">+15 days</button>
+                                <button type="button" class="btn btn-sm btn-outline-info" onclick="setFollowUp(30)">+1 month</button>
+                                <button type="button" class="btn btn-sm btn-outline-secondary" onclick="clearFollowUp()">Clear</button>
+                            </div>
+                            <div class="form-text">The patient will see this date as "Next visit" on their profile.</div>
                         </div>
                     </div>
 
                     <div class="card mt-3">
                         <div class="card-body d-grid gap-2">
                             <button type="submit" class="btn btn-primary">
-                                <i class="bi bi-check-circle me-1"></i>Save Prescription
+                                <i class="bi bi-check-circle me-1"></i>@(Model.IsExisting ? "Update Prescription" : "Save Prescription")
                             </button>
                             <a href="/APT/APTAppointmentDetail/@Model.AppointmentId" class="btn btn-light">
                                 <i class="bi bi-x me-1"></i>Cancel
@@ -140,23 +169,24 @@
 
     function addMedicineRow(medicine = '', dose = '', freq = '', dur = '', inst = '') {
         const idx = rowIndex++;
+        const esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
         const row = `
         <tr id="row_${idx}">
-            <td><input type="text" name="MedicineItems[${idx}].MedicineName" class="form-control form-control-sm" value="${medicine}" placeholder="e.g. Paracetamol 500mg" required /></td>
-            <td><input type="text" name="MedicineItems[${idx}].Dose" class="form-control form-control-sm" value="${dose}" placeholder="e.g. 1 tab" /></td>
+            <td><input type="text" name="MedicineItems[${idx}].MedicineName" class="form-control form-control-sm" value="${esc(medicine)}" placeholder="e.g. Paracetamol 500mg" required /></td>
+            <td><input type="text" name="MedicineItems[${idx}].Dose" class="form-control form-control-sm" value="${esc(dose)}" placeholder="e.g. 1 tab" /></td>
             <td>
                 <select name="MedicineItems[${idx}].Frequency" class="form-select form-select-sm">
                     <option value="">—</option>
-                    <option value="Once daily" ${freq==='Once daily'?'selected':''}>Once daily</option>
-                    <option value="Twice daily" ${freq==='Twice daily'?'selected':''}>Twice daily</option>
-                    <option value="3x daily" ${freq==='3x daily'?'selected':''}>3x daily</option>
-                    <option value="4x daily" ${freq==='4x daily'?'selected':''}>4x daily</option>
-                    <option value="As needed" ${freq==='As needed'?'selected':''}>As needed</option>
-                    <option value="Stat" ${freq==='Stat'?'selected':''}>Stat</option>
+                    <option value="Once daily" ${freq === 'Once daily' ? 'selected' : ''}>Once daily</option>
+                    <option value="Twice daily" ${freq === 'Twice daily' ? 'selected' : ''}>Twice daily</option>
+                    <option value="3x daily" ${freq === '3x daily' ? 'selected' : ''}>3x daily</option>
+                    <option value="4x daily" ${freq === '4x daily' ? 'selected' : ''}>4x daily</option>
+                    <option value="As needed" ${freq === 'As needed' ? 'selected' : ''}>As needed</option>
+                    <option value="Stat" ${freq === 'Stat' ? 'selected' : ''}>Stat</option>
                 </select>
             </td>
-            <td><input type="text" name="MedicineItems[${idx}].Duration" class="form-control form-control-sm" value="${dur}" placeholder="e.g. 5 days" /></td>
-            <td><input type="text" name="MedicineItems[${idx}].Instructions" class="form-control form-control-sm" value="${inst}" placeholder="After meals" /></td>
+            <td><input type="text" name="MedicineItems[${idx}].Duration" class="form-control form-control-sm" value="${esc(dur)}" placeholder="e.g. 5 days" /></td>
+            <td><input type="text" name="MedicineItems[${idx}].Instructions" class="form-control form-control-sm" value="${esc(inst)}" placeholder="After meals" /></td>
             <td class="text-center">
                 <button type="button" class="btn btn-sm btn-outline-danger py-0" onclick="removeRow(${idx})">
                     <i class="bi bi-trash"></i>
@@ -171,7 +201,27 @@
         if (row) row.remove();
     }
 
-    // Add one empty row on load
-    addMedicineRow();
+    function setFollowUp(days) {
+        const d = new Date();
+        d.setDate(d.getDate() + days);
+        document.getElementById('followUpDate').value = d.toISOString().slice(0, 10);
+    }
+
+    function clearFollowUp() {
+        document.getElementById('followUpDate').value = '';
+    }
+
+    // Rebuild rows from an already-saved prescription, otherwise start with one empty row
+    (function initRows() {
+        let existing = [];
+        try { existing = @Html.Raw(string.IsNullOrWhiteSpace(Model.ExistingItemsJson) ? "[]" : Model.ExistingItemsJson); } catch (e) { existing = []; }
+        if (Array.isArray(existing) && existing.length > 0) {
+            existing.forEach(function (it) {
+                addMedicineRow(it.name, it.dose, it.freq, it.dur, it.inst);
+            });
+        } else {
+            addMedicineRow();
+        }
+    })();
 </script>
 }

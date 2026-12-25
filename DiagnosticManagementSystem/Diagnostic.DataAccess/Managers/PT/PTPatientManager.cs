@@ -99,6 +99,15 @@ namespace Diagnostic.DataAccess.Managers.PT
             catch (Exception ex) { Debug.WriteLine(ex.ToString()); throw; }
         }
 
+        public IList<DoctorListDTO> GetDoctorList()
+        {
+            try
+            {
+                return GetListData<DoctorListDTO>("EXEC GetAllDoctors_Admin");
+            }
+            catch (Exception ex) { Debug.WriteLine(ex.ToString()); throw; }
+        }
+
         public Doctor? GetDoctor(int doctorId)
         {
             try

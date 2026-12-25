@@ -7,10 +7,13 @@
 <div class="page-title-bar">
     <h5><i class="bi bi-person-circle me-2 text-primary"></i>Patient Profile</h5>
     <div class="d-flex gap-2">
-        <a href="/PT/PTPatientEdit/@Model.Detail?.Id" class="btn btn-sm btn-warning">
-            <i class="bi bi-pencil me-1"></i>Edit
-        </a>
-        <a href="/PT/PTPatientList" class="btn btn-sm btn-light">
+        @if (!Model.DoctorMode)
+        {
+            <a href="/PT/PTPatientEdit/@Model.Detail?.Id" class="btn btn-sm btn-warning">
+                <i class="bi bi-pencil me-1"></i>Edit
+            </a>
+        }
+        <a href="@(Model.DoctorMode ? "/APT/APTAppointmentList" : "/PT/PTPatientList")" class="btn btn-sm btn-light">
             <i class="bi bi-arrow-left me-1"></i>Back
         </a>
     </div>
@@ -41,6 +44,17 @@
                         @if (!string.IsNullOrEmpty(Model.Detail.BloodGroup))
                         {
                             <span class="badge bg-danger mt-1">Blood: @Model.Detail.BloodGroup</span>
+                        }
+                        @if (Model.NextVisitDate.HasValue)
+                        {
+                            <div class="alert @(Model.NextVisitDate.Value.Date < DateTime.Today ? "alert-secondary" : "alert-info") py-2 px-2 mt-3 mb-0 small text-start">
+                                <i class="bi bi-calendar-event me-1"></i>
+                                <strong>Next visit:</strong> @Model.NextVisitDate.Value.ToString("dd MMM yyyy")
+                                @if (!string.IsNullOrWhiteSpace(Model.NextVisitDoctor))
+                                {
+                                    <div class="text-muted">Dr. @Model.NextVisitDoctor</div>
+                                }
+                            </div>
                         }
                     </div>
                     <div class="card-footer text-start small">
@@ -82,6 +96,19 @@
                             <li class="nav-item">
                                 <a class="nav-link active" data-bs-toggle="tab" href="#appointments">
                                     <i class="bi bi-calendar-check me-1"></i>Appointments
+                                    @if (Model.Appointments.Count > 0) { <span class="badge bg-secondary ms-1">@Model.Appointments.Count</span> }
+                                </a>
+                            </li>
+                            <li class="nav-item">
+                                <a class="nav-link" data-bs-toggle="tab" href="#prescriptions">
+                                    <i class="bi bi-clipboard2-pulse me-1"></i>Prescriptions
+                                    @if (Model.Prescriptions.Count > 0) { <span class="badge bg-success ms-1">@Model.Prescriptions.Count</span> }
+                                </a>
+                            </li>
+                            <li class="nav-item">
+                                <a class="nav-link" data-bs-toggle="tab" href="#reports">
+                                    <i class="bi bi-file-medical me-1"></i>Reports
+                                    @if (Model.Reports.Count > 0) { <span class="badge bg-info text-dark ms-1">@Model.Reports.Count</span> }
                                 </a>
                             </li>
                             <li class="nav-item">
@@ -119,11 +146,124 @@
                                                 @foreach (var apt in Model.Appointments)
                                                 {
                                                     <tr>
-                                                        <td>@apt.AppointmentDate.ToString("dd MMM yyyy") @apt.AppointmentTime</td>
+                                                        <td>
+                                                            @apt.AppointmentDate.ToString("dd MMM yyyy") @apt.AppointmentTime
+                                                            @if (apt.IsWalkIn)
+                                                            {
+                                                                <span class="badge bg-warning text-dark ms-1">Walk-in</span>
+                                                            }
+                                                        </td>
                                                         <td>@apt.DoctorName</td>
                                                         <td><span class="badge bg-secondary">@apt.Status</span></td>
                                                         <td>
-                                                            <a href="/APT/APTAppointmentDetail/@apt.Id" class="btn btn-xs btn-outline-primary btn-sm py-0">View</a>
+                                                            @if (!Model.DoctorMode || apt.DoctorId == Model.DoctorLoginId)
+                                                            {
+                                                                <a href="/APT/APTAppointmentDetail/@apt.Id" class="btn btn-xs btn-outline-primary btn-sm py-0">View</a>
+                                                            }
+                                                        </td>
+                                                    </tr>
+                                                }
+                                            </tbody>
+                                        </table>
+                                    </div>
+                                }
+                            </div>
+                            <div class="tab-pane fade" id="prescriptions">
+                                @if (Model.Prescriptions.Count == 0)
+                                {
+                                    <p class="text-muted text-center py-3">No prescriptions found.</p>
+                                }
+                                else
+                                {
+                                    <div class="table-responsive">
+                                        <table class="table table-hover table-sm">
+                                            <thead>
+                                                <tr>
+                                                    <th>Date</th>
+                                                    <th>Doctor</th>
+                                                    <th>Diagnosis</th>
+                                                    <th>Follow-up</th>
+                                                    <th></th>
+                                                </tr>
+                                            </thead>
+                                            <tbody>
+                                                @foreach (var pr in Model.Prescriptions)
+                                                {
+                                                    <tr>
+                                                        <td>@pr.AppointmentDate.ToString("dd MMM yyyy")</td>
+                                                        <td>
+                                                            Dr. @pr.DoctorName
+                                                            @if (!string.IsNullOrWhiteSpace(pr.DoctorSpecialization))
+                                                            {
+                                                                <div class="text-muted" style="font-size:11px;">@pr.DoctorSpecialization</div>
+                                                            }
+                                                        </td>
+                                                        <td style="max-width:220px;">
+                                                            @if (!string.IsNullOrWhiteSpace(pr.Diagnosis))
+                                                            {
+                                                                @pr.Diagnosis
+                                                            }
+                                                            else if (!string.IsNullOrWhiteSpace(pr.ChiefComplaint))
+                                                            {
+                                                                <span class="text-muted">@pr.ChiefComplaint</span>
+                                                            }
+                                                            else
+                                                            {
+                                                                <span class="text-muted">—</span>
+                                                            }
+                                                        </td>
+                                                        <td>
+                                                            @if (pr.FollowUpDate.HasValue)
+                                                            {
+                                                                <span class="badge @(pr.FollowUpDate.Value.Date < DateTime.Today ? "bg-secondary" : "bg-info text-dark")">@pr.FollowUpDate.Value.ToString("dd MMM yyyy")</span>
+                                                            }
+                                                            else
+                                                            {
+                                                                <span class="text-muted">—</span>
+                                                            }
+                                                        </td>
+                                                        <td>
+                                                            <div class="table-actions">
+                                                                <a href="/APT/APTPrescriptionView/@pr.Id" target="_blank" rel="noopener" class="btn btn-sm btn-outline-primary" title="View prescription"><i class="bi bi-eye"></i></a>
+                                                                <a href="/APT/APTPrescriptionView/@pr.Id?print=1" target="_blank" rel="noopener" class="btn btn-sm btn-outline-success" title="Print prescription"><i class="bi bi-printer"></i></a>
+                                                            </div>
+                                                        </td>
+                                                    </tr>
+                                                }
+                                            </tbody>
+                                        </table>
+                                    </div>
+                                }
+                            </div>
+                            <div class="tab-pane fade" id="reports">
+                                @if (Model.Reports.Count == 0)
+                                {
+                                    <p class="text-muted text-center py-3">No reports found.</p>
+                                }
+                                else
+                                {
+                                    <div class="table-responsive">
+                                        <table class="table table-hover table-sm">
+                                            <thead>
+                                                <tr>
+                                                    <th>Date</th>
+                                                    <th>Test / Report</th>
+                                                    <th>Template</th>
+                                                    <th></th>
+                                                </tr>
+                                            </thead>
+                                            <tbody>
+                                                @foreach (var rp in Model.Reports)
+                                                {
+                                                    <tr>
+                                                        <td>@rp.RecordedOn.ToString("dd MMM yyyy")</td>
+                                                        <td class="fw-semibold">@rp.TestName</td>
+                                                        <td class="text-muted">@rp.TemplateName</td>
+                                                        <td>
+                                                            <div class="table-actions">
+                                                                <a href="/RPT/RPTReportView/@rp.Id" target="_blank" rel="noopener" class="btn btn-sm btn-outline-primary" title="View report"><i class="bi bi-eye"></i></a>
+                                                                <a href="/RPT/RPTReportView/@rp.Id?print=1" target="_blank" rel="noopener" class="btn btn-sm btn-outline-success" title="Print report"><i class="bi bi-printer"></i></a>
+                                                            </div>
                                                         </td>
                                                     </tr>
                                                 }

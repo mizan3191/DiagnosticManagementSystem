@@ -1,0 +1,259 @@
+@page
+@model Diagnostic.Web.Pages.APT.APTSettingsModel
+@using System.Globalization
+@{
+    ViewData["Title"] = "Appointment Settings";
+    var inv = CultureInfo.InvariantCulture;
+    var sel = Model.SelectedDoctor;
+    var offList = sel == null
+        ? new List<int>()
+        : (sel.WeeklyOffDays ?? string.Empty)
+            .Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+            .Select(x => int.TryParse(x, out int v) ? v : -1)
+            .Where(v => v >= 0 && v <= 6)
+            .ToList();
+}
+
+<div class="page-title-bar">
+    <h5><i class="bi bi-sliders me-2 text-primary"></i>Appointment Settings</h5>
+    <a href="/APT/APTAppointmentList" class="btn btn-sm btn-light">
+        <i class="bi bi-arrow-left me-1"></i>Back to Appointments
+    </a>
+</div>
+
+<div class="page-content">
+    @if (!string.IsNullOrEmpty(Model.SuccessMessage))
+    {
+        <div class="alert alert-success d-flex align-items-center gap-2 mb-3">
+            <i class="bi bi-check-circle-fill"></i> @Model.SuccessMessage
+        </div>
+    }
+    @if (!string.IsNullOrEmpty(Model.ErrorMessage))
+    {
+        <div class="alert alert-danger d-flex align-items-center gap-2 mb-3">
+            <i class="bi bi-exclamation-circle-fill"></i> @Model.ErrorMessage
+        </div>
+    }
+
+    <div class="row g-3">
+        <!-- ===== General appointment settings ===== -->
+        <div class="col-lg-5">
+            <div class="card mb-3">
+                <div class="card-header"><i class="bi bi-gear me-2 text-primary"></i>General Booking Rules</div>
+                <div class="card-body">
+                    <form method="post" asp-page-handler="SaveGeneral">
+                        @Html.AntiForgeryToken()
+                        <input type="hidden" name="DoctorId" value="@Model.DoctorId" />
+                        <div class="row g-3">
+                            <div class="col-md-6">
+                                <label class="form-label">Default Appointment Fee (৳) <span class="text-danger">*</span></label>
+                                <input name="AppointmentFee" value="@Model.AppointmentFee.ToString("0.##", inv)" type="number" step="0.01" min="0" class="form-control" required />
+                                <div class="form-text">Used when a doctor has no fee of their own.</div>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label">Slot Length (minutes) <span class="text-danger">*</span></label>
+                                <input name="SlotMinutes" value="@Model.SlotMinutes" type="number" min="5" max="240" step="1" class="form-control" required />
+                                <div class="form-text">e.g. 15 → 09:00, 09:15, 09:30 …</div>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label">Start Time <span class="text-danger">*</span></label>
+                                <input name="StartTime" value="@Model.StartTime" type="time" class="form-control" required />
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label">End Time <span class="text-danger">*</span></label>
+                                <input name="EndTime" value="@Model.EndTime" type="time" class="form-control" required />
+                            </div>
+                            <div class="col-12">
+                                <div class="form-check form-switch">
+                                    <input class="form-check-input" type="checkbox" role="switch" id="allowDiscount" name="AllowDiscount" value="true" @(Model.AllowDiscount ? "checked" : null) />
+                                    <label class="form-check-label" for="allowDiscount">Allow discount on appointment fee</label>
+                                </div>
+                                <div class="form-text">Turn off to charge the full fee for every appointment.</div>
+                            </div>
+                            <div class="col-12">
+                                <label class="form-label">Maximum Discount (%)</label>
+                                <input name="MaxDiscountPercent" value="@Model.MaxDiscountPercent.ToString("0.##", inv)" type="number" min="0" max="100" step="0.01" class="form-control" />
+                                <div class="form-text">0 = no limit. 100 = a 100% (free) discount is allowed for poor patients.</div>
+                            </div>
+                            <div class="col-12">
+                                <div class="form-check form-switch">
+                                    <input class="form-check-input" type="checkbox" role="switch" id="allowWalkIn" name="AllowWalkIn" value="true" @(Model.AllowWalkIn ? "checked" : null) />
+                                    <label class="form-check-label" for="allowWalkIn">Allow "Without slot" (walk-in) appointments</label>
+                                </div>
+                                <div class="form-text">Walk-in bookings never block a slot, so the slot can still be given to another patient.</div>
+                            </div>
+                        </div>
+                        <button type="submit" class="btn btn-primary mt-3">
+                            <i class="bi bi-check-circle me-1"></i>Save General Settings
+                        </button>
+                        @if (Model.Settings.UpdatedOn.HasValue)
+                        {
+                            <div class="text-muted mt-2" style="font-size:11.5px;">
+                                Last updated @Model.Settings.UpdatedOn.Value.ToString("dd MMM yyyy, hh:mm tt") by @Model.Settings.UpdatedBy
+                            </div>
+                        }
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        <!-- ===== Per-doctor schedule (pick a doctor from the dropdown) ===== -->
+        <div class="col-lg-7">
+            <div class="card">
+                <div class="card-header"><i class="bi bi-person-badge me-2 text-primary"></i>Doctor Schedules, Fees &amp; Off Days</div>
+                <div class="card-body">
+                    <!-- Doctor picker -->
+                    <form method="get" class="mb-3">
+                        <label class="form-label fw-semibold" for="doctorPick">Select Doctor</label>
+                        <div class="input-group">
+                            <span class="input-group-text bg-light"><i class="bi bi-search"></i></span>
+                            <select id="doctorPick" name="DoctorId" class="form-select" onchange="this.form.submit()">
+                                <option value="0">— Select Doctor —</option>
+                                @foreach (var doc in Model.Doctors)
+                                {
+                                    <option value="@doc.DoctorId" selected="@(Model.DoctorId == doc.DoctorId ? "selected" : null)">
+                                        Dr. @doc.DoctorName@(string.IsNullOrWhiteSpace(doc.Specialization) ? "" : " — " + doc.Specialization)
+                                    </option>
+                                }
+                            </select>
+                            <button type="submit" class="btn btn-light">
+                                <i class="bi bi-arrow-right-circle me-1"></i>Load
+                            </button>
+                        </div>
+                        <div class="form-text">Pick a doctor to see their saved schedule, then change the fee, slot length, hours or off days.</div>
+                    </form>
+
+                    @if (Model.Doctors.Count == 0)
+                    {
+                        <div class="alert alert-warning mb-0">No active doctors found.</div>
+                    }
+                    else if (sel == null)
+                    {
+                        <div class="text-center py-5 text-muted border rounded" style="background:#f8fafc;">
+                            <i class="bi bi-person-badge fs-1 opacity-25 d-block mb-2"></i>
+                            <strong>No doctor selected.</strong>
+                            <div style="font-size:12.5px;">Select a doctor from the dropdown above to view and set up their schedule.</div>
+                        </div>
+                    }
+                    else
+                    {
+                        <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 p-3 rounded mb-3" style="background:#eff6ff;border:1px solid #bfdbfe;">
+                            <div class="d-flex align-items-center gap-2">
+                                <div class="d-flex align-items-center justify-content-center rounded-circle bg-primary text-white fw-bold" style="width:38px;height:38px;font-size:14px;">
+                                    @(string.IsNullOrEmpty(sel.DoctorName) ? "D" : sel.DoctorName.Substring(0, 1).ToUpper())
+                                </div>
+                                <div>
+                                    <div class="fw-semibold" style="font-size:14px;">Dr. @sel.DoctorName</div>
+                                    <div class="text-muted" style="font-size:12px;">@(string.IsNullOrWhiteSpace(sel.Specialization) ? "Doctor" : sel.Specialization)</div>
+                                </div>
+                            </div>
+                            <div class="d-flex flex-wrap gap-2" style="font-size:12px;">
+                                <span class="badge bg-white text-primary border">Fee ৳@sel.Fee.ToString("0.##", inv)</span>
+                                <span class="badge bg-white text-primary border">@sel.SlotMinutes min slot</span>
+                                <span class="badge bg-white text-primary border">@sel.StartTime – @sel.EndTime</span>
+                                @if (offList.Count > 0)
+                                {
+                                    <span class="badge bg-white text-danger border">@offList.Count weekly off</span>
+                                }
+                            </div>
+                        </div>
+
+                        <!-- Schedule form -->
+                        <form method="post" asp-page-handler="SaveDoctor">
+                            @Html.AntiForgeryToken()
+                            <input type="hidden" name="DoctorId" value="@sel.DoctorId" />
+                            <div class="row g-3">
+                                <div class="col-md-3">
+                                    <label class="form-label">Fee (৳) <span class="text-danger">*</span></label>
+                                    <input name="DoctorFee" value="@sel.Fee.ToString("0.##", inv)" type="number" step="0.01" min="0" class="form-control" required />
+                                </div>
+                                <div class="col-md-3">
+                                    <label class="form-label">Slot (min) <span class="text-danger">*</span></label>
+                                    <input name="DoctorSlotMinutes" value="@sel.SlotMinutes" type="number" min="5" max="240" step="1" class="form-control" required />
+                                </div>
+                                <div class="col-md-3">
+                                    <label class="form-label">Start <span class="text-danger">*</span></label>
+                                    <input name="DoctorStartTime" value="@sel.StartTime" type="time" class="form-control" required />
+                                </div>
+                                <div class="col-md-3">
+                                    <label class="form-label">End <span class="text-danger">*</span></label>
+                                    <input name="DoctorEndTime" value="@sel.EndTime" type="time" class="form-control" required />
+                                </div>
+                                <div class="col-12">
+                                    <label class="form-label mb-1">Weekly off days</label>
+                                    <div class="d-flex flex-wrap gap-3">
+                                        @foreach (var wd in Diagnostic.Web.Pages.APT.APTSettingsModel.WeekDays)
+                                        {
+                                            <div class="form-check form-check-inline m-0">
+                                                <input class="form-check-input" type="checkbox" name="WeeklyOffDays" id="off_@(sel.DoctorId)_@wd.Dow" value="@wd.Dow" @(offList.Contains(wd.Dow) ? "checked" : null) />
+                                                <label class="form-check-label" for="off_@(sel.DoctorId)_@wd.Dow" style="font-size:12.5px;">@wd.Name</label>
+                                            </div>
+                                        }
+                                    </div>
+                                    <div class="form-text">Ticked days = the doctor does not sit on that weekday (no slots are shown).</div>
+                                </div>
+                            </div>
+                            <button type="submit" class="btn btn-primary mt-3">
+                                <i class="bi bi-check-circle me-1"></i>Save Schedule — Dr. @sel.DoctorName
+                            </button>
+                        </form>
+
+                        <hr class="my-3" />
+
+                        <!-- Upcoming off days -->
+                        <div class="fw-semibold mb-2" style="font-size:12.5px;color:#475569;"><i class="bi bi-calendar-x me-1 text-danger"></i>Upcoming off days (date-wise)</div>
+                        @if (sel.Leaves.Count == 0)
+                        {
+                            <div class="text-muted small">No date-wise off day added.</div>
+                        }
+                        else
+                        {
+                            <div class="d-flex flex-wrap gap-2">
+                                @foreach (var lv in sel.Leaves)
+                                {
+                                    <div class="d-inline-flex align-items-center gap-2 px-2 py-1 rounded" style="background:#fef2f2;border:1px solid #fecaca;font-size:12px;color:#991b1b;">
+                                        <i class="bi bi-calendar-x"></i>
+                                        <span><strong>@lv.LeaveDate.ToString("dd MMM yyyy")</strong>@(string.IsNullOrWhiteSpace(lv.Reason) ? "" : " — " + lv.Reason)</span>
+                                        <form method="post" asp-page-handler="DeleteLeave" class="m-0">
+                                            @Html.AntiForgeryToken()
+                                            <input type="hidden" name="leaveId" value="@lv.Id" />
+                                            <input type="hidden" name="DoctorId" value="@Model.DoctorId" />
+                                            <button type="submit" class="btn btn-sm btn-outline-danger" style="padding:0 5px;line-height:1.4;" title="Remove off day">
+                                                <i class="bi bi-x-lg" style="font-size:10px;"></i>
+                                            </button>
+                                        </form>
+                                    </div>
+                                }
+                            </div>
+                        }
+
+                        <hr class="my-3" />
+
+                        <!-- Add off day for this doctor -->
+                        <div class="fw-semibold mb-2" style="font-size:12.5px;color:#475569;"><i class="bi bi-calendar-plus me-1 text-danger"></i>Add an off day for Dr. @sel.DoctorName</div>
+                        <form method="post" asp-page-handler="AddLeave">
+                            @Html.AntiForgeryToken()
+                            <input type="hidden" name="LeaveDoctorId" value="@sel.DoctorId" />
+                            <input type="hidden" name="DoctorId" value="@Model.DoctorId" />
+                            <div class="row g-2">
+                                <div class="col-md-4">
+                                    <label class="form-label">Off Day Date <span class="text-danger">*</span></label>
+                                    <input name="LeaveDate" type="date" class="form-control" required min="@DateTime.Today.ToString("yyyy-MM-dd")" value="@Model.LeaveDate.ToString("yyyy-MM-dd")" />
+                                </div>
+                                <div class="col-md-6">
+                                    <label class="form-label">Reason</label>
+                                    <input name="LeaveReason" class="form-control" maxlength="200" placeholder="e.g. Leave, conference, personal" />
+                                </div>
+                                <div class="col-md-2 d-flex align-items-end">
+                                    <button type="submit" class="btn btn-danger w-100">
+                                        <i class="bi bi-plus-circle me-1"></i>Add
+                                    </button>
+                                </div>
+                            </div>
+                        </form>
+                    }
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

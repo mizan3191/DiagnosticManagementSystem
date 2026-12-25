@@ -37,6 +37,13 @@ namespace Diagnostic.Web.Pages.RPT
         public IList<OrderItemOption> OrderItems { get; set; } = new List<OrderItemOption>();
         public IList<RPT_ReportImage> ExistingImages { get; set; } = new List<RPT_ReportImage>();
         public bool IsEditingExisting { get; set; }
+
+        /// <summary>True right after a successful save (set by the ?saved=1 redirect) — shows the "View / Print Report" banner.</summary>
+        public bool Saved { get; set; }
+
+        /// <summary>Id of the saved report, used by the banner links (the report itself opens in a new tab).</summary>
+        public int SavedReportId { get; set; }
+
         public string ErrorMessage { get; set; } = string.Empty;
 
         private readonly IRPTReport m_Report = reportMangr;
@@ -49,6 +56,8 @@ namespace Diagnostic.Web.Pages.RPT
         {
             try
             {
+                Saved = string.Equals(Request.Query["saved"], "1", StringComparison.OrdinalIgnoreCase);
+
                 // Opened from the report list ("Edit"): resolve the order that owns this report's item
                 RPT_Report? direct = null;
                 int? filterOrderId = orderId;
@@ -229,7 +238,9 @@ namespace Diagnostic.Web.Pages.RPT
                     });
                 }
 
-                return RedirectToPage("/RPT/RPTReportView", new { id = reportId });
+                // Back to the entry page with a success banner; the report itself is opened in a new tab
+                // from the "View Report" / "Print Report" buttons (so printing never replaces the app tab).
+                return RedirectToPage("/RPT/RPTReportEntry", new { reportId = reportId, saved = 1 });
             }
             catch (Exception ex)
             {
@@ -240,6 +251,7 @@ namespace Diagnostic.Web.Pages.RPT
 
         private void ApplyExistingReport(RPT_Report saved)
         {
+            SavedReportId = saved.Id;
             Report.Id = saved.Id;
             Report.PatientId = saved.PatientId;
             Report.TestOrderItemId = saved.TestOrderItemId;

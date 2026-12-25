@@ -2022,3 +2022,563 @@ BEGIN
     ALTER TABLE dbo.RPT_ReportImages ADD ContentType NVARCHAR(100) NULL;
 END
 GO
+SET QUOTED_IDENTIFIER ON;
+SET ANSI_NULLS ON;
+
+-- ============================================================
+-- APPOINTMENT SCHEDULING: settings, doctor schedules, off days,
+-- slot booking (no double booking), walk-in + fee/discount
+-- Safe to re-run.
+-- ============================================================
+
+IF NOT EXISTS (SELECT * FROM sys.tables WHERE name = 'APT_Settings')
+CREATE TABLE APT_Settings (
+    Id                  INT PRIMARY KEY,
+    AppointmentFee      DECIMAL(18,2) NOT NULL DEFAULT 500,
+    SlotMinutes         INT           NOT NULL DEFAULT 15,
+    StartTime           TIME          NOT NULL DEFAULT '09:00',
+    EndTime             TIME          NOT NULL DEFAULT '17:00',
+    AllowDiscount       BIT           NOT NULL DEFAULT 1,
+    MaxDiscountPercent  DECIMAL(9,2)  NOT NULL DEFAULT 0,
+    AllowWalkIn         BIT           NOT NULL DEFAULT 1,
+    UpdatedBy           NVARCHAR(100) NULL,
+    UpdatedOn           DATETIME      NULL
+);
+GO
+
+IF NOT EXISTS (SELECT 1 FROM APT_Settings WHERE Id = 1)
+INSERT INTO APT_Settings (Id, AppointmentFee, SlotMinutes, StartTime, EndTime, AllowDiscount, MaxDiscountPercent, AllowWalkIn)
+VALUES (1, 500, 15, '09:00', '17:00', 1, 0, 1);
+GO
+
+IF NOT EXISTS (SELECT * FROM sys.tables WHERE name = 'APT_DoctorSchedules')
+CREATE TABLE APT_DoctorSchedules (
+    Id             INT PRIMARY KEY IDENTITY,
+    DoctorId       INT           NOT NULL UNIQUE REFERENCES Doctors(Id),
+    Fee            DECIMAL(18,2) NULL,
+    SlotMinutes    INT           NULL,
+    StartTime      TIME          NULL,
+    EndTime        TIME          NULL,
+    WeeklyOffDays  NVARCHAR(20)  NOT NULL DEFAULT '',
+    IsActive       BIT           NOT NULL DEFAULT 1,
+    RecordedBy     NVARCHAR(100) NULL,
+    RecordedOn     DATETIME      NOT NULL DEFAULT GETDATE()
+);
+GO
+
+-- one schedule row per doctor (fee defaults to the doctor's consultation fee)
+INSERT INTO APT_DoctorSchedules (DoctorId, Fee, RecordedBy)
+SELECT D.Id, D.ConsultationFee, 'system'
+FROM Doctors D
+WHERE NOT EXISTS (SELECT 1 FROM APT_DoctorSchedules S WHERE S.DoctorId = D.Id);
+GO
+
+IF NOT EXISTS (SELECT * FROM sys.tables WHERE name = 'APT_DoctorLeaves')
+CREATE TABLE APT_DoctorLeaves (
+    Id          INT PRIMARY KEY IDENTITY,
+    DoctorId    INT           NOT NULL REFERENCES Doctors(Id),
+    LeaveDate   DATE          NOT NULL,
+    Reason      NVARCHAR(200) NULL,
+    IsActive    BIT           NOT NULL DEFAULT 1,
+    RecordedBy  NVARCHAR(100) NULL,
+    RecordedOn  DATETIME      NOT NULL DEFAULT GETDATE(),
+    CONSTRAINT UQ_APT_DoctorLeaves UNIQUE (DoctorId, LeaveDate)
+);
+GO
+
+-- Appointment booking columns (slot / walk-in / fee / discount)
+IF COL_LENGTH('dbo.APT_Appointments', 'IsWalkIn') IS NULL
+    ALTER TABLE dbo.APT_Appointments ADD IsWalkIn BIT NOT NULL DEFAULT 0;
+GO
+IF COL_LENGTH('dbo.APT_Appointments', 'Fee') IS NULL
+    ALTER TABLE dbo.APT_Appointments ADD Fee DECIMAL(18,2) NOT NULL DEFAULT 0;
+GO
+IF COL_LENGTH('dbo.APT_Appointments', 'DiscountPercent') IS NULL
+    ALTER TABLE dbo.APT_Appointments ADD DiscountPercent DECIMAL(9,2) NULL;
+GO
+IF COL_LENGTH('dbo.APT_Appointments', 'DiscountAmount') IS NULL
+    ALTER TABLE dbo.APT_Appointments ADD DiscountAmount DECIMAL(18,2) NOT NULL DEFAULT 0;
+GO
+IF COL_LENGTH('dbo.APT_Appointments', 'DiscountReason') IS NULL
+    ALTER TABLE dbo.APT_Appointments ADD DiscountReason NVARCHAR(200) NULL;
+GO
+IF COL_LENGTH('dbo.APT_Appointments', 'PayableAmount') IS NULL
+    ALTER TABLE dbo.APT_Appointments ADD PayableAmount DECIMAL(18,2) NOT NULL DEFAULT 0;
+GO
+
+-- backfill legacy rows from the doctor's fee (or the global default fee)
+UPDATE A SET Fee = COALESCE(NULLIF(S.Fee, 0), NULLIF(D.ConsultationFee, 0), ST.AppointmentFee, 500),
+             PayableAmount = COALESCE(NULLIF(S.Fee, 0), NULLIF(D.ConsultationFee, 0), ST.AppointmentFee, 500)
+FROM APT_Appointments A
+INNER JOIN Doctors D ON D.Id = A.DoctorId
+LEFT JOIN APT_DoctorSchedules S ON S.DoctorId = A.DoctorId
+LEFT JOIN APT_Settings ST ON ST.Id = 1
+WHERE A.Fee = 0 AND A.PayableAmount = 0 AND A.DiscountAmount = 0;
+GO
+
+-- one active slot booking per doctor/date/time; walk-in (no slot) appointments are exempt
+IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = 'UX_APT_Appointments_Slot' AND object_id = OBJECT_ID('dbo.APT_Appointments'))
+CREATE UNIQUE INDEX UX_APT_Appointments_Slot ON dbo.APT_Appointments (DoctorId, AppointmentDate, AppointmentTime)
+WHERE IsActive = 1 AND IsWalkIn = 0;
+GO
+
+-- link a login user to a doctor (doctor logins only see their own appointments)
+IF COL_LENGTH('dbo.SEC_Users', 'DoctorId') IS NULL
+    ALTER TABLE dbo.SEC_Users ADD DoctorId INT NULL REFERENCES Doctors(Id);
+GO
+
+/************************************************************
+Original Script Date: 2026
+References
+API: IAPTAppointment
+Manager: APTAppointmentManager
+Page: Pages.APT.APTAppointmentList / Pages.Index
+Description: Returns all active appointments with patient/doctor names, slot type and fee details.
+Change History:
+Date of Check-in: 25-Dec-26    Developer: <developer name>
+*************************************************************/
+CREATE OR ALTER PROCEDURE [dbo].[GetAllAppointments]
+AS
+BEGIN
+    SET NOCOUNT ON;
+    SELECT
+        A.Id,
+        A.DoctorId,
+        P.PatientCode,
+        COALESCE(P.FirstName + ' ', '') + COALESCE(P.LastName, '') AS PatientName,
+        COALESCE(D.FirstName + ' ', '') + COALESCE(D.LastName, '') AS DoctorName,
+        A.AppointmentDate,
+        CONVERT(NVARCHAR(5), A.AppointmentTime, 108) AS AppointmentTime,
+        S.Name AS Status,
+        A.IsWalkIn,
+        A.Fee,
+        A.DiscountAmount,
+        A.PayableAmount,
+        A.RecordedOn
+    FROM APT_Appointments A
+    INNER JOIN PT_Patients P ON P.Id = A.PatientId
+    INNER JOIN Doctors D ON D.Id = A.DoctorId
+    LEFT JOIN AppointmentStatusLookup S ON S.Id = A.StatusLookupId
+    WHERE A.IsActive <> 0
+    ORDER BY A.AppointmentDate DESC, A.AppointmentTime DESC
+END
+GO
+
+/************************************************************
+Original Script Date: 2026
+References
+API: IAPTAppointment
+Manager: APTAppointmentManager
+Page: Pages.APT.APTAppointmentList (doctor login)
+Description: Returns the active appointments of one doctor only.
+Change History:
+Date of Check-in: 25-Dec-26    Developer: <developer name>
+*************************************************************/
+CREATE OR ALTER PROCEDURE [dbo].[GetAppointments_ByDoctorId]
+@doctorId INT
+AS
+BEGIN
+    SET NOCOUNT ON;
+    SELECT
+        A.Id,
+        A.DoctorId,
+        P.PatientCode,
+        COALESCE(P.FirstName + ' ', '') + COALESCE(P.LastName, '') AS PatientName,
+        COALESCE(D.FirstName + ' ', '') + COALESCE(D.LastName, '') AS DoctorName,
+        A.AppointmentDate,
+        CONVERT(NVARCHAR(5), A.AppointmentTime, 108) AS AppointmentTime,
+        S.Name AS Status,
+        A.IsWalkIn,
+        A.Fee,
+        A.DiscountAmount,
+        A.PayableAmount,
+        A.RecordedOn
+    FROM APT_Appointments A
+    INNER JOIN PT_Patients P ON P.Id = A.PatientId
+    INNER JOIN Doctors D ON D.Id = A.DoctorId
+    LEFT JOIN AppointmentStatusLookup S ON S.Id = A.StatusLookupId
+    WHERE A.IsActive <> 0 AND A.DoctorId = @doctorId
+    ORDER BY A.AppointmentDate DESC, A.AppointmentTime DESC
+END
+GO
+
+/************************************************************
+Original Script Date: 2026
+References
+API: IAPTAppointment
+Manager: APTAppointmentManager
+Page: Pages.APT.APTAppointmentList
+Description: Returns appointments for a specific patient.
+Change History:
+Date of Check-in: 25-Dec-26    Developer: <developer name>
+*************************************************************/
+CREATE OR ALTER PROCEDURE [dbo].[GetAppointments_ByPatientId]
+@patientId INT
+AS
+BEGIN
+    SET NOCOUNT ON;
+    SELECT
+        A.Id,
+        A.DoctorId,
+        P.PatientCode,
+        COALESCE(P.FirstName + ' ', '') + COALESCE(P.LastName, '') AS PatientName,
+        COALESCE(D.FirstName + ' ', '') + COALESCE(D.LastName, '') AS DoctorName,
+        A.AppointmentDate,
+        CONVERT(NVARCHAR(5), A.AppointmentTime, 108) AS AppointmentTime,
+        S.Name AS Status,
+        A.IsWalkIn,
+        A.Fee,
+        A.DiscountAmount,
+        A.PayableAmount,
+        A.RecordedOn
+    FROM APT_Appointments A
+    INNER JOIN PT_Patients P ON P.Id = A.PatientId
+    INNER JOIN Doctors D ON D.Id = A.DoctorId
+    LEFT JOIN AppointmentStatusLookup S ON S.Id = A.StatusLookupId
+    WHERE A.IsActive <> 0 AND A.PatientId = @patientId
+    ORDER BY A.AppointmentDate DESC
+END
+GO
+
+/************************************************************
+Original Script Date: 2026
+References
+API: IAPTAppointment
+Manager: APTAppointmentManager
+Page: Pages.Index (Dashboard)
+Description: Returns all appointments for a given date.
+Change History:
+Date of Check-in: 25-Dec-26    Developer: <developer name>
+*************************************************************/
+CREATE OR ALTER PROCEDURE [dbo].[GetAppointments_ByDate]
+@date DATE
+AS
+BEGIN
+    SET NOCOUNT ON;
+    SELECT
+        A.Id,
+        A.DoctorId,
+        P.PatientCode,
+        COALESCE(P.FirstName + ' ', '') + COALESCE(P.LastName, '') AS PatientName,
+        COALESCE(D.FirstName + ' ', '') + COALESCE(D.LastName, '') AS DoctorName,
+        A.AppointmentDate,
+        CONVERT(NVARCHAR(5), A.AppointmentTime, 108) AS AppointmentTime,
+        S.Name AS Status,
+        A.IsWalkIn,
+        A.Fee,
+        A.DiscountAmount,
+        A.PayableAmount,
+        A.RecordedOn
+    FROM APT_Appointments A
+    INNER JOIN PT_Patients P ON P.Id = A.PatientId
+    INNER JOIN Doctors D ON D.Id = A.DoctorId
+    LEFT JOIN AppointmentStatusLookup S ON S.Id = A.StatusLookupId
+    WHERE A.IsActive <> 0 AND A.AppointmentDate = @date
+    ORDER BY A.AppointmentTime ASC
+END
+GO
+
+/************************************************************
+Original Script Date: 2026
+References
+API: IAPTAppointment
+Manager: APTAppointmentManager
+Page: Pages.APT.APTAppointmentDetail / APTAppointmentSlip
+Description: Returns full detail of a single appointment (slot/walk-in, fee, discount, patient phone).
+Change History:
+Date of Check-in: 25-Dec-26    Developer: <developer name>
+*************************************************************/
+CREATE OR ALTER PROCEDURE [dbo].[GetAppointmentDetail_ById]
+@appointmentId INT
+AS
+BEGIN
+    SET NOCOUNT ON;
+    SELECT
+        A.Id,
+        A.PatientId,
+        A.DoctorId,
+        P.PatientCode,
+        COALESCE(P.FirstName + ' ', '') + COALESCE(P.LastName, '') AS PatientName,
+        P.Phone AS PatientPhone,
+        COALESCE(D.FirstName + ' ', '') + COALESCE(D.LastName, '') AS DoctorName,
+        D.Specialization AS DoctorSpecialization,
+        A.AppointmentDate,
+        CONVERT(NVARCHAR(5), A.AppointmentTime, 108) AS AppointmentTime,
+        S.Name AS Status,
+        A.StatusLookupId,
+        A.Notes,
+        A.IsWalkIn,
+        A.Fee,
+        A.DiscountPercent,
+        A.DiscountAmount,
+        A.DiscountReason,
+        A.PayableAmount
+    FROM APT_Appointments A
+    INNER JOIN PT_Patients P ON P.Id = A.PatientId
+    INNER JOIN Doctors D ON D.Id = A.DoctorId
+    LEFT JOIN AppointmentStatusLookup S ON S.Id = A.StatusLookupId
+    WHERE A.Id = @appointmentId AND A.IsActive <> 0
+END
+GO
+
+/************************************************************
+Original Script Date: 2026
+References
+API: IAPTPrescription
+Manager: APTPrescriptionManager
+Page: Pages.APT.APTConsultation
+Description: Returns full prescription detail with patient and doctor info (incl. DoctorId for access checks).
+Change History:
+Date of Check-in: 25-Dec-26    Developer: <developer name>
+*************************************************************/
+CREATE OR ALTER PROCEDURE [dbo].[GetPrescriptionDetail_ById]
+@prescriptionId INT
+AS
+BEGIN
+    SET NOCOUNT ON;
+    SELECT
+        PR.Id,
+        PR.AppointmentId,
+        A.DoctorId,
+        COALESCE(P.FirstName + ' ', '') + COALESCE(P.LastName, '') AS PatientName,
+        P.PatientCode,
+        DATEDIFF(YEAR, P.DateOfBirth, GETDATE()) AS PatientAge,
+        G.Name AS Gender,
+        COALESCE(D.FirstName + ' ', '') + COALESCE(D.LastName, '') AS DoctorName,
+        D.Specialization AS DoctorSpecialization,
+        A.AppointmentDate,
+        PR.ChiefComplaint,
+        PR.Diagnosis,
+        PR.Advice,
+        PR.FollowUpDate
+    FROM APT_Prescriptions PR
+    INNER JOIN APT_Appointments A ON A.Id = PR.AppointmentId
+    INNER JOIN PT_Patients P ON P.Id = A.PatientId
+    INNER JOIN Doctors D ON D.Id = A.DoctorId
+    LEFT JOIN GenderLookup G ON G.Id = P.GenderLookupId
+    WHERE PR.Id = @prescriptionId AND PR.IsActive <> 0
+END
+GO
+
+/************************************************************
+Original Script Date: 2026
+References
+API: IAPTPrescription
+Manager: APTPrescriptionManager
+Page: Pages.PT.PTPatientProfile (Prescriptions tab)
+Description: Returns all active prescriptions written for a patient, newest first.
+Change History:
+Date of Check-in: 25-Dec-26    Developer: <developer name>
+*************************************************************/
+CREATE OR ALTER PROCEDURE [dbo].[GetPrescriptions_ByPatientId]
+@patientId INT
+AS
+BEGIN
+    SET NOCOUNT ON;
+    SELECT
+        PR.Id,
+        PR.AppointmentId,
+        A.AppointmentDate,
+        CONVERT(NVARCHAR(5), A.AppointmentTime, 108) AS AppointmentTime,
+        COALESCE(D.FirstName + ' ', '') + COALESCE(D.LastName, '') AS DoctorName,
+        D.Specialization AS DoctorSpecialization,
+        ISNULL(PR.ChiefComplaint, '') AS ChiefComplaint,
+        ISNULL(PR.Diagnosis, '') AS Diagnosis,
+        PR.FollowUpDate,
+        PR.RecordedOn,
+        PR.RecordedBy
+    FROM APT_Prescriptions PR
+    INNER JOIN APT_Appointments A ON A.Id = PR.AppointmentId
+    INNER JOIN Doctors D ON D.Id = A.DoctorId
+    WHERE PR.IsActive <> 0 AND A.IsActive <> 0 AND A.PatientId = @patientId
+    ORDER BY PR.RecordedOn DESC, PR.Id DESC
+END
+GO
+
+/************************************************************
+Original Script Date: 2026
+References
+API: IPTPatient
+Manager: PTPatientManager
+Page: Pages.PT.PTDoctorList, Pages.PT.PTDoctorEdit, Pages.HR.HRStaffRegister
+Description: Doctor profile fields (degree, current workplace) + HR staff -> doctor link.
+             Also re-creates GetAllDoctors with the new columns and adds GetAllDoctors_Admin.
+Change History:
+Date of Check-in: 25-Dec-26    Developer: <developer name>
+*************************************************************/
+IF COL_LENGTH('dbo.Doctors', 'Degree') IS NULL
+    ALTER TABLE dbo.Doctors ADD Degree NVARCHAR(200) NULL;
+GO
+IF COL_LENGTH('dbo.Doctors', 'CurrentWorkplace') IS NULL
+    ALTER TABLE dbo.Doctors ADD CurrentWorkplace NVARCHAR(200) NULL;
+GO
+IF COL_LENGTH('dbo.HR_Staff', 'DoctorId') IS NULL
+    ALTER TABLE dbo.HR_Staff ADD DoctorId INT NULL;
+GO
+IF NOT EXISTS (SELECT 1 FROM sys.foreign_keys WHERE name = 'FK_HR_Staff_Doctor')
+    ALTER TABLE dbo.HR_Staff ADD CONSTRAINT FK_HR_Staff_Doctor FOREIGN KEY (DoctorId) REFERENCES dbo.Doctors(Id);
+GO
+
+-- Example profile values for the seeded demo doctors (only when empty)
+UPDATE dbo.Doctors SET Degree = N'MBBS, FCPS (Medicine)', CurrentWorkplace = N'Dhaka Medical College Hospital'
+WHERE Id = 1 AND Degree IS NULL;
+UPDATE dbo.Doctors SET Degree = N'MBBS, FCPS (Gynaecology)', CurrentWorkplace = N'Dhaka Medical College Hospital'
+WHERE Id = 3 AND Degree IS NULL;
+GO
+
+CREATE OR ALTER PROCEDURE [dbo].[GetAllDoctors]
+AS
+BEGIN
+    SET NOCOUNT ON;
+    SELECT
+        D.Id,
+        COALESCE(D.FirstName + ' ', '') + COALESCE(D.LastName, '') AS FullName,
+        D.FirstName,
+        D.LastName,
+        D.Degree,
+        D.Specialization,
+        D.CurrentWorkplace,
+        D.Phone,
+        D.Email,
+        D.ConsultationFee,
+        D.IsActive,
+        D.RecordedOn
+    FROM Doctors D
+    WHERE D.IsActive <> 0
+    ORDER BY D.FirstName, D.LastName
+END
+GO
+
+CREATE OR ALTER PROCEDURE [dbo].[GetAllDoctors_Admin]
+AS
+BEGIN
+    SET NOCOUNT ON;
+    SELECT
+        D.Id,
+        COALESCE(D.FirstName + ' ', '') + COALESCE(D.LastName, '') AS FullName,
+        D.FirstName,
+        D.LastName,
+        D.Degree,
+        D.Specialization,
+        D.CurrentWorkplace,
+        D.Phone,
+        D.Email,
+        D.ConsultationFee,
+        D.IsActive,
+        D.RecordedOn
+    FROM Doctors D
+    ORDER BY D.FirstName, D.LastName
+END
+GO
+
+/************************************************************
+Original Script Date: 2026
+References
+API: IHRStaff, IPTPatient
+Manager: HRStaffManager, PTPatientManager
+Page: Pages.HR.HRStaffRegister, Pages.HR.HRStaffEdit, Pages.HR.HRStaffList,
+      Pages.PT.PTDoctorList, Pages.PT.PTDoctorEdit
+Description: Adds doctor career/credential fields (Designation, BMDCRegNo) on
+             Doctors and HR_Staff (plus Degree, Specialization, CurrentWorkplace
+             on HR_Staff so doctors can be registered directly from HR staff
+             even without linking a Doctors master row).
+             Updates GetAllDoctors, GetAllDoctors_Admin and GetAllStaff.
+Change History:
+Date of Check-in: 25-Dec-26    Developer: <developer name>
+*************************************************************/
+IF COL_LENGTH('dbo.Doctors', 'Designation') IS NULL
+    ALTER TABLE dbo.Doctors ADD Designation NVARCHAR(200) NULL;
+GO
+IF COL_LENGTH('dbo.Doctors', 'BMDCRegNo') IS NULL
+    ALTER TABLE dbo.Doctors ADD BMDCRegNo NVARCHAR(50) NULL;
+GO
+
+IF COL_LENGTH('dbo.HR_Staff', 'Degree') IS NULL
+    ALTER TABLE dbo.HR_Staff ADD Degree NVARCHAR(200) NULL;
+GO
+IF COL_LENGTH('dbo.HR_Staff', 'Designation') IS NULL
+    ALTER TABLE dbo.HR_Staff ADD Designation NVARCHAR(200) NULL;
+GO
+IF COL_LENGTH('dbo.HR_Staff', 'Specialization') IS NULL
+    ALTER TABLE dbo.HR_Staff ADD Specialization NVARCHAR(200) NULL;
+GO
+IF COL_LENGTH('dbo.HR_Staff', 'CurrentWorkplace') IS NULL
+    ALTER TABLE dbo.HR_Staff ADD CurrentWorkplace NVARCHAR(200) NULL;
+GO
+IF COL_LENGTH('dbo.HR_Staff', 'BMDCRegNo') IS NULL
+    ALTER TABLE dbo.HR_Staff ADD BMDCRegNo NVARCHAR(50) NULL;
+GO
+
+CREATE OR ALTER PROCEDURE [dbo].[GetAllDoctors]
+AS
+BEGIN
+    SET NOCOUNT ON;
+    SELECT
+        D.Id,
+        COALESCE(D.FirstName + ' ', '') + COALESCE(D.LastName, '') AS FullName,
+        D.FirstName,
+        D.LastName,
+        D.Degree,
+        D.Specialization,
+        D.CurrentWorkplace,
+        D.Designation,
+        D.BMDCRegNo,
+        D.Phone,
+        D.Email,
+        D.ConsultationFee,
+        D.IsActive,
+        D.RecordedOn
+    FROM Doctors D
+    WHERE D.IsActive <> 0
+    ORDER BY D.FirstName, D.LastName
+END
+GO
+
+CREATE OR ALTER PROCEDURE [dbo].[GetAllDoctors_Admin]
+AS
+BEGIN
+    SET NOCOUNT ON;
+    SELECT
+        D.Id,
+        COALESCE(D.FirstName + ' ', '') + COALESCE(D.LastName, '') AS FullName,
+        D.FirstName,
+        D.LastName,
+        D.Degree,
+        D.Specialization,
+        D.CurrentWorkplace,
+        D.Designation,
+        D.BMDCRegNo,
+        D.Phone,
+        D.Email,
+        D.ConsultationFee,
+        D.IsActive,
+        D.RecordedOn
+    FROM Doctors D
+    ORDER BY D.FirstName, D.LastName
+END
+GO
+
+CREATE OR ALTER PROCEDURE [dbo].[GetAllStaff]
+AS
+BEGIN
+    SET NOCOUNT ON;
+    SELECT
+        S.Id,
+        COALESCE(S.FirstName + ' ', '') + COALESCE(S.LastName, '') AS FullName,
+        R.Name AS Role,
+        S.Department,
+        S.Phone,
+        S.JoiningDate,
+        S.BasicSalary,
+        COALESCE(NULLIF(S.Degree, N''), D.Degree) AS Degree,
+        COALESCE(NULLIF(S.Designation, N''), D.Designation) AS Designation,
+        COALESCE(NULLIF(S.Specialization, N''), D.Specialization) AS Specialization,
+        COALESCE(NULLIF(S.CurrentWorkplace, N''), D.CurrentWorkplace) AS CurrentWorkplace,
+        COALESCE(NULLIF(S.BMDCRegNo, N''), D.BMDCRegNo) AS BMDCRegNo
+    FROM HR_Staff S
+    LEFT JOIN StaffRoleLookup R ON R.Id = S.RoleLookupId
+    LEFT JOIN Doctors D ON D.Id = S.DoctorId
+    WHERE S.IsActive <> 0
+    ORDER BY S.FirstName, S.LastName
+END
+GO

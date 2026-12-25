@@ -1,0 +1,164 @@
+@model Diagnostic.Web.Pages.HR.DoctorPickerVm
+@using System.Text.Json
+@{
+    var doctorsJson = JsonSerializer.Serialize(Model.Doctors.Select(d => new
+    {
+        id = d.Id,
+        name = d.FullName ?? string.Empty,
+        first = d.FirstName ?? string.Empty,
+        last = d.LastName ?? string.Empty,
+        degree = d.Degree ?? string.Empty,
+        designation = d.Designation ?? string.Empty,
+        spec = d.Specialization ?? string.Empty,
+        work = d.CurrentWorkplace ?? string.Empty,
+        bmdc = d.BMDCRegNo ?? string.Empty,
+        phone = d.Phone ?? string.Empty,
+        email = d.Email ?? string.Empty,
+        fee = d.ConsultationFee
+    }));
+}
+
+<div class="p-3 rounded" style="background:#f8fafc;border:1px solid #e2e8f0;">
+    <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-2">
+        <span class="fw-semibold text-primary" style="font-size:13.5px;">
+            <i class="bi bi-heart-pulse me-1"></i>Doctor Information
+        </span>
+        <span class="text-muted" style="font-size:12px;">
+            Select an existing doctor to auto-fill, or enter details manually
+        </span>
+    </div>
+
+    <div class="row g-2 align-items-end mb-3">
+        <div class="col-md-8">
+            <label class="form-label mb-1" for="doctorPick">Link Existing Doctor <span class="text-muted fw-normal">(optional)</span></label>
+            <select id="doctorPick" class="form-select">
+                <option value="">— Add manually / Select existing doctor —</option>
+                @foreach (var d in Model.Doctors)
+                {
+                    <option value="@d.Id" selected="@(Model.SelectedDoctorId == d.Id ? "selected" : null)">
+                        Dr. @d.FullName@(string.IsNullOrWhiteSpace(d.Specialization) ? "" : " — " + d.Specialization)
+                    </option>
+                }
+            </select>
+        </div>
+        <div class="col-md-4">
+            <a id="doctorEditLink" href="/PT/PTDoctorList" target="_blank" rel="noopener" class="btn btn-outline-secondary w-100 d-none">
+                <i class="bi bi-pencil-square me-1"></i>Edit Doctor Profile
+            </a>
+        </div>
+    </div>
+    <input type="hidden" name="DoctorId" id="doctorIdInput" value="@(Model.SelectedDoctorId?.ToString() ?? string.Empty)" />
+
+    <div id="doctorLinkedBanner" class="d-flex align-items-center gap-2 p-2 px-3 mb-3 rounded d-none" style="background:#eff6ff;border:1px solid #bfdbfe;">
+        <div id="docAvatar" class="d-flex align-items-center justify-content-center rounded-circle bg-primary text-white fw-bold flex-shrink-0"
+             style="width:32px;height:32px;font-size:13px;">D</div>
+        <div class="flex-grow-1" style="font-size:12.5px;">
+            <span class="text-muted">Linked to</span>
+            <strong id="docName" class="ms-1">—</strong>
+            <span class="text-muted ms-1">· Saving will also update this doctor's profile with any filled details below.</span>
+        </div>
+    </div>
+
+    <div class="row g-3">
+        <div class="col-md-6">
+            <label class="form-label" for="Staff_CurrentWorkplace">Currently Working At <span class="text-muted fw-normal">(Hospital / Job)</span></label>
+            <input type="text" id="Staff_CurrentWorkplace" name="Staff.CurrentWorkplace" value="@Model.CurrentWorkplace"
+                   class="form-control" maxlength="200" placeholder="e.g. Dhaka Medical College Hospital" />
+        </div>
+        <div class="col-md-6">
+            <label class="form-label" for="Staff_Designation">Designation</label>
+            <input type="text" id="Staff_Designation" name="Staff.Designation" value="@Model.Designation"
+                   class="form-control" maxlength="200" placeholder="e.g. Consultant, Associate Professor" />
+        </div>
+        <div class="col-md-6">
+            <label class="form-label" for="Staff_Specialization">Specialist / Specialization</label>
+            <input type="text" id="Staff_Specialization" name="Staff.Specialization" value="@Model.Specialization"
+                   class="form-control" maxlength="200" placeholder="e.g. Cardiology, Medicine, Gynaecology" />
+        </div>
+        <div class="col-md-6">
+            <label class="form-label" for="Staff_Degree">Degree / Qualifications</label>
+            <input type="text" id="Staff_Degree" name="Staff.Degree" value="@Model.Degree"
+                   class="form-control" maxlength="200" placeholder="e.g. MBBS, FCPS (Medicine)" />
+        </div>
+        <div class="col-md-6">
+            <label class="form-label" for="Staff_BMDCRegNo">BMDC Reg. No. <span class="text-muted fw-normal">(optional)</span></label>
+            <input type="text" id="Staff_BMDCRegNo" name="Staff.BMDCRegNo" value="@Model.BMDCRegNo"
+                   class="form-control" maxlength="50" placeholder="e.g. A-12345" />
+        </div>
+    </div>
+</div>
+
+<script>
+    (function () {
+        var doctors = @Html.Raw(doctorsJson);
+        var autoFill = @(Model.AutoFill ? "true" : "false");
+        var pick = document.getElementById('doctorPick');
+        var hidden = document.getElementById('doctorIdInput');
+        var banner = document.getElementById('doctorLinkedBanner');
+        var editLink = document.getElementById('doctorEditLink');
+
+        function fillInput(id, value) {
+            var el = document.getElementById(id);
+            if (!el) return;
+            el.value = value || '';
+            el.dispatchEvent(new Event('input', { bubbles: true }));
+            el.dispatchEvent(new Event('change', { bubbles: true }));
+        }
+
+        function findDoctor(id) {
+            if (!id) return null;
+            return doctors.filter(function (x) { return String(x.id) === String(id); })[0] || null;
+        }
+
+        function updateLinkedBanner(d) {
+            if (!d) {
+                banner.classList.add('d-none');
+                editLink.classList.add('d-none');
+                return;
+            }
+            banner.classList.remove('d-none');
+            editLink.classList.remove('d-none');
+            editLink.href = '/PT/PTDoctorEdit/' + d.id;
+            document.getElementById('docAvatar').textContent = (d.first || d.name || 'D').trim().charAt(0).toUpperCase();
+            document.getElementById('docName').textContent = 'Dr. ' + d.name;
+        }
+
+        function onPickChange() {
+            var id = pick.value;
+            hidden.value = id || '';
+            var d = findDoctor(id);
+            updateLinkedBanner(d);
+            if (!d) return;
+
+            fillInput('Staff_CurrentWorkplace', d.work);
+            fillInput('Staff_Designation', d.designation);
+            fillInput('Staff_Specialization', d.spec);
+            fillInput('Staff_Degree', d.degree);
+            fillInput('Staff_BMDCRegNo', d.bmdc);
+
+            if (autoFill) {
+                fillInput('Staff_FirstName', d.first);
+                fillInput('Staff_LastName', d.last);
+                fillInput('Staff_Phone', d.phone);
+                fillInput('Staff_Email', d.email);
+                if (d.spec) fillInput('Staff_Department', d.spec);
+            }
+        }
+
+        pick.addEventListener('change', onPickChange);
+
+        // Only doctors need the doctor block: toggle it from the Role dropdown
+        var role = document.getElementById('staffRole');
+        function toggleRole() {
+            var wrap = document.getElementById('doctorPickerWrap');
+            if (!wrap || !role) return;
+            if (role.value === '2') wrap.classList.remove('d-none');
+            else wrap.classList.add('d-none');
+        }
+        if (role) role.addEventListener('change', toggleRole);
+        toggleRole();
+
+        // Keep banner & link in sync on initial load / postback without overwriting typed input values
+        updateLinkedBanner(findDoctor(pick.value));
+    })();
+</script>

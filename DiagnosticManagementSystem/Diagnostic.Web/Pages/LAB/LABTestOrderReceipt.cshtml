@@ -1,4 +1,4 @@
-@page "{id:int}"
+﻿@page "{id:int}"
 @model Diagnostic.Web.Pages.LAB.LABTestOrderReceiptModel
 @{
     ViewData["Title"] = "Order Money Receipt";
@@ -121,7 +121,7 @@
 <body>
     <div class="print-toolbar">
         <button type="button" class="btn-print" onclick="window.print()">Print / Save PDF</button>
-        <a class="btn-back" href="javascript:history.back()">← Back</a>
+        <a class="btn-back" href="/LAB/LABTestOrderList" onclick="if (history.length > 1) { history.back(); return false; }">← Back</a>
         <span class="toolbar-hint">A4 · choose "Save as PDF" as the printer to download</span>
     </div>
 
@@ -129,7 +129,7 @@
     {
         <div class="receipt-missing">
             <strong>Test order not found.</strong><br />
-            <a href="javascript:history.back()">Go back</a>
+            <a href="/LAB/LABTestOrderList" onclick="if (history.length > 1) { history.back(); return false; }">Go back</a>
         </div>
     }
     else

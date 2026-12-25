@@ -1,8 +1,45 @@
 @page
 @model Diagnostic.Web.Pages.APT.APTAppointmentNewModel
+@using System.Globalization
 @{
     ViewData["Title"] = "Book Appointment";
+    string inv = CultureInfo.InvariantCulture.Name;
 }
+
+<style>
+    .slot-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(112px, 1fr)); gap: 8px; }
+    .slot-btn {
+        border: 1px solid #dbe3ec; background: #fff; color: #334155;
+        border-radius: 9px; padding: 8px 6px; font-size: 12.5px; font-weight: 600;
+        text-align: center; cursor: pointer; line-height: 1.25;
+        transition: background-color .14s ease, border-color .14s ease, box-shadow .14s ease, color .14s ease;
+    }
+    .slot-btn small { display: block; font-weight: 500; font-size: 10.5px; margin-top: 2px; opacity: .9; }
+    .slot-btn:hover:not(:disabled) { border-color: #93c5fd; background: #eff6ff; color: #2563eb; }
+    .slot-btn.selected { background: #2563eb; border-color: #2563eb; color: #fff; box-shadow: 0 4px 10px rgba(37,99,235,.28); }
+    .slot-btn:disabled { cursor: not-allowed; }
+    .slot-btn.booked { background: #fef2f2; border-color: #fecaca; color: #b91c1c; }
+    .slot-btn.past { background: #f8fafc; border-color: #e2e8f0; color: #94a3b8; }
+    .slot-legend { display: flex; gap: 14px; flex-wrap: wrap; font-size: 11.5px; color: #64748b; }
+    .slot-legend span { display: inline-flex; align-items: center; gap: 5px; }
+    .slot-legend i { width: 11px; height: 11px; border-radius: 3px; display: inline-block; border: 1px solid transparent; }
+
+    .booking-type { display: flex; gap: 10px; }
+    .booking-type label {
+        flex: 1; border: 1px solid #dbe3ec; border-radius: 10px; padding: 10px 12px; cursor: pointer;
+        font-size: 13px; font-weight: 600; color: #334155; display: flex; gap: 9px; align-items: flex-start;
+        transition: background-color .14s ease, border-color .14s ease, box-shadow .14s ease;
+    }
+    .booking-type label input { margin-top: 2px; }
+    .booking-type label small { display: block; font-weight: 400; font-size: 11.5px; color: #64748b; margin-top: 2px; }
+    .booking-type label.active { border-color: #2563eb; background: #eff6ff; color: #2563eb; box-shadow: 0 0 0 3px rgba(37,99,235,.08); }
+    .booking-type label.disabled { opacity: .5; cursor: not-allowed; }
+
+    .fee-row { display: flex; justify-content: space-between; align-items: center; font-size: 13.5px; padding: 6px 0; color: #334155; }
+    .fee-row.total { border-top: 1px dashed #cbd5e1; margin-top: 6px; padding-top: 10px; font-weight: 700; font-size: 15px; color: #0f172a; }
+    .fee-row .val { font-weight: 600; font-variant-numeric: tabular-nums; }
+    .fee-row.total .val { color: #16a34a; }
+</style>
 
 <div class="page-title-bar">
     <h5><i class="bi bi-calendar-plus me-2 text-primary"></i>Book New Appointment</h5>
@@ -25,64 +62,452 @@
         </div>
     }
 
-    <div class="row justify-content-center">
-        <div class="col-lg-8">
-            <div class="card">
-                <div class="card-header"><i class="bi bi-calendar-event me-2 text-primary"></i>Appointment Details</div>
-                <div class="card-body">
-                    <form method="post">
-                        @Html.AntiForgeryToken()
+    <form method="post" id="bookingForm">
+        @Html.AntiForgeryToken()
+        <input type="hidden" asp-for="SlotTime" id="slotTimeInput" />
 
+        <div class="row g-3">
+            <div class="col-lg-8">
+                <div class="card mb-3">
+                    <div class="card-header"><i class="bi bi-person-lines-fill me-2 text-primary"></i>Patient &amp; Doctor</div>
+                    <div class="card-body">
                         <div class="row g-3">
-                            <div class="col-md-12">
+                            <div class="col-md-6">
                                 <label class="form-label">Patient <span class="text-danger">*</span></label>
-                                <select asp-for="Appointment.PatientId" class="form-select" required>
-                                    <option value="">— Select Patient —</option>
+                                <select asp-for="PatientId" class="form-select" required>
+                                    <option value="0">— Select Patient —</option>
                                     @foreach (var pt in Model.PatientList)
                                     {
                                         <option value="@pt.Id">@pt.PatientCode — @pt.FullName (@pt.Phone)</option>
                                     }
                                 </select>
                             </div>
-
-                            <div class="col-md-12">
+                            <div class="col-md-6">
                                 <label class="form-label">Doctor <span class="text-danger">*</span></label>
-                                <select asp-for="Appointment.DoctorId" class="form-select" required>
-                                    <option value="">— Select Doctor —</option>
+                                <select asp-for="DoctorId" id="doctorSelect" class="form-select" required>
+                                    <option value="0">— Select Doctor —</option>
                                     @foreach (var doc in Model.DoctorList)
                                     {
                                         <option value="@doc.Id">Dr. @doc.FullName — @(doc.Specialization ?? "General")</option>
                                     }
                                 </select>
                             </div>
-
-                            <div class="col-md-6">
+                            <div class="col-md-5">
                                 <label class="form-label">Appointment Date <span class="text-danger">*</span></label>
-                                <input asp-for="Appointment.AppointmentDate" type="date" class="form-control" required />
+                                <input asp-for="AppointmentDate" id="dateInput" type="date" class="form-control" required min="@DateTime.Today.ToString("yyyy-MM-dd")" />
                             </div>
-
-                            <div class="col-md-6">
-                                <label class="form-label">Appointment Time <span class="text-danger">*</span></label>
-                                <input asp-for="Appointment.AppointmentTime" type="time" class="form-control" required />
+                            <div class="col-md-7">
+                                <label class="form-label">Booking Type</label>
+                                <div class="booking-type" id="bookingType">
+                                    <label id="lblSlot" class="@(Model.IsWalkIn ? "" : "active")">
+                                        <input type="radio" asp-for="IsWalkIn" value="false" id="typeSlot" />
+                                        <span>Fixed slot<small>Reserves one time slot</small></span>
+                                    </label>
+                                    <label id="lblWalkIn" class="@(Model.IsWalkIn ? "active" : "")">
+                                        <input type="radio" asp-for="IsWalkIn" value="true" id="typeWalkIn" />
+                                        <span>Without slot (walk-in)<small>No slot blocked, can be given to another patient</small></span>
+                                    </label>
+                                </div>
                             </div>
-
                             <div class="col-12">
                                 <label class="form-label">Notes</label>
-                                <textarea asp-for="Appointment.Notes" class="form-control" rows="3" placeholder="Chief complaint or any notes..."></textarea>
+                                <textarea asp-for="Notes" class="form-control" rows="2" placeholder="Chief complaint or any notes..."></textarea>
                             </div>
                         </div>
+                    </div>
+                </div>
 
-                        <div class="d-flex gap-2 mt-4 pt-3 border-top">
-                            <button type="submit" class="btn btn-primary px-4">
-                                <i class="bi bi-check-circle me-1"></i>Book Appointment
-                            </button>
-                            <a href="/APT/APTAppointmentList" class="btn btn-outline-secondary px-4">
-                                <i class="bi bi-x-circle me-1"></i>Cancel
-                            </a>
+                <div class="card mb-3" id="slotCard">
+                    <div class="card-header d-flex justify-content-between align-items-center flex-wrap gap-2">
+                        <span><i class="bi bi-clock-history me-2 text-primary"></i>Available Slots</span>
+                        <span class="text-muted" id="slotMeta" style="font-size:12px;font-weight:400;"></span>
+                    </div>
+                    <div class="card-body">
+                        <div class="slot-legend mb-3">
+                            <span><i style="background:#fff;border-color:#dbe3ec;"></i> Available</span>
+                            <span><i style="background:#2563eb;border-color:#2563eb;"></i> Selected</span>
+                            <span><i style="background:#fef2f2;border-color:#fecaca;"></i> Already booked</span>
+                            <span><i style="background:#f8fafc;border-color:#e2e8f0;"></i> Passed</span>
                         </div>
-                    </form>
+                        <div id="slotArea">
+                            <div class="text-muted small">Select a doctor and date to see the available slots.</div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="alert alert-info d-none" id="walkInInfo">
+                    <i class="bi bi-info-circle me-1"></i>
+                    <strong>Without slot (walk-in):</strong> no time slot is reserved for this patient, so every slot of the day stays
+                    open for other patients. Use this when the patient arrives late or without a fixed time.
+                </div>
+            </div>
+
+            <div class="col-lg-4">
+                <div class="card mb-3">
+                    <div class="card-header"><i class="bi bi-cash-coin me-2 text-success"></i>Appointment Fee</div>
+                    <div class="card-body">
+                        <div class="fee-row">
+                            <span>Doctor's fee</span>
+                            <span class="val" id="sumFee">৳ 0</span>
+                        </div>
+
+                        <div id="discountBox">
+                            <div class="mb-2 mt-2">
+                                <label class="form-label">Discount</label>
+                                <select asp-for="DiscountType" id="discountType" class="form-select form-select-sm">
+                                    <option value="none">No discount</option>
+                                    <option value="amount">Discount amount (৳)</option>
+                                    <option value="percent">Discount percent (%)</option>
+                                </select>
+                            </div>
+                            <div class="mb-2" id="discountAmountWrap">
+                                <div class="input-group input-group-sm">
+                                    <span class="input-group-text">৳</span>
+                                    <input asp-for="DiscountAmount" id="discountAmount" type="number" step="0.01" min="0" class="form-control" placeholder="0" />
+                                </div>
+                            </div>
+                            <div class="mb-2 d-none" id="discountPercentWrap">
+                                <div class="input-group input-group-sm">
+                                    <input asp-for="DiscountPercent" id="discountPercent" type="number" step="0.01" min="0" max="100" class="form-control" placeholder="0" />
+                                    <span class="input-group-text">%</span>
+                                </div>
+                            </div>
+                            <div class="mb-2" id="discountReasonWrap">
+                                <input asp-for="DiscountReason" id="discountReason" class="form-control form-control-sm" maxlength="200" placeholder="Reason (e.g. poor patient, staff)" />
+                            </div>
+                            <button type="button" class="btn btn-sm btn-outline-success w-100" id="freeBtn">
+                                <i class="bi bi-heart me-1"></i>Make it FREE (100% discount)
+                            </button>
+                            <div class="form-text" id="discountHint"></div>
+                        </div>
+
+                        <div class="fee-row">
+                            <span>Discount</span>
+                            <span class="val text-danger" id="sumDiscount">৳ 0</span>
+                        </div>
+                        <div class="fee-row total">
+                            <span>Payable now</span>
+                            <span class="val" id="sumPayable">৳ 0</span>
+                        </div>
+                        <div class="mt-2 d-none" id="freeBadge">
+                            <span class="badge bg-success w-100 py-2" style="font-size:12.5px;"><i class="bi bi-heart-fill me-1"></i>FREE APPOINTMENT</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="card">
+                    <div class="card-body d-grid gap-2">
+                        <button type="submit" class="btn btn-primary" id="bookBtn">
+                            <i class="bi bi-check-circle me-1"></i>Book Appointment
+                        </button>
+                        <a href="/APT/APTAppointmentList" class="btn btn-outline-secondary">
+                            <i class="bi bi-x-circle me-1"></i>Cancel
+                        </a>
+                    </div>
                 </div>
             </div>
         </div>
-    </div>
+    </form>
 </div>
+
+@section Scripts {
+<script>
+    (function () {
+        const slotsUrl = '@Url.Page("/APT/APTAppointmentNew", "Slots")';
+        const doctorSelect = document.getElementById('doctorSelect');
+        const dateInput = document.getElementById('dateInput');
+        const slotArea = document.getElementById('slotArea');
+        const slotMeta = document.getElementById('slotMeta');
+        const slotTimeInput = document.getElementById('slotTimeInput');
+        const slotCard = document.getElementById('slotCard');
+        const walkInInfo = document.getElementById('walkInInfo');
+        const typeSlot = document.getElementById('typeSlot');
+        const typeWalkIn = document.getElementById('typeWalkIn');
+        const lblSlot = document.getElementById('lblSlot');
+        const lblWalkIn = document.getElementById('lblWalkIn');
+        const bookBtn = document.getElementById('bookBtn');
+
+        const discountType = document.getElementById('discountType');
+        const discountAmount = document.getElementById('discountAmount');
+        const discountPercent = document.getElementById('discountPercent');
+        const discountReason = document.getElementById('discountReason');
+        const amountWrap = document.getElementById('discountAmountWrap');
+        const percentWrap = document.getElementById('discountPercentWrap');
+        const reasonWrap = document.getElementById('discountReasonWrap');
+        const freeBtn = document.getElementById('freeBtn');
+        const discountHint = document.getElementById('discountHint');
+        const discountBox = document.getElementById('discountBox');
+
+        const sumFee = document.getElementById('sumFee');
+        const sumDiscount = document.getElementById('sumDiscount');
+        const sumPayable = document.getElementById('sumPayable');
+        const freeBadge = document.getElementById('freeBadge');
+
+        const initial = {
+            doctorId: @Model.DoctorId,
+            date: '@Model.AppointmentDate.ToString("yyyy-MM-dd")',
+            slotTime: '@(Model.SlotTime ?? string.Empty)',
+            walkIn: @(Model.IsWalkIn ? "true" : "false")
+        };
+
+        const state = {
+            fee: 0,
+            slots: [],
+            selected: initial.slotTime || '',
+            walkIn: initial.walkIn,
+            isOffDay: false,
+            allowDiscount: @(Model.Settings.AllowDiscount ? "true" : "false"),
+            maxDiscountPercent: @Model.Settings.MaxDiscountPercent.ToString("0.##", CultureInfo.InvariantCulture),
+            allowWalkIn: @(Model.Settings.AllowWalkIn ? "true" : "false"),
+            loading: false
+        };
+
+        function money(n) {
+            const v = Math.round((Number(n) || 0) * 100) / 100;
+            return '৳ ' + v.toLocaleString('en-US', { minimumFractionDigits: 0, maximumFractionDigits: 2 });
+        }
+
+        function to12h(hhmm) {
+            if (!hhmm) return '';
+            const parts = String(hhmm).split(':');
+            let h = parseInt(parts[0], 10) || 0;
+            const m = parts[1] || '00';
+            const ap = h >= 12 ? 'PM' : 'AM';
+            h = h % 12; if (h === 0) h = 12;
+            return (h < 10 ? '0' + h : h) + ':' + m + ' ' + ap;
+        }
+
+        // ---------- fee / discount ----------
+        function syncDiscountUI() {
+            const type = discountType.value;
+            const on = state.allowDiscount && state.fee > 0;
+
+            discountBox.style.opacity = on ? '1' : '.6';
+            discountType.disabled = !on;
+
+            amountWrap.classList.toggle('d-none', type !== 'amount');
+            percentWrap.classList.toggle('d-none', type !== 'percent');
+            reasonWrap.classList.toggle('d-none', type === 'none');
+            freeBtn.classList.toggle('d-none', type === 'none');
+
+            discountAmount.disabled = !on || type !== 'amount';
+            discountPercent.disabled = !on || type !== 'percent';
+            discountReason.disabled = !on || type === 'none';
+
+            if (state.maxDiscountPercent > 0) discountPercent.max = state.maxDiscountPercent;
+            freeBtn.classList.toggle('d-none', !on || type === 'none' || (state.maxDiscountPercent > 0 && state.maxDiscountPercent < 100));
+
+            if (!state.allowDiscount) {
+                discountHint.textContent = 'Discount is turned off in Appointment Settings.';
+            } else if (state.maxDiscountPercent > 0 && state.maxDiscountPercent < 100) {
+                discountHint.textContent = 'Maximum discount allowed: ' + state.maxDiscountPercent + '%';
+            } else {
+                discountHint.textContent = '100% discount = free appointment.';
+            }
+            updateSummary();
+        }
+
+        function currentDiscount() {
+            const fee = Number(state.fee) || 0;
+            if (!state.allowDiscount || fee <= 0) return 0;
+            let d = 0;
+            if (discountType.value === 'percent') {
+                let p = parseFloat(discountPercent.value);
+                if (isNaN(p) || p < 0) p = 0;
+                if (p > 100) p = 100;
+                d = fee * p / 100;
+            } else if (discountType.value === 'amount') {
+                d = parseFloat(discountAmount.value);
+                if (isNaN(d) || d < 0) d = 0;
+            }
+            if (d > fee) d = fee;
+            return Math.round(d * 100) / 100;
+        }
+
+        function updateSummary() {
+            const fee = Number(state.fee) || 0;
+            const discount = currentDiscount();
+            const payable = Math.max(fee - discount, 0);
+            sumFee.textContent = money(fee);
+            sumDiscount.textContent = money(discount);
+            sumPayable.textContent = payable === 0 && fee > 0 ? 'FREE' : money(payable);
+            freeBadge.classList.toggle('d-none', !(fee > 0 && payable === 0));
+        }
+
+        discountType.addEventListener('change', syncDiscountUI);
+        discountAmount.addEventListener('input', updateSummary);
+        discountPercent.addEventListener('input', updateSummary);
+        freeBtn.addEventListener('click', function () {
+            discountType.value = 'percent';
+            discountPercent.value = 100;
+            syncDiscountUI();
+        });
+
+        // ---------- booking type ----------
+        function applyBookingType() {
+            lblSlot.classList.toggle('active', !state.walkIn);
+            lblWalkIn.classList.toggle('active', state.walkIn);
+            walkInInfo.classList.toggle('d-none', !state.walkIn);
+            slotCard.classList.toggle('d-none', state.walkIn);
+            updateBookButton();
+        }
+
+        typeSlot.addEventListener('change', function () { if (typeSlot.checked) { state.walkIn = false; applyBookingType(); } });
+        typeWalkIn.addEventListener('change', function () { if (typeWalkIn.checked) { state.walkIn = true; applyBookingType(); } });
+
+        function updateBookButton() {
+            const blocked = state.isOffDay || state.loading;
+            bookBtn.disabled = blocked;
+        }
+
+        // ---------- slots ----------
+        function renderSlots() {
+            const d = state.data;
+            if (!d) return;
+            slotMeta.textContent = d.doctorName
+                ? 'Dr. ' + d.doctorName + ' · ' + d.slotMinutes + ' min slots · ' + to12h(d.startTime) + ' – ' + to12h(d.endTime)
+                : '';
+
+            if (d.isOffDay) {
+                slotArea.innerHTML = '<div class="alert alert-warning mb-0 d-flex align-items-start gap-2">' +
+                    '<i class="bi bi-calendar-x mt-1"></i><div><strong>Off day — Dr. ' + escapeHtml(d.doctorName) + ' is not available on this date.</strong>' +
+                    '<div class="small mt-1">' + escapeHtml(d.offReason || '') + '. Please choose another date.</div></div></div>';
+                return;
+            }
+
+            if (!d.slots || !d.slots.length) {
+                slotArea.innerHTML = '<div class="text-muted small">No slots are configured for this doctor on this date.</div>';
+                return;
+            }
+
+            let html = '<div class="slot-grid">';
+            d.slots.forEach(function (s) {
+                const isSelected = state.selected === s.time && s.status === 'available';
+                const dis = s.status !== 'available' ? 'disabled' : '';
+                const sub = s.status === 'booked' ? 'Booked' : (s.status === 'past' ? 'Passed' : (isSelected ? 'Selected' : ''));
+                html += '<button type="button" class="slot-btn ' + s.status + (isSelected ? ' selected' : '') + '" data-time="' + s.time + '" ' + dis + '>' +
+                    s.label + '<small>' + sub + '</small></button>';
+            });
+            html += '</div>';
+            slotArea.innerHTML = html;
+        }
+
+        slotArea.addEventListener('click', function (e) {
+            const btn = e.target.closest('.slot-btn');
+            if (!btn || btn.disabled) return;
+            state.selected = btn.getAttribute('data-time');
+            slotTimeInput.value = state.selected;
+            if (state.walkIn) {
+                state.walkIn = false;
+                typeSlot.checked = true;
+                applyBookingType();
+            }
+            renderSlots();
+        });
+
+        function escapeHtml(s) {
+            return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
+                return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+            });
+        }
+
+        function refreshSlots() {
+            const doctorId = parseInt(doctorSelect.value, 10) || 0;
+            const date = dateInput.value;
+            state.selected = '';
+            slotTimeInput.value = '';
+
+            if (!doctorId || !date) {
+                state.data = null;
+                state.fee = 0;
+                state.isOffDay = false;
+                slotMeta.textContent = '';
+                slotArea.innerHTML = '<div class="text-muted small">Select a doctor and date to see the available slots.</div>';
+                syncDiscountUI();
+                updateBookButton();
+                return;
+            }
+
+            state.loading = true;
+            updateBookButton();
+            slotArea.innerHTML = '<div class="text-muted small py-2"><span class="spinner-border spinner-border-sm me-2"></span>Loading slots…</div>';
+
+            fetch(slotsUrl + '&doctorId=' + doctorId + '&date=' + encodeURIComponent(date), { headers: { 'Accept': 'application/json' } })
+                .then(function (r) { return r.json(); })
+                .then(function (d) {
+                    state.loading = false;
+                    if (!d || !d.ok) {
+                        state.data = null;
+                        state.fee = 0;
+                        state.isOffDay = false;
+                        slotArea.innerHTML = '<div class="alert alert-danger mb-0 py-2 small">' + escapeHtml((d && d.message) || 'Could not load slots.') + '</div>';
+                        syncDiscountUI();
+                        updateBookButton();
+                        return;
+                    }
+                    state.data = d;
+                    state.fee = Number(d.fee) || 0;
+                    state.allowDiscount = !!d.allowDiscount;
+                    state.maxDiscountPercent = Number(d.maxDiscountPercent) || 0;
+                    state.isOffDay = !!d.isOffDay;
+
+                    // Walk-in availability comes from settings
+                    if (!d.allowWalkIn) {
+                        state.walkIn = false;
+                        typeSlot.checked = true;
+                        typeWalkIn.disabled = true;
+                        lblWalkIn.classList.add('disabled');
+                    } else {
+                        typeWalkIn.disabled = false;
+                        lblWalkIn.classList.remove('disabled');
+                    }
+
+                    renderSlots();
+                    applyBookingType();
+                    syncDiscountUI();
+                })
+                .catch(function () {
+                    state.loading = false;
+                    state.data = null;
+                    state.fee = 0;
+                    state.isOffDay = false;
+                    slotArea.innerHTML = '<div class="alert alert-danger mb-0 py-2 small">Could not load slots. Please try again.</div>';
+                    syncDiscountUI();
+                    updateBookButton();
+                });
+        }
+
+        doctorSelect.addEventListener('change', refreshSlots);
+        dateInput.addEventListener('change', refreshSlots);
+
+        // ---------- submit guard ----------
+        document.getElementById('bookingForm').addEventListener('submit', function (e) {
+            if (state.isOffDay) {
+                e.preventDefault();
+                return;
+            }
+            if (!state.walkIn) {
+                if (!state.selected) {
+                    e.preventDefault();
+                    slotArea.insertAdjacentHTML('afterbegin',
+                        '<div class="alert alert-danger py-2 small mb-2"><i class="bi bi-exclamation-circle me-1"></i>Please select a time slot, or choose "Without slot".</div>');
+                    return;
+                }
+                slotTimeInput.value = state.selected;
+            } else {
+                slotTimeInput.value = '';
+            }
+        });
+
+        // ---------- init ----------
+        state.walkIn = typeWalkIn.checked;
+        applyBookingType();
+        syncDiscountUI();
+        if (doctorSelect.value && doctorSelect.value !== '0' && dateInput.value) {
+            refreshSlots();
+        } else {
+            updateBookButton();
+        }
+    })();
+</script>
+}

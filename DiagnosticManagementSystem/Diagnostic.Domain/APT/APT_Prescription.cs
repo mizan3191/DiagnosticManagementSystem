@@ -31,6 +31,7 @@ namespace Diagnostic.Domain.APT
     {
         public int Id { get; set; }
         public int AppointmentId { get; set; }
+        public int DoctorId { get; set; }
         public string PatientName { get; set; } = string.Empty;
         public string PatientCode { get; set; } = string.Empty;
         public int PatientAge { get; set; }
@@ -43,6 +44,22 @@ namespace Diagnostic.Domain.APT
         public string Advice { get; set; }
         public DateTime? FollowUpDate { get; set; }
         public IList<APT_PrescriptionItemDTO> Items { get; set; } = new List<APT_PrescriptionItemDTO>();
+    }
+
+    /// <summary>Prescription row for the patient profile "Prescriptions" tab and doctor history.</summary>
+    public class APT_PrescriptionListDTO
+    {
+        public int Id { get; set; }
+        public int AppointmentId { get; set; }
+        public DateTime AppointmentDate { get; set; }
+        public string AppointmentTime { get; set; } = string.Empty;
+        public string DoctorName { get; set; } = string.Empty;
+        public string? DoctorSpecialization { get; set; }
+        public string ChiefComplaint { get; set; } = string.Empty;
+        public string Diagnosis { get; set; } = string.Empty;
+        public DateTime? FollowUpDate { get; set; }
+        public DateTime RecordedOn { get; set; }
+        public string RecordedBy { get; set; } = string.Empty;
     }
 
     public class APT_PrescriptionItemDTO

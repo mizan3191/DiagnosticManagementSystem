@@ -12,6 +12,9 @@ namespace Diagnostic.Web.Pages.HR
         public HR_SalaryRecord? Record { get; set; }
         public HR_Staff? Staff { get; set; }
 
+        /// <summary>True when opened with ?print=1 (from a "Print" button in a new tab) — triggers the print dialog on load.</summary>
+        public bool AutoPrint { get; set; }
+
         private readonly IHRSalary m_Salary = salaryMangr;
         private readonly IHRStaff m_Staff = staffMangr;
         private readonly IDbLogger m_Log = logger;
@@ -20,6 +23,7 @@ namespace Diagnostic.Web.Pages.HR
         {
             try
             {
+                AutoPrint = string.Equals(Request.Query["print"], "1", StringComparison.OrdinalIgnoreCase);
                 Record = m_Salary.GetSalaryRecord(id);
                 if (Record != null)
                     Staff = m_Staff.GetStaff(Record.StaffId);

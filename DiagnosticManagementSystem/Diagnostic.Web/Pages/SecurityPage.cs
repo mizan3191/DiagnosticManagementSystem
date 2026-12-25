@@ -16,6 +16,19 @@ namespace Diagnostic.Web.Pages
         /// <summary>Module key (see SecurityModules) required to open the page. Empty = any signed-in user.</summary>
         protected virtual string ModuleKey => string.Empty;
 
+        /// <summary>Doctors.Id when the signed-in login is linked to a doctor (see UserEdit); null for other logins.</summary>
+        protected int? CurrentDoctorId
+        {
+            get
+            {
+                string? value = User.FindFirst(SecurityClaims.DoctorIdClaim)?.Value;
+                return int.TryParse(value, out int id) && id > 0 ? id : null;
+            }
+        }
+
+        /// <summary>True when the signed-in login is a doctor-linked account.</summary>
+        protected bool IsDoctorLogin => CurrentDoctorId.HasValue;
+
         public bool CanAccess(string moduleKey)
         {
             return User.Identity?.IsAuthenticated == true

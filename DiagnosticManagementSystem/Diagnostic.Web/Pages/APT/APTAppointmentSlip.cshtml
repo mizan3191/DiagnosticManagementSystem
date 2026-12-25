@@ -1,0 +1,154 @@
+@page "{id:int}"
+@model Diagnostic.Web.Pages.APT.APTAppointmentSlipModel
+@{
+    ViewData["Title"] = "Appointment Slip";
+    Layout = null; // Print-friendly, no layout
+}
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="utf-8" />
+    <title>Appointment Slip — @Model.Detail?.PatientName</title>
+    <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
+    <link rel="stylesheet" href="~/lib/bootstrap-icons/bootstrap-icons.min.css" />
+    <style>
+        body { font-family: 'Segoe UI', sans-serif; font-size: 13px; }
+        @@media print {
+            .no-print { display: none !important; }
+            body { font-size: 12px; }
+        }
+        .slip-header { background: #0d3b7a; color: white; padding: 14px 18px; border-radius: 6px 6px 0 0; }
+        .slip-body { border: 1px solid #dee2e6; border-top: none; border-radius: 0 0 6px 6px; padding: 16px 18px; }
+        .slip-row { border-bottom: 1px dashed #dee2e6; padding: 7px 0; }
+        .slip-row:last-child { border-bottom: none; }
+        .slip-label { color: #6c757d; font-size: 11px; text-transform: uppercase; letter-spacing: .3px; }
+        .slip-value { font-weight: 600; font-size: 14px; }
+    </style>
+</head>
+<body>
+    <div class="container mt-3" style="max-width:680px;">
+        <div class="no-print mb-3 d-flex gap-2">
+            <button onclick="window.print()" class="btn btn-primary btn-sm">
+                <i class="bi bi-printer me-1"></i>Print
+            </button>
+            <a href="/APT/APTAppointmentDetail/@Model.Detail?.Id" onclick="if (history.length > 1) { history.back(); return false; }" class="btn btn-light btn-sm">← Back</a>
+        </div>
+
+        @if (Model.Detail == null)
+        {
+            <div class="alert alert-warning">Appointment not found.</div>
+        }
+        else
+        {
+            <div class="slip-header">
+                <div class="row align-items-center">
+                    <div class="col-8">
+                        <h5 class="mb-0 fw-bold">Diagnostic Center</h5>
+                        <small class="opacity-75">Appointment Slip</small>
+                    </div>
+                    <div class="col-4 text-end">
+                        <div class="small opacity-75">Slip No</div>
+                        <div class="fw-bold">APT-@Model.Detail.Id.ToString("D5")</div>
+                    </div>
+                </div>
+            </div>
+            <div class="slip-body">
+                <div class="row">
+                    <div class="col-6">
+                        <div class="slip-row">
+                            <div class="slip-label">Patient</div>
+                            <div class="slip-value">@Model.Detail.PatientName</div>
+                            <div class="text-muted small">@Model.Detail.PatientCode@(string.IsNullOrEmpty(Model.Detail.PatientPhone) ? "" : " · " + Model.Detail.PatientPhone)</div>
+                        </div>
+                    </div>
+                    <div class="col-6">
+                        <div class="slip-row">
+                            <div class="slip-label">Doctor</div>
+                            <div class="slip-value">Dr. @Model.Detail.DoctorName</div>
+                            <div class="text-muted small">@Model.Detail.DoctorSpecialization</div>
+                        </div>
+                    </div>
+                    <div class="col-6">
+                        <div class="slip-row">
+                            <div class="slip-label">Date</div>
+                            <div class="slip-value">@Model.Detail.AppointmentDate.ToString("dd MMMM yyyy")</div>
+                        </div>
+                    </div>
+                    <div class="col-6">
+                        <div class="slip-row">
+                            <div class="slip-label">Time</div>
+                            <div class="slip-value">
+                                @if (Model.Detail.IsWalkIn)
+                                {
+                                    <span>Walk-in (no fixed slot)</span>
+                                }
+                                else
+                                {
+                                    <span>@Model.Detail.AppointmentTime</span>
+                                }
+                            </div>
+                            @if (Model.Detail.IsWalkIn)
+                            {
+                                <div class="text-muted small">Arrived at @Model.Detail.AppointmentTime</div>
+                            }
+                        </div>
+                    </div>
+                </div>
+
+                <div class="row mt-2">
+                    <div class="col-4">
+                        <div class="slip-label">Fee</div>
+                        <div class="fw-semibold">@Model.Detail.Fee.ToString("0.##")</div>
+                    </div>
+                    <div class="col-4">
+                        <div class="slip-label">Discount</div>
+                        <div class="fw-semibold text-success">@Model.Detail.DiscountAmount.ToString("0.##")</div>
+                    </div>
+                    <div class="col-4">
+                        <div class="slip-label">Payable</div>
+                        <div class="fw-bold fs-5">
+                            @if (Model.Detail.PayableAmount <= 0 && Model.Detail.Fee > 0)
+                            {
+                                <span class="badge bg-success">FREE</span>
+                            }
+                            else
+                            {
+                                @Model.Detail.PayableAmount.ToString("0.##")
+                            }
+                        </div>
+                    </div>
+                </div>
+
+                @if (!string.IsNullOrEmpty(Model.Detail.Notes))
+                {
+                    <div class="mt-2 p-2 bg-light rounded">
+                        <div class="slip-label">Notes</div>
+                        <div>@Model.Detail.Notes</div>
+                    </div>
+                }
+
+                <div class="mt-3 d-flex justify-content-between align-items-end">
+                    <div class="small text-muted">
+                        Status: <span class="fw-semibold text-dark">@Model.Detail.Status</span>
+                    </div>
+                    <div class="text-center">
+                        <div style="border-top: 1px solid #333; width:150px; margin-top:34px;"></div>
+                        <small class="text-muted">Reception Signature</small>
+                    </div>
+                </div>
+                <div class="mt-2 small text-muted">
+                    Please arrive 10 minutes before your slot. Keep this slip with you.
+                </div>
+            </div>
+        }
+    </div>
+    @if (Model.AutoPrint && Model.Detail != null)
+    {
+        <script>
+            window.addEventListener('load', function () {
+                setTimeout(function () { window.print(); }, 300);
+            });
+        </script>
+    }
+</body>
+</html>

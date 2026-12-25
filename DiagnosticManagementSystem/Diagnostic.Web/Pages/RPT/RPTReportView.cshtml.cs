@@ -11,7 +11,8 @@ namespace Diagnostic.Web.Pages.RPT
     [Authorize]
     public class RPTReportViewModel(IRPTReport reportMangr, IRPTTemplate templateMangr, IPTPatient patientMangr, ILABTestOrder orderMangr, ILABTest testMangr, IAPTAppointment appointmentMangr, ISettings settingsMangr, IDbLogger logger) : SecurityPage
     {
-        protected override string ModuleKey => SecurityModules.Reports;
+        // Doctor logins may open a patient's old reports (read-only) even without the Reports module
+        protected override string ModuleKey => IsDoctorLogin ? string.Empty : SecurityModules.Reports;
 
         public SET_CenterSettings Center { get; set; } = new();
         public RPT_Report? Report { get; set; }

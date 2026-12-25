@@ -23,6 +23,8 @@ namespace Diagnostic.Web.Pages
         public const string PTPatientRegister = "/PT/PTPatientRegister";
         public const string PTPatientEdit = "/PT/PTPatientEdit";
         public const string PTPatientProfile = "/PT/PTPatientProfile";
+        public const string PTDoctorList = "/PT/PTDoctorList";
+        public const string PTDoctorEdit = "/PT/PTDoctorEdit";
 
         // APT - Appointment
         public const string APTAppointmentList = "/APT/APTAppointmentList";
@@ -30,6 +32,8 @@ namespace Diagnostic.Web.Pages
         public const string APTAppointmentDetail = "/APT/APTAppointmentDetail";
         public const string APTConsultation = "/APT/APTConsultation";
         public const string APTPrescriptionView = "/APT/APTPrescriptionView";
+        public const string APTSettings = "/APT/APTSettings";
+        public const string APTAppointmentSlip = "/APT/APTAppointmentSlip";
 
         // LAB - Lab Tests
         public const string LABTestCatalog = "/LAB/LABTestCatalog";

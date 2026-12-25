@@ -54,9 +54,9 @@
                                     <td style="font-size:13px;">@r.RecordedOn.ToString("dd MMM yyyy")</td>
                                     <td>
                                         <div class="table-actions">
-                                            <a href="/RPT/RPTReportView/@r.Id" class="btn btn-sm btn-light" title="View Report"><i class="bi bi-eye"></i></a>
+                                            <a href="/RPT/RPTReportView/@r.Id" target="_blank" rel="noopener" class="btn btn-sm btn-light" title="View Report"><i class="bi bi-eye"></i></a>
                                             <a href="/RPT/RPTReportEntry?reportId=@r.Id" class="btn btn-sm btn-light" title="Edit Report Values"><i class="bi bi-pencil-square"></i></a>
-                                            <a href="/RPT/RPTReportView/@r.Id?print=1" class="btn btn-sm btn-outline-secondary" title="Print" target="_blank"><i class="bi bi-printer"></i></a>
+                                            <a href="/RPT/RPTReportView/@r.Id?print=1" class="btn btn-sm btn-outline-secondary" title="Print" target="_blank" rel="noopener"><i class="bi bi-printer"></i></a>
                                         </div>
                                     </td>
                                 </tr>

@@ -86,6 +86,7 @@ namespace Diagnostic.DataAccess.Managers.SEC
                 existing.FullName = user.FullName ?? string.Empty;
                 existing.RoleId = user.RoleId;
                 existing.IsActive = user.IsActive;
+                existing.DoctorId = user.DoctorId;
 
                 if (!string.IsNullOrWhiteSpace(newPassword))
                     existing.PasswordHash = PasswordHasher.Hash(newPassword);

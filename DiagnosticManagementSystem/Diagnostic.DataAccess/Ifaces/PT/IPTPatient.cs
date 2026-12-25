@@ -17,6 +17,8 @@ namespace Diagnostic.DataAccess
 
         #region Doctor
         IList<DoctorListDTO> GetAllDoctors();
+        /// <summary>All doctors including inactive ones (doctor management list).</summary>
+        IList<DoctorListDTO> GetDoctorList();
         Doctor? GetDoctor(int doctorId);
         int CreateDoctor(Doctor entity);
         bool UpdateDoctor(Doctor entity);

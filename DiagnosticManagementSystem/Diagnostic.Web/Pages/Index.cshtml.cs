@@ -17,12 +17,18 @@ namespace Diagnostic.Web.Pages
         IFINTransaction transMangr,
         IDbLogger logger) : SecurityPage
     {
-        protected override string ModuleKey => SecurityModules.Dashboard;
+        // Doctor logins land here after sign-in; they don't need the Dashboard module permission
+        protected override string ModuleKey => IsDoctorLogin ? string.Empty : SecurityModules.Dashboard;
         public int TotalPatients { get; set; }
         public int TodayAppointments { get; set; }
         public int PendingTests { get; set; }
         public decimal TodayRevenue { get; set; }
         public IList<APT_AppointmentListDTO> TodayAppointmentList { get; set; } = new List<APT_AppointmentListDTO>();
+
+        /// <summary>True when the signed-in account is a doctor login (doctor-focused dashboard).</summary>
+        public bool DoctorMode => IsDoctorLogin;
+
+        public string DoctorName { get; set; } = string.Empty;
 
         private readonly IAPTAppointment m_Apt = aptMangr;
         private readonly IPTPatient m_Patient = patientMangr;
@@ -34,6 +40,18 @@ namespace Diagnostic.Web.Pages
         {
             try
             {
+                if (IsDoctorLogin)
+                {
+                    // Doctors only see their own booked patients
+                    DoctorName = User.FindFirst("fullname")?.Value ?? string.Empty;
+                    TodayAppointmentList = m_Apt.GetAppointments_ByDoctorId(CurrentDoctorId!.Value)
+                        .Where(a => a.AppointmentDate.Date == DateTime.Today)
+                        .ToList();
+                    TodayAppointments = TodayAppointmentList.Count;
+                    TotalPatients = m_Patient.GetAllPatients().Count;
+                    return;
+                }
+
                 TodayAppointmentList = m_Apt.GetAppointments_ByDate(DateTime.Today);
                 TodayAppointments = TodayAppointmentList.Count;
                 TotalPatients = m_Patient.GetAllPatients().Count;

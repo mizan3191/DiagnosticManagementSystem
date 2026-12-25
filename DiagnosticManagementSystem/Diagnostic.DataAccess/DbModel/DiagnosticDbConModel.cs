@@ -26,6 +26,9 @@ namespace Diagnostic.DataAccess
         public DbSet<APT_Appointment> APT_Appointments { get; set; }
         public DbSet<APT_Prescription> APT_Prescriptions { get; set; }
         public DbSet<APT_PrescriptionItem> APT_PrescriptionItems { get; set; }
+        public DbSet<APT_Settings> APT_Settings { get; set; }
+        public DbSet<APT_DoctorSchedule> APT_DoctorSchedules { get; set; }
+        public DbSet<APT_DoctorLeave> APT_DoctorLeaves { get; set; }
 
         // LAB - Tests
         public DbSet<LAB_TestCategory> LAB_TestCategories { get; set; }
@@ -72,6 +75,7 @@ namespace Diagnostic.DataAccess
             modelBuilder.Entity<APT_AppointmentDetailDTO>().HasNoKey().ToView("APT_AppointmentDetailDTO");
             modelBuilder.Entity<APT_PrescriptionDetailDTO>().HasNoKey().ToView("APT_PrescriptionDetailDTO");
             modelBuilder.Entity<APT_PrescriptionItemDTO>().HasNoKey().ToView("APT_PrescriptionItemDTO");
+            modelBuilder.Entity<APT_PrescriptionListDTO>().HasNoKey().ToView("APT_PrescriptionListDTO");
             modelBuilder.Entity<LAB_TestListDTO>().HasNoKey().ToView("LAB_TestListDTO");
             modelBuilder.Entity<LAB_TestOrderListDTO>().HasNoKey().ToView("LAB_TestOrderListDTO");
             modelBuilder.Entity<LAB_TestOrderItemDTO>().HasNoKey().ToView("LAB_TestOrderItemDTO");

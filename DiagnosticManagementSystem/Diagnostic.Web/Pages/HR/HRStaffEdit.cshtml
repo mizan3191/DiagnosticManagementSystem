@@ -69,7 +69,7 @@
                             <div class="row g-3">
                                 <div class="col-md-6">
                                     <label class="form-label">Role <span class="text-danger">*</span></label>
-                                    <select asp-for="Staff.RoleLookupId" class="form-select" required>
+                                    <select asp-for="Staff.RoleLookupId" id="staffRole" class="form-select" required>
                                         <option value="">— Select Role —</option>
                                         <option value="1">Admin</option>
                                         <option value="2">Doctor</option>
@@ -81,6 +81,9 @@
                                 <div class="col-md-6">
                                     <label class="form-label">Department</label>
                                     <input asp-for="Staff.Department" class="form-control" />
+                                </div>
+                                <div class="col-12 @(Model.Staff.RoleLookupId == 2 ? "" : "d-none")" id="doctorPickerWrap">
+                                    <partial name="_DoctorPicker" model="Model.DoctorPicker" />
                                 </div>
                                 <div class="col-md-6">
                                     <label class="form-label">Joining Date <span class="text-danger">*</span></label>
