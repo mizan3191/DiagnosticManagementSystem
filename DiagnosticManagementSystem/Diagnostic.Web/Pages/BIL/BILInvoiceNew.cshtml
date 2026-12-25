@@ -1,5 +1,6 @@
 ﻿@page
 @model Diagnostic.Web.Pages.BIL.BILInvoiceNewModel
+@inject Diagnostic.DataAccess.ILookupService Lookups
 @using System.Globalization
 @{
     ViewData["Title"] = "New Invoice";
@@ -109,10 +110,10 @@
                                 <label class="form-label">Payment Method</label>
                                 <select asp-for="Invoice.PaymentMethodLookupId" class="form-select">
                                     <option value="">— Select —</option>
-                                    <option value="1">Cash</option>
-                                    <option value="2">Card</option>
-                                    <option value="3">bKash / Nagad</option>
-                                    <option value="4">Insurance</option>
+                                    @foreach (var pm in Lookups.GetPaymentMethods())
+                                    {
+                                        <option value="@pm.Id">@pm.Name</option>
+                                    }
                                 </select>
                             </div>
 
@@ -328,9 +329,10 @@
                     <label class="form-label">Gender</label>
                     <select id="npGender" class="form-select">
                         <option value="">— Select Gender —</option>
-                        <option value="1">Male</option>
-                        <option value="2">Female</option>
-                        <option value="3">Other</option>
+                        @foreach (var g in Lookups.GetGenders())
+                        {
+                            <option value="@g.Id">@g.Name</option>
+                        }
                     </select>
                 </div>
                 <div class="col-md-6">
@@ -342,10 +344,10 @@
                     <label class="form-label">Blood Group</label>
                     <select id="npBlood" class="form-select">
                         <option value="">— Select —</option>
-                        <option>A+</option><option>A-</option>
-                        <option>B+</option><option>B-</option>
-                        <option>AB+</option><option>AB-</option>
-                        <option>O+</option><option>O-</option>
+                        @foreach (var bg in Lookups.GetBloodGroups())
+                        {
+                            <option value="@bg.Name">@bg.Name</option>
+                        }
                     </select>
                 </div>
                 <div class="col-12">

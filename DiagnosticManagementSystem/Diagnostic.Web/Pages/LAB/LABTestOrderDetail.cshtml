@@ -1,5 +1,6 @@
 ﻿@page "{id:int}"
 @model Diagnostic.Web.Pages.LAB.LABTestOrderDetailModel
+@inject Diagnostic.DataAccess.ILookupService Lookups
 @{
     ViewData["Title"] = "Lab Order Detail";
 }
@@ -254,13 +255,13 @@
                                                             <input type="hidden" name="itemId" value="@item.Id" />
                                                             <select name="newStatus" class="form-select form-select-sm d-inline" style="width:auto;" onchange="this.form.submit()">
                                                                 <option value="">Change...</option>
-                                                                <option value="1" selected="@(item.Status == "Ordered")">Ordered</option>
-                                                                <option value="2" selected="@(item.Status == "Sample Collected")">Sample Collected</option>
-                                                                <option value="3" selected="@(item.Status == "Processing")">Processing</option>
-                                                                <option value="4" selected="@(item.Status == "Done")">Done</option>
-                                                                @if (Model.ReportItemIds.Contains(item.Id))
+                                                                @foreach (var st in Lookups.GetTestStatuses())
                                                                 {
-                                                                    <option value="5" selected="@(item.Status == "Ready For Delivery")">Ready For Delivery</option>
+                                                                    if (string.Equals(st.Name, "Ready For Delivery", StringComparison.OrdinalIgnoreCase) && !Model.ReportItemIds.Contains(item.Id))
+                                                                    {
+                                                                        continue;
+                                                                    }
+                                                                    <option value="@st.Id" selected="@(item.Status == st.Name)">@st.Name</option>
                                                                 }
                                                             </select>
                                                         </form>
@@ -378,10 +379,10 @@
                                 <div class="mb-2">
                                     <label class="form-label small">Payment Method</label>
                                     <select name="paymentMethod" class="form-select">
-                                        <option value="1">Cash</option>
-                                        <option value="2">Card</option>
-                                        <option value="3">bKash / Nagad</option>
-                                        <option value="4">Insurance</option>
+                                        @foreach (var pm in Lookups.GetPaymentMethods())
+                                        {
+                                            <option value="@pm.Id">@pm.Name</option>
+                                        }
                                     </select>
                                 </div>
                                 <div class="mb-3">

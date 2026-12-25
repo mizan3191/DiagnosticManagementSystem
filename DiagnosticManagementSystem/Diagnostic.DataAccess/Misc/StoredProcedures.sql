@@ -2717,3 +2717,67 @@ GO
 IF COL_LENGTH('dbo.APT_PrescriptionItems', 'IntervalDays') IS NULL
     ALTER TABLE dbo.APT_PrescriptionItems ADD IntervalDays INT NULL;
 GO
+
+/************************************************************
+Original Script Date: 2026
+References
+API: ILookupService
+Manager: LookupManager
+Page: Patient, Billing, Lab, Finance & Consultation dropdowns
+Description: Adds BloodGroupLookup and PrescriptionFrequencyLookup tables
+             so all business dropdowns load from the database.
+Change History:
+Date of Check-in: 25-Dec-26    Developer: <developer name>
+*************************************************************/
+IF NOT EXISTS (SELECT 1 FROM sys.tables WHERE name = 'BloodGroupLookup')
+BEGIN
+    CREATE TABLE dbo.BloodGroupLookup (
+        Id        INT PRIMARY KEY IDENTITY,
+        Name      NVARCHAR(10) NOT NULL,
+        SortOrder INT NOT NULL DEFAULT 0,
+        IsActive  BIT NOT NULL DEFAULT 1
+    );
+END
+GO
+
+IF NOT EXISTS (SELECT 1 FROM dbo.BloodGroupLookup)
+BEGIN
+    INSERT INTO dbo.BloodGroupLookup (Name, SortOrder, IsActive) VALUES
+        (N'A+',  1, 1),
+        (N'A-',  2, 1),
+        (N'B+',  3, 1),
+        (N'B-',  4, 1),
+        (N'AB+', 5, 1),
+        (N'AB-', 6, 1),
+        (N'O+',  7, 1),
+        (N'O-',  8, 1);
+END
+GO
+
+IF NOT EXISTS (SELECT 1 FROM sys.tables WHERE name = 'PrescriptionFrequencyLookup')
+BEGIN
+    CREATE TABLE dbo.PrescriptionFrequencyLookup (
+        Id        INT PRIMARY KEY IDENTITY,
+        Code      NVARCHAR(50)  NOT NULL,
+        Label     NVARCHAR(100) NULL,
+        SortOrder INT NOT NULL DEFAULT 0,
+        IsActive  BIT NOT NULL DEFAULT 1
+    );
+END
+GO
+
+IF NOT EXISTS (SELECT 1 FROM dbo.PrescriptionFrequencyLookup)
+BEGIN
+    INSERT INTO dbo.PrescriptionFrequencyLookup (Code, Label, SortOrder, IsActive) VALUES
+        (N'1-0-0',     N'Once morning',          1, 1),
+        (N'0-1-0',     N'Once afternoon',        2, 1),
+        (N'0-0-1',     N'Once night',            3, 1),
+        (N'1-1-0',     N'Morning & afternoon',   4, 1),
+        (N'1-0-1',     N'Morning & night',       5, 1),
+        (N'0-1-1',     N'Afternoon & night',     6, 1),
+        (N'1-1-1',     N'3 times daily',         7, 1),
+        (N'1-1-1-1',   N'4 times daily',         8, 1),
+        (N'As needed', N'',                      9, 1),
+        (N'Stat',      N'Single dose now',      10, 1);
+END
+GO

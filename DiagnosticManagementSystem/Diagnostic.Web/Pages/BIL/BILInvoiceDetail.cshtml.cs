@@ -6,7 +6,7 @@ using Microsoft.AspNetCore.Authorization;
 namespace Diagnostic.Web.Pages.BIL
 {
     [Authorize]
-    public class BILInvoiceDetailModel(IBILInvoice invoiceMangr, IBILPayment paymentMangr, IDbLogger logger) : SecurityPage
+    public class BILInvoiceDetailModel(IBILInvoice invoiceMangr, IBILPayment paymentMangr, ILookupService lookups, IDbLogger logger) : SecurityPage
     {
         protected override string ModuleKey => SecurityModules.Billing;
         public BIL_Invoice? Invoice { get; set; }
@@ -17,7 +17,9 @@ namespace Diagnostic.Web.Pages.BIL
 
         private readonly IBILInvoice m_Invoice = invoiceMangr;
         private readonly IBILPayment m_Payment = paymentMangr;
+        private readonly ILookupService m_Lookups = lookups;
         private readonly IDbLogger m_Log = logger;
+        private Dictionary<int, string>? m_PaymentMethods;
 
         public void OnGet(int id)
         {
@@ -87,14 +89,9 @@ namespace Diagnostic.Web.Pages.BIL
 
         public string GetPaymentMethodName(int? paymentMethodLookupId)
         {
-            return paymentMethodLookupId switch
-            {
-                1 => "Cash",
-                2 => "Card",
-                3 => "bKash/Nagad",
-                4 => "Insurance",
-                _ => "—"
-            };
+            if (!paymentMethodLookupId.HasValue) return "—";
+            m_PaymentMethods ??= m_Lookups.GetPaymentMethods().ToDictionary(x => x.Id, x => x.Name);
+            return m_PaymentMethods.TryGetValue(paymentMethodLookupId.Value, out string? name) ? name : "—";
         }
 
         private void LoadData(int id)

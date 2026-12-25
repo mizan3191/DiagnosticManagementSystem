@@ -1,5 +1,6 @@
 ﻿@page "{id:int}"
 @model Diagnostic.Web.Pages.FIN.FINExpenseEditModel
+@inject Diagnostic.DataAccess.ILookupService Lookups
 @{
     ViewData["Title"] = "Edit Expense";
 }
@@ -43,13 +44,10 @@
                                     <label class="form-label">Category <span class="text-danger">*</span></label>
                                     <select asp-for="Expense.CategoryLookupId" class="form-select" required>
                                         <option value="">— Select Category —</option>
-                                        <option value="1">Rent</option>
-                                        <option value="2">Utilities</option>
-                                        <option value="3">Medical Supplies</option>
-                                        <option value="4">Equipment</option>
-                                        <option value="5">Staff Welfare</option>
-                                        <option value="6">Maintenance</option>
-                                        <option value="7">Miscellaneous</option>
+                                        @foreach (var cat in Lookups.GetExpenseCategories())
+                                        {
+                                            <option value="@cat.Id">@cat.Name</option>
+                                        }
                                     </select>
                                 </div>
                                 <div class="col-md-6">

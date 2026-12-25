@@ -11,7 +11,7 @@ using System.Globalization;
 namespace Diagnostic.Web.Pages.BIL
 {
     [Authorize]
-    public class BILMoneyReceiptModel(IBILInvoice invoiceMangr, IBILPayment paymentMangr, IPTPatient patientMangr, ISettings settingsMangr, ISecurity securityMangr, IDbLogger logger) : SecurityPage
+    public class BILMoneyReceiptModel(IBILInvoice invoiceMangr, IBILPayment paymentMangr, IPTPatient patientMangr, ISettings settingsMangr, ISecurity securityMangr, ILookupService lookups, IDbLogger logger) : SecurityPage
     {
         protected override string ModuleKey => SecurityModules.Billing;
 
@@ -43,8 +43,10 @@ namespace Diagnostic.Web.Pages.BIL
         private readonly IPTPatient m_Patient = patientMangr;
         private readonly ISettings m_Settings = settingsMangr;
         private readonly ISecurity m_Security = securityMangr;
+        private readonly ILookupService m_Lookups = lookups;
         private readonly IDbLogger m_Log = logger;
         private readonly Dictionary<string, string> m_UserNames = new(StringComparer.OrdinalIgnoreCase);
+        private Dictionary<int, string>? m_PaymentMethods;
 
         public void OnGet(int id)
         {
@@ -99,14 +101,7 @@ namespace Diagnostic.Web.Pages.BIL
                 }
 
                 int? methodId = Payments.LastOrDefault()?.PaymentMethodLookupId ?? Invoice.PaymentMethodLookupId;
-                PaymentMethod = methodId switch
-                {
-                    1 => "Cash",
-                    2 => "Card",
-                    3 => "bKash / Nagad",
-                    4 => "Insurance",
-                    _ => "—"
-                };
+                PaymentMethod = GetPaymentMethodName(methodId);
 
                 PaidInWords = AmountInWords(Invoice.PaidAmount);
                 StatusText = Invoice.DueAmount <= 0 ? "PAID" : (Invoice.PaidAmount > 0 ? "PARTIAL" : "DUE");
@@ -170,14 +165,9 @@ namespace Diagnostic.Web.Pages.BIL
 
         public string GetPaymentMethodName(int? paymentMethodLookupId)
         {
-            return paymentMethodLookupId switch
-            {
-                1 => "Cash",
-                2 => "Card",
-                3 => "bKash / Nagad",
-                4 => "Insurance",
-                _ => "—"
-            };
+            if (!paymentMethodLookupId.HasValue) return "—";
+            m_PaymentMethods ??= m_Lookups.GetPaymentMethods().ToDictionary(x => x.Id, x => x.Name);
+            return m_PaymentMethods.TryGetValue(paymentMethodLookupId.Value, out string? name) ? name : "—";
         }
 
         /// <summary>Converts an amount to words using the Bangladeshi numbering system (Crore / Lakh / Thousand).</summary>

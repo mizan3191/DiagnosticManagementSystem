@@ -1,5 +1,6 @@
 ﻿@page "{appointmentId:int}"
 @model Diagnostic.Web.Pages.APT.APTConsultationModel
+@inject Diagnostic.DataAccess.ILookupService Lookups
 @{
     ViewData["Title"] = Model.IsExisting ? "Edit Prescription" : "Consultation & Prescription";
 }
@@ -238,16 +239,10 @@
                                 </table>
                             </div>
                             <datalist id="freqOptions">
-                                <option value="1-0-0">Once morning</option>
-                                <option value="0-1-0">Once afternoon</option>
-                                <option value="0-0-1">Once night</option>
-                                <option value="1-1-0">Morning &amp; afternoon</option>
-                                <option value="1-0-1">Morning &amp; night</option>
-                                <option value="0-1-1">Afternoon &amp; night</option>
-                                <option value="1-1-1">3 times daily</option>
-                                <option value="1-1-1-1">4 times daily</option>
-                                <option value="As needed"></option>
-                                <option value="Stat">Single dose now</option>
+                                @foreach (var fq in Lookups.GetPrescriptionFrequencies())
+                                {
+                                    <option value="@fq.Code">@fq.Label</option>
+                                }
                             </datalist>
                             <div class="px-3 py-2 text-muted small border-top bg-light bg-opacity-50">
                                 <i class="bi bi-lightbulb me-1"></i>

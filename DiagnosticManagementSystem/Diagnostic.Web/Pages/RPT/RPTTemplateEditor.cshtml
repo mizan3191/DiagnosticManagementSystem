@@ -1,7 +1,11 @@
 ﻿@page "{id:int?}"
 @model Diagnostic.Web.Pages.RPT.RPTTemplateEditorModel
+@inject Diagnostic.DataAccess.ILookupService Lookups
+@using System.Text.Json
 @{
     ViewData["Title"] = Model.IsEdit ? "Edit Template" : "New Template";
+    var genderOptions = new List<string> { "Any" };
+    genderOptions.AddRange(Lookups.GetGenders().Select(g => g.Name).Where(n => !string.IsNullOrWhiteSpace(n) && !string.Equals(n, "Any", StringComparison.OrdinalIgnoreCase)));
 }
 
 <div class="page-title-bar">
@@ -120,7 +124,7 @@
     if (!Array.isArray(fields)) fields = [];
     fields.forEach(f => { if (!Array.isArray(f.ranges)) f.ranges = []; });
 
-    const GENDERS = ['Any', 'Male', 'Female'];
+    const GENDERS = @Html.Raw(JsonSerializer.Serialize(genderOptions));
 
     function esc(s) {
         return String(s === null || s === undefined ? '' : s)

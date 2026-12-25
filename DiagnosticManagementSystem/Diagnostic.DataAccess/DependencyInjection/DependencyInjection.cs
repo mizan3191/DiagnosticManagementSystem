@@ -7,6 +7,7 @@ using Diagnostic.DataAccess.Managers.BIL;
 using Diagnostic.DataAccess.Managers.HR;
 using Diagnostic.DataAccess.Managers.FIN;
 using Diagnostic.DataAccess.Managers.SEC;
+using Diagnostic.DataAccess.Managers.Common;
 using Diagnostic.DataAccess.Managers.SET;
 
 namespace Diagnostic.DataAccess
@@ -47,6 +48,9 @@ namespace Diagnostic.DataAccess
 
             // SET - Center profile / letterhead settings
             services.AddScoped<ISettings, SettingsManager>();
+
+            // Common - Database-driven dropdown lookups
+            services.AddScoped<ILookupService, LookupManager>();
 
             return services;
         }

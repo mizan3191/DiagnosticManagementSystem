@@ -8,7 +8,7 @@ using Microsoft.AspNetCore.Authorization;
 namespace Diagnostic.Web.Pages.LAB
 {
     [Authorize]
-    public class LABTestOrderDetailModel(ILABTestOrder orderMangr, IPTPatient patientMangr, IRPTReport reportMangr, IDbLogger logger) : SecurityPage
+    public class LABTestOrderDetailModel(ILABTestOrder orderMangr, IPTPatient patientMangr, IRPTReport reportMangr, ILookupService lookups, IDbLogger logger) : SecurityPage
     {
         protected override string ModuleKey => SecurityModules.Laboratory;
         public LAB_TestOrder? Order { get; set; }
@@ -25,7 +25,9 @@ namespace Diagnostic.Web.Pages.LAB
         private readonly ILABTestOrder m_Order = orderMangr;
         private readonly IPTPatient m_Patient = patientMangr;
         private readonly IRPTReport m_Report = reportMangr;
+        private readonly ILookupService m_Lookups = lookups;
         private readonly IDbLogger m_Log = logger;
+        private Dictionary<int, string>? m_PaymentMethods;
 
         public void OnGet(int id)
         {
@@ -111,14 +113,9 @@ namespace Diagnostic.Web.Pages.LAB
 
         public string GetPaymentMethodName(int? paymentMethodLookupId)
         {
-            return paymentMethodLookupId switch
-            {
-                1 => "Cash",
-                2 => "Card",
-                3 => "bKash / Nagad",
-                4 => "Insurance",
-                _ => "—"
-            };
+            if (!paymentMethodLookupId.HasValue) return "—";
+            m_PaymentMethods ??= m_Lookups.GetPaymentMethods().ToDictionary(x => x.Id, x => x.Name);
+            return m_PaymentMethods.TryGetValue(paymentMethodLookupId.Value, out string? name) ? name : "—";
         }
 
         private void LoadData(int id)
