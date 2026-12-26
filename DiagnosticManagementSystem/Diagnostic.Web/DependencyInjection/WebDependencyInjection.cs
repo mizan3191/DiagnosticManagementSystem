@@ -1,5 +1,3 @@
-using Diagnostic.Common;
-
 namespace Diagnostic.Web.DependencyInjection
 {
     public static class WebDependencyInjection

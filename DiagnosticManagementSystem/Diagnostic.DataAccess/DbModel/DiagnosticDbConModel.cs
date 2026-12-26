@@ -3,6 +3,7 @@ using Diagnostic.DataAccess.Managers.LAB;
 using Diagnostic.DataAccess.Managers.PT;
 using Diagnostic.Domain.APT;
 using Diagnostic.Domain.BIL;
+using Diagnostic.Domain.Common;
 using Diagnostic.Domain.DSB;
 using Diagnostic.Domain.FIN;
 using Diagnostic.Domain.HR;
@@ -42,6 +43,7 @@ namespace Diagnostic.DataAccess
         public DbSet<RPT_ReportTemplate> RPT_ReportTemplates { get; set; }
         public DbSet<RPT_Report> RPT_Reports { get; set; }
         public DbSet<RPT_ReportImage> RPT_ReportImages { get; set; }
+        public DbSet<ErrorLog> ErrorLogs { get; set; }
 
         // BIL - Billing
         public DbSet<BIL_Invoice> BIL_Invoices { get; set; }

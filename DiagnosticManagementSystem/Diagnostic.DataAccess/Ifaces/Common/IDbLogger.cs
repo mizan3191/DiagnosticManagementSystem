@@ -1,4 +1,8 @@
-namespace Diagnostic.Common
+﻿using System;
+using System.Collections.Generic;
+using System.Text;
+
+namespace Diagnostic.DataAccess.Ifaces.Common
 {
     public interface IDbLogger
     {

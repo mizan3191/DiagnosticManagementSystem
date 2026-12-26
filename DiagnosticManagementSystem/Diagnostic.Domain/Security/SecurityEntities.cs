@@ -1,3 +1,5 @@
+using System.ComponentModel.DataAnnotations;
+
 namespace Diagnostic.Domain.Security
 {
     /// <summary>Application user stored in SEC_Users (dynamic login).</summary>
@@ -61,6 +63,22 @@ namespace Diagnostic.Domain.Security
         public bool HasCustomPermissions { get; set; }
         public int PermissionCount { get; set; }
         public int RolePermissionCount { get; set; }
+    }
+
+    public class ErrorLog
+    {
+        public int Id { get; set; }
+
+        [StringLength(8000)]
+        public string Error { get; set; }
+
+        [StringLength(1000)]
+        public string ErrorSource { get; set; }
+
+        public DateTime LoggedOn { get; set; }
+
+        [StringLength(100)]
+        public string LoggedBy { get; set; }
     }
 
     public class SEC_RoleListDTO
