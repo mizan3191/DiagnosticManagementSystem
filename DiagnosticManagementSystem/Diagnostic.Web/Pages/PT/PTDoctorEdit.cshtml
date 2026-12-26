@@ -27,77 +27,78 @@
                 <input type="hidden" asp-for="Doctor.RecordedBy" />
                 <input type="hidden" asp-for="Doctor.RecordedOn" />
 
-                <div class="card mb-3">
-                    <div class="card-header"><i class="bi bi-person-badge me-2 text-primary"></i>Basic Information</div>
+                <div class="card form-card">
+                    <div class="card-header"><i class="bi bi-person-badge me-2 text-primary"></i>Doctor Information</div>
                     <div class="card-body">
-                        <div class="row g-3">
-                            <div class="col-md-6">
-                                <label class="form-label">First Name <span class="text-danger">*</span></label>
-                                <input asp-for="Doctor.FirstName" class="form-control" placeholder="e.g. Rafiq" required />
-                            </div>
-                            <div class="col-md-6">
-                                <label class="form-label">Last Name <span class="text-danger">*</span></label>
-                                <input asp-for="Doctor.LastName" class="form-control" placeholder="e.g. Ahmed" required />
-                            </div>
-                            <div class="col-md-6">
-                                <label class="form-label">Degree / Qualifications</label>
-                                <input asp-for="Doctor.Degree" class="form-control" placeholder="e.g. MBBS, FCPS (Medicine)" />
-                                <div class="form-text">Shown as a badge on the doctor list and staff registration.</div>
-                            </div>
-                            <div class="col-md-6">
-                                <label class="form-label">Specialist / Department</label>
-                                <input asp-for="Doctor.Specialization" class="form-control" placeholder="e.g. Medicine, Cardiology, Gynaecology" />
-                            </div>
-                            <div class="col-md-6">
-                                <label class="form-label">Currently Working At</label>
-                                <input asp-for="Doctor.CurrentWorkplace" class="form-control" placeholder="e.g. Dhaka Medical College Hospital" />
-                            </div>
-                            <div class="col-md-6">
-                                <label class="form-label">Designation</label>
-                                <input asp-for="Doctor.Designation" class="form-control" placeholder="e.g. Consultant, Associate Professor" />
-                            </div>
-                            <div class="col-md-6">
-                                <label class="form-label">BMDC Reg. No.</label>
-                                <input asp-for="Doctor.BMDCRegNo" class="form-control" maxlength="50" placeholder="e.g. A-12345" />
-                            </div>
-                            <div class="col-md-6">
-                                <label class="form-label">Phone</label>
-                                <input asp-for="Doctor.Phone" data-phone class="form-control" placeholder="01XXXXXXXXX" inputmode="numeric" maxlength="11" pattern="0[0-9]{10}" title="11 digits, starting with 0" autocomplete="off" />
-                            </div>
-                            <div class="col-md-6">
-                                <label class="form-label">Email</label>
-                                <input asp-for="Doctor.Email" type="email" class="form-control" />
-                            </div>
-                        </div>
-                    </div>
-                </div>
-
-                <div class="card mb-3">
-                    <div class="card-header"><i class="bi bi-cash-coin me-2 text-success"></i>Chamber &amp; Fee</div>
-                    <div class="card-body">
-                        <div class="row g-3">
-                            <div class="col-md-6">
-                                <label class="form-label">Consultation Fee (৳)</label>
-                                <input asp-for="Doctor.ConsultationFee" type="number" step="0.01" min="0" class="form-control" />
-                                <div class="form-text">Default fee. Appointment Settings e alada fee diye override kora jay.</div>
-                            </div>
-                            <div class="col-md-6 d-flex align-items-center">
-                                <div class="form-check form-switch mt-3">
-                                    <input asp-for="Doctor.IsActive" class="form-check-input" type="checkbox" role="switch" />
-                                    <label class="form-check-label" asp-for="Doctor.IsActive">Active (available for appointment / lab / invoice)</label>
+                        <div class="form-section">
+                            <div class="form-section-title"><i class="bi bi-person-vcard"></i>Basic Information</div>
+                            <div class="row g-3">
+                                <div class="col-md-6">
+                                    <label class="form-label">First Name <span class="text-danger">*</span></label>
+                                    <input asp-for="Doctor.FirstName" class="form-control" placeholder="e.g. Rafiq" required />
+                                </div>
+                                <div class="col-md-6">
+                                    <label class="form-label">Last Name <span class="text-danger">*</span></label>
+                                    <input asp-for="Doctor.LastName" class="form-control" placeholder="e.g. Ahmed" required />
+                                </div>
+                                <div class="col-md-6">
+                                    <label class="form-label">Degree / Qualifications</label>
+                                    <input asp-for="Doctor.Degree" class="form-control" placeholder="e.g. MBBS, FCPS (Medicine)" />
+                                    <div class="form-text">Shown as a badge on the doctor list and staff registration.</div>
+                                </div>
+                                <div class="col-md-6">
+                                    <label class="form-label">Specialist / Department</label>
+                                    <input asp-for="Doctor.Specialization" class="form-control" placeholder="e.g. Medicine, Cardiology, Gynaecology" />
+                                </div>
+                                <div class="col-md-6">
+                                    <label class="form-label">Currently Working At</label>
+                                    <input asp-for="Doctor.CurrentWorkplace" class="form-control" placeholder="e.g. Dhaka Medical College Hospital" />
+                                </div>
+                                <div class="col-md-6">
+                                    <label class="form-label">Designation</label>
+                                    <input asp-for="Doctor.Designation" class="form-control" placeholder="e.g. Consultant, Associate Professor" />
+                                </div>
+                                <div class="col-md-6">
+                                    <label class="form-label">BMDC Reg. No.</label>
+                                    <input asp-for="Doctor.BMDCRegNo" class="form-control" maxlength="50" placeholder="e.g. A-12345" />
+                                </div>
+                                <div class="col-md-6">
+                                    <label class="form-label">Phone</label>
+                                    <input asp-for="Doctor.Phone" data-phone class="form-control" placeholder="01XXXXXXXXX" inputmode="numeric" maxlength="11" pattern="0[0-9]{10}" title="11 digits, starting with 0" autocomplete="off" />
+                                </div>
+                                <div class="col-md-6">
+                                    <label class="form-label">Email</label>
+                                    <input asp-for="Doctor.Email" type="email" class="form-control" />
                                 </div>
                             </div>
                         </div>
-                    </div>
-                </div>
 
-                <div class="d-flex gap-2">
-                    <button type="submit" class="btn btn-primary px-4">
-                        <i class="bi bi-check-circle me-1"></i>@(Model.IsEdit ? "Update Doctor" : "Save Doctor")
-                    </button>
-                    <a href="/PT/PTDoctorList" class="btn btn-outline-secondary px-4">
-                        <i class="bi bi-x-circle me-1"></i>Cancel
-                    </a>
+                        <div class="form-section">
+                            <div class="form-section-title"><i class="bi bi-cash-coin"></i>Chamber &amp; Fee</div>
+                            <div class="row g-3">
+                                <div class="col-md-6">
+                                    <label class="form-label">Consultation Fee (৳)</label>
+                                    <input asp-for="Doctor.ConsultationFee" type="number" step="0.01" min="0" class="form-control" />
+                                    <div class="form-text">Default fee. Appointment Settings e alada fee diye override kora jay.</div>
+                                </div>
+                                <div class="col-md-6 d-flex align-items-center">
+                                    <div class="form-check form-switch mt-3">
+                                        <input asp-for="Doctor.IsActive" class="form-check-input" type="checkbox" role="switch" />
+                                        <label class="form-check-label" asp-for="Doctor.IsActive">Active (available for appointment / lab / invoice)</label>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="form-actions">
+                            <button type="submit" class="btn btn-primary px-4">
+                                <i class="bi bi-check-circle me-1"></i>@(Model.IsEdit ? "Update Doctor" : "Save Doctor")
+                            </button>
+                            <a href="/PT/PTDoctorList" class="btn btn-outline-secondary px-4">
+                                <i class="bi bi-x-circle me-1"></i>Cancel
+                            </a>
+                        </div>
+                    </div>
                 </div>
             </form>
         </div>

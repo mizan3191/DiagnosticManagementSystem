@@ -55,4 +55,15 @@ namespace Diagnostic.Domain.FIN
         public decimal TotalExpense { get; set; }
         public decimal NetAmount { get; set; }
     }
+
+    public class FIN_RangeSummaryDTO
+    {
+        public DateTime FromDate { get; set; }
+        public DateTime ToDate { get; set; }
+        public decimal TotalIncome { get; set; }
+        public decimal TotalExpense { get; set; }
+        public decimal NetAmount { get; set; }
+        public int TotalAppointments { get; set; }
+        public int TotalTests { get; set; }
+    }
 }

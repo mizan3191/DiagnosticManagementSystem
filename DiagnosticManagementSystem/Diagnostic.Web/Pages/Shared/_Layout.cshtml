@@ -31,8 +31,8 @@
 
     <style>
         :root {
-            --sidebar-bg: #0f172a;
-            --sidebar-hover: #1e293b;
+            --sidebar-bg: #ffffff;
+            --sidebar-hover: #f1f5f9;
             --sidebar-active: #2563eb;
             --sidebar-width: 260px;
             --topbar-height: 65px;
@@ -49,6 +49,7 @@
             width: var(--sidebar-width);
             height: 100vh;
             background: var(--sidebar-bg);
+            border-right: 1px solid #e2e8f0;
             position: fixed;
             top: 0; left: 0;
             z-index: 1000;
@@ -60,7 +61,7 @@
 
         .sidebar-logo {
             padding: 20px 20px 16px;
-            border-bottom: 1px solid rgba(255,255,255,0.08);
+            border-bottom: 1px solid #eef2f7;
             flex-shrink: 0;
         }
 
@@ -91,20 +92,20 @@
             font-size: 20px;
         }
 
-        .sidebar-logo .logo-text { color: #fff; font-weight: 700; font-size: 15px; line-height: 1.2; }
-        .sidebar-logo .logo-sub { color: #94a3b8; font-size: 11px; }
+        .sidebar-logo .logo-text { color: #0f172a; font-weight: 700; font-size: 15px; line-height: 1.2; }
+        .sidebar-logo .logo-sub { color: #64748b; font-size: 11px; }
 
         .nav-section-label {
             font-size: 10px;
             font-weight: 600;
             text-transform: uppercase;
             letter-spacing: 0.08em;
-            color: #475569;
+            color: #64748b;
             padding: 16px 20px 6px;
         }
 
         .sidebar-nav .nav-link {
-            color: #94a3b8;
+            color: #475569;
             font-size: 13.5px;
             font-weight: 500;
             padding: 9px 20px;
@@ -118,7 +119,7 @@
 
         .sidebar-nav .nav-link:hover {
             background: var(--sidebar-hover);
-            color: #e2e8f0;
+            color: #0f172a;
         }
 
         .sidebar-nav .nav-link.active {
@@ -130,7 +131,7 @@
 
         .sidebar-footer {
             padding: 16px 20px;
-            border-top: 1px solid rgba(255,255,255,0.08);
+            border-top: 1px solid #eef2f7;
             margin-top: auto;
             flex-shrink: 0;
         }
@@ -184,6 +185,69 @@
             font-size: 14px;
             color: #1e293b;
         }
+
+        .card-footer {
+            background: #fbfcfe;
+            border-top: 1px solid #eef2f7;
+            padding: 14px 20px;
+            border-radius: 0 0 12px 12px !important;
+        }
+
+        /* ===== FORM CARD (one card per form, sections inside) ===== */
+        .form-card .card-body { padding: 22px 24px; }
+        .form-section ~ .form-section {
+            margin-top: 22px;
+            padding-top: 22px;
+            border-top: 1px solid #eef2f7;
+        }
+        .form-section-title {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            flex-wrap: wrap;
+            font-size: 12px;
+            font-weight: 700;
+            letter-spacing: 0.06em;
+            text-transform: uppercase;
+            color: #475569;
+            margin-bottom: 14px;
+        }
+        .form-section-title > i { color: var(--accent); font-size: 14px; }
+        .form-section-title .badge {
+            text-transform: none;
+            letter-spacing: 0;
+            font-weight: 600;
+            font-size: 11px;
+        }
+        .form-section-title .form-section-actions {
+            margin-left: auto;
+            display: flex;
+            gap: 8px;
+            align-items: center;
+        }
+        .form-section-sub {
+            font-size: 12.5px;
+            color: #64748b;
+            margin: -6px 0 14px;
+        }
+        .form-actions {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            flex-wrap: wrap;
+            margin-top: 24px;
+            padding-top: 18px;
+            border-top: 1px solid #eef2f7;
+        }
+        .form-actions .btn { min-width: 132px; }
+        .form-actions-stack {
+            display: grid;
+            gap: 10px;
+            margin-top: 18px;
+            padding-top: 16px;
+            border-top: 1px solid #eef2f7;
+        }
+        .form-card .card-footer { padding: 14px 24px; }
 
         /* ===== STAT CARDS ===== */
         .stat-card {
@@ -629,12 +693,12 @@
     <div class="sidebar-footer">
         <a href="/HR/MyProfile" class="d-flex align-items-center gap-2 text-decoration-none p-2 rounded-3"
            style="transition:background 0.15s ease;margin:-8px -8px 8px;"
-           onmouseover="this.style.background='rgba(255,255,255,0.08)'"
+           onmouseover="this.style.background='#f1f5f9'"
            onmouseout="this.style.background='transparent'"
            title="Open My Profile">
             <div class="sidebar-user-avatar flex-shrink-0">@avatarChar</div>
             <div class="flex-grow-1 overflow-hidden">
-                <div class="text-white fw-semibold text-truncate" style="font-size:13px;">@displayName</div>
+                <div class="text-dark fw-semibold text-truncate" style="font-size:13px;">@displayName</div>
                 <div class="text-secondary text-truncate" style="font-size:11px;">@roleName · My Profile</div>
             </div>
             <i class="bi bi-chevron-right text-secondary" style="font-size:12px;"></i>
@@ -642,9 +706,9 @@
         <form method="post" action="/Security/Logout" class="m-0">
             @Html.AntiForgeryToken()
             <button type="submit" class="btn btn-sm w-100 d-flex align-items-center justify-content-center gap-2"
-                    style="background:rgba(239,68,68,0.12);color:#fca5a5;border:1px solid rgba(239,68,68,0.28);border-radius:8px;padding:7px 12px;font-weight:500;transition:all 0.15s ease;"
+                    style="background:#fef2f2;color:#dc2626;border:1px solid #fecaca;border-radius:8px;padding:7px 12px;font-weight:500;transition:all 0.15s ease;"
                     onmouseover="this.style.background='#dc2626';this.style.color='#fff';this.style.borderColor='#dc2626';"
-                    onmouseout="this.style.background='rgba(239,68,68,0.12)';this.style.color='#fca5a5';this.style.borderColor='rgba(239,68,68,0.28)';">
+                    onmouseout="this.style.background='#fef2f2';this.style.color='#dc2626';this.style.borderColor='#fecaca';">
                 <i class="bi bi-box-arrow-right"></i> Logout
             </button>
         </form>
@@ -657,7 +721,6 @@
         <button class="btn btn-sm btn-light" onclick="toggleSidebar()">
             <i class="bi bi-list fs-5"></i>
         </button>
-        <span class="fw-semibold text-dark" style="font-size:15px;">@ViewData["Title"]</span>
     </div>
     <div class="d-flex align-items-center gap-3">
         <span class="text-muted" style="font-size:13px;"><i class="bi bi-calendar3 me-1"></i>@DateTime.Now.ToString("dd MMM yyyy")</span>

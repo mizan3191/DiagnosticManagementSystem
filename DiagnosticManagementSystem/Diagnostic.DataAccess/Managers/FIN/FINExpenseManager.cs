@@ -27,6 +27,15 @@ namespace Diagnostic.DataAccess.Managers.FIN
             catch (Exception ex) { Debug.WriteLine(ex.ToString()); throw; }
         }
 
+        public IList<FIN_ExpenseListDTO> GetExpenses_ByRange(DateTime fromDate, DateTime toDate)
+        {
+            try
+            {
+                return GetListData<FIN_ExpenseListDTO>($"EXEC GetExpenses_ByRange @fromDate='{fromDate:yyyy-MM-dd}', @toDate='{toDate:yyyy-MM-dd}'");
+            }
+            catch (Exception ex) { Debug.WriteLine(ex.ToString()); throw; }
+        }
+
         public FIN_Expense? GetExpense(int expenseId)
         {
             try

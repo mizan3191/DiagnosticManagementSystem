@@ -29,96 +29,95 @@
         <div class="col-lg-8">
             <form method="post">
                 @Html.AntiForgeryToken()
-                <div class="card mb-3">
-                    <div class="card-header"><i class="bi bi-person-badge me-2 text-primary"></i>Personal Information</div>
+                <div class="card form-card">
+                    <div class="card-header"><i class="bi bi-person-plus me-2 text-primary"></i>Staff Information</div>
                     <div class="card-body">
-                        <div class="row g-3">
-                            <div class="col-md-6">
-                                <label class="form-label">First Name <span class="text-danger">*</span></label>
-                                <input asp-for="Staff.FirstName" class="form-control" required />
-                            </div>
-                            <div class="col-md-6">
-                                <label class="form-label">Last Name <span class="text-danger">*</span></label>
-                                <input asp-for="Staff.LastName" class="form-control" required />
-                            </div>
-                            <div class="col-md-6">
-                                <label class="form-label">Phone</label>
-                                <input asp-for="Staff.Phone" data-phone class="form-control" placeholder="01XXXXXXXXX" inputmode="numeric" maxlength="11" pattern="0[0-9]{10}" title="11 digits, starting with 0" autocomplete="off" />
-                            </div>
-                            <div class="col-md-6">
-                                <label class="form-label">Email</label>
-                                <input asp-for="Staff.Email" type="email" class="form-control" />
-                            </div>
-                            <div class="col-md-6">
-                                <label class="form-label">NID Number</label>
-                                <input asp-for="Staff.NID" class="form-control" />
+                        <div class="form-section">
+                            <div class="form-section-title"><i class="bi bi-person-badge"></i>Personal Information</div>
+                            <div class="row g-3">
+                                <div class="col-md-6">
+                                    <label class="form-label">First Name <span class="text-danger">*</span></label>
+                                    <input asp-for="Staff.FirstName" class="form-control" required />
+                                </div>
+                                <div class="col-md-6">
+                                    <label class="form-label">Last Name <span class="text-danger">*</span></label>
+                                    <input asp-for="Staff.LastName" class="form-control" required />
+                                </div>
+                                <div class="col-md-6">
+                                    <label class="form-label">Phone</label>
+                                    <input asp-for="Staff.Phone" data-phone class="form-control" placeholder="01XXXXXXXXX" inputmode="numeric" maxlength="11" pattern="0[0-9]{10}" title="11 digits, starting with 0" autocomplete="off" />
+                                </div>
+                                <div class="col-md-6">
+                                    <label class="form-label">Email</label>
+                                    <input asp-for="Staff.Email" type="email" class="form-control" />
+                                </div>
+                                <div class="col-md-6">
+                                    <label class="form-label">NID Number</label>
+                                    <input asp-for="Staff.NID" class="form-control" />
+                                </div>
                             </div>
                         </div>
-                    </div>
-                </div>
 
-                <div class="card mb-3">
-                    <div class="card-header"><i class="bi bi-briefcase me-2 text-primary"></i>Job Information</div>
-                    <div class="card-body">
-                        <div class="row g-3">
-                            <div class="col-md-6">
-                                <label class="form-label">Role <span class="text-danger">*</span></label>
-                                <select asp-for="Staff.RoleLookupId" id="staffRole" class="form-select" required>
-                                    <option value="">— Select Role —</option>
-                                    @foreach (var r in Model.StaffRoles)
-                                    {
-                                        <option value="@r.Id">@r.Name</option>
-                                    }
-                                </select>
-                            </div>
-                            <div class="col-md-6">
-                                <label class="form-label">Department</label>
-                                <input asp-for="Staff.Department" class="form-control" placeholder="e.g. Pathology" />
-                            </div>
-                            <div class="col-md-6">
-                                <label class="form-label">Joining Date <span class="text-danger">*</span></label>
-                                <input asp-for="Staff.JoiningDate" type="date" class="form-control" required />
-                            </div>
-                            <div class="col-md-6">
-                                <label class="form-label">Basic Salary (৳) <span class="text-danger">*</span></label>
-                                <input asp-for="Staff.BasicSalary" type="number" step="0.01" class="form-control" required />
+                        <div class="form-section">
+                            <div class="form-section-title"><i class="bi bi-briefcase"></i>Job Information</div>
+                            <div class="row g-3">
+                                <div class="col-md-6">
+                                    <label class="form-label">Role <span class="text-danger">*</span></label>
+                                    <select asp-for="Staff.RoleLookupId" id="staffRole" class="form-select" required>
+                                        <option value="">— Select Role —</option>
+                                        @foreach (var r in Model.StaffRoles)
+                                        {
+                                            <option value="@r.Id">@r.Name</option>
+                                        }
+                                    </select>
+                                </div>
+                                <div class="col-md-6">
+                                    <label class="form-label">Department</label>
+                                    <input asp-for="Staff.Department" class="form-control" placeholder="e.g. Pathology" />
+                                </div>
+                                <div class="col-md-6">
+                                    <label class="form-label">Joining Date <span class="text-danger">*</span></label>
+                                    <input asp-for="Staff.JoiningDate" type="date" class="form-control" required />
+                                </div>
+                                <div class="col-md-6">
+                                    <label class="form-label">Basic Salary (৳) <span class="text-danger">*</span></label>
+                                    <input asp-for="Staff.BasicSalary" type="number" step="0.01" class="form-control" required />
+                                </div>
                             </div>
                         </div>
-                    </div>
-                </div>
 
-                <div class="@(Model.IsDoctorRole ? "" : "d-none")" id="doctorPickerWrap">
-                    <partial name="_DoctorPicker" model="Model.DoctorPicker" />
-                </div>
+                        <div class="@(Model.IsDoctorRole ? "form-section" : "d-none")" id="doctorPickerWrap">
+                            <partial name="_DoctorPicker" model="Model.DoctorPicker" />
+                        </div>
 
-                <div class="card mb-3">
-                    <div class="card-header d-flex align-items-center justify-content-between">
-                        <span><i class="bi bi-shield-lock me-2 text-primary"></i>Login Account</span>
-                        <span class="badge bg-primary bg-opacity-10 text-primary fw-semibold" style="font-size:11px;">Required</span>
-                    </div>
-                    <div class="card-body">
-                        <div class="row g-3">
-                            <div class="col-md-6">
-                                <label class="form-label" for="loginUserName">Username <span class="text-danger">*</span></label>
-                                <input asp-for="LoginUserName" id="loginUserName" class="form-control" placeholder="e.g. rahim.ahmed" autocomplete="off" required />
-                                <div class="form-text">Used by this staff member to sign in.</div>
+                        <div class="form-section">
+                            <div class="form-section-title">
+                                <i class="bi bi-shield-lock"></i>Login Account
+                                <span class="badge bg-primary bg-opacity-10 text-primary ms-auto">Required</span>
                             </div>
-                            <div class="col-md-6">
-                                <label class="form-label" for="loginPassword">Password <span class="text-danger">*</span></label>
-                                <input asp-for="LoginPassword" id="loginPassword" type="password" class="form-control" minlength="6" placeholder="Minimum 6 characters" autocomplete="new-password" required />
-                                <div class="form-text">Staff can change their password anytime from My Profile.</div>
+                            <div class="row g-3">
+                                <div class="col-md-6">
+                                    <label class="form-label" for="loginUserName">Username <span class="text-danger">*</span></label>
+                                    <input asp-for="LoginUserName" id="loginUserName" class="form-control" placeholder="e.g. rahim.ahmed" autocomplete="off" required />
+                                    <div class="form-text">Used by this staff member to sign in.</div>
+                                </div>
+                                <div class="col-md-6">
+                                    <label class="form-label" for="loginPassword">Password <span class="text-danger">*</span></label>
+                                    <input asp-for="LoginPassword" id="loginPassword" type="password" class="form-control" minlength="6" placeholder="Minimum 6 characters" autocomplete="new-password" required />
+                                    <div class="form-text">Staff can change their password anytime from My Profile.</div>
+                                </div>
                             </div>
                         </div>
-                    </div>
-                </div>
 
-                <div class="d-flex gap-2">
-                    <button type="submit" class="btn btn-primary px-4">
-                        <i class="bi bi-check-circle me-1"></i>Save Staff
-                    </button>
-                    <a href="/HR/HRStaffList" class="btn btn-outline-secondary px-4">
-                        <i class="bi bi-x-circle me-1"></i>Cancel
-                    </a>
+                        <div class="form-actions">
+                            <button type="submit" class="btn btn-primary px-4">
+                                <i class="bi bi-check-circle me-1"></i>Save Staff
+                            </button>
+                            <a href="/HR/HRStaffList" class="btn btn-outline-secondary px-4">
+                                <i class="bi bi-x-circle me-1"></i>Cancel
+                            </a>
+                        </div>
+                    </div>
                 </div>
             </form>
         </div>

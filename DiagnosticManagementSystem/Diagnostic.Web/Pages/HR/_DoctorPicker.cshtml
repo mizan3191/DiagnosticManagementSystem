@@ -1,54 +1,49 @@
 @model Diagnostic.Web.Pages.HR.DoctorPickerVm
 @{
-    var accentText = Model.IsEdit ? "text-warning" : "text-primary";
     var badgeClass = Model.IsEdit
         ? "bg-warning bg-opacity-10 text-warning"
         : "bg-primary bg-opacity-10 text-primary";
 }
 
-<div class="card mb-3">
-    <div class="card-header d-flex align-items-center justify-content-between">
-        <span><i class="bi bi-heart-pulse me-2 @accentText"></i>Doctor Information</span>
-        <span class="badge @badgeClass fw-semibold" style="font-size:11px;">Doctor Role</span>
+<div class="form-section-title">
+    <i class="bi bi-heart-pulse"></i>Doctor Information
+    <span class="badge @badgeClass ms-auto">Doctor Role</span>
+</div>
+<div class="row g-3">
+    <div class="col-12">
+        <label class="form-label" for="Staff_CurrentWorkplace">
+            Currently Working At <span class="text-muted fw-normal">(Hospital / Organization)</span>
+        </label>
+        <input type="text" id="Staff_CurrentWorkplace" name="Staff.CurrentWorkplace" value="@Model.CurrentWorkplace"
+               class="form-control" maxlength="200" placeholder="e.g. Dhaka Medical College Hospital" />
     </div>
-    <div class="card-body">
-        <div class="row g-3">
-            <div class="col-12">
-                <label class="form-label" for="Staff_CurrentWorkplace">
-                    Currently Working At <span class="text-muted fw-normal">(Hospital / Organization)</span>
-                </label>
-                <input type="text" id="Staff_CurrentWorkplace" name="Staff.CurrentWorkplace" value="@Model.CurrentWorkplace"
-                       class="form-control" maxlength="200" placeholder="e.g. Dhaka Medical College Hospital" />
-            </div>
-            <div class="col-md-6">
-                <label class="form-label" for="Staff_Designation">Designation</label>
-                <input type="text" id="Staff_Designation" name="Staff.Designation" value="@Model.Designation"
-                       class="form-control" maxlength="200" placeholder="e.g. Consultant, Associate Professor" />
-            </div>
-            <div class="col-md-6">
-                <label class="form-label" for="Staff_Specialization">Specialist / Specialization</label>
-                <input type="text" id="Staff_Specialization" name="Staff.Specialization" value="@Model.Specialization"
-                       class="form-control" maxlength="200" placeholder="e.g. Cardiology, Medicine, Gynaecology" />
-            </div>
-            <div class="col-md-6">
-                <label class="form-label" for="Staff_Degree">Degree / Qualifications</label>
-                <input type="text" id="Staff_Degree" name="Staff.Degree" value="@Model.Degree"
-                       class="form-control" maxlength="200" placeholder="e.g. MBBS, FCPS (Medicine)" />
-            </div>
-            <div class="col-md-6">
-                <label class="form-label" for="Staff_BMDCRegNo">
-                    BMDC Reg. No. <span class="text-muted fw-normal">(optional)</span>
-                </label>
-                <input type="text" id="Staff_BMDCRegNo" name="Staff.BMDCRegNo" value="@Model.BMDCRegNo"
-                       class="form-control" maxlength="50" placeholder="e.g. A-12345" />
-            </div>
-        </div>
+    <div class="col-md-6">
+        <label class="form-label" for="Staff_Designation">Designation</label>
+        <input type="text" id="Staff_Designation" name="Staff.Designation" value="@Model.Designation"
+               class="form-control" maxlength="200" placeholder="e.g. Consultant, Associate Professor" />
+    </div>
+    <div class="col-md-6">
+        <label class="form-label" for="Staff_Specialization">Specialist / Specialization</label>
+        <input type="text" id="Staff_Specialization" name="Staff.Specialization" value="@Model.Specialization"
+               class="form-control" maxlength="200" placeholder="e.g. Cardiology, Medicine, Gynaecology" />
+    </div>
+    <div class="col-md-6">
+        <label class="form-label" for="Staff_Degree">Degree / Qualifications</label>
+        <input type="text" id="Staff_Degree" name="Staff.Degree" value="@Model.Degree"
+               class="form-control" maxlength="200" placeholder="e.g. MBBS, FCPS (Medicine)" />
+    </div>
+    <div class="col-md-6">
+        <label class="form-label" for="Staff_BMDCRegNo">
+            BMDC Reg. No. <span class="text-muted fw-normal">(optional)</span>
+        </label>
+        <input type="text" id="Staff_BMDCRegNo" name="Staff.BMDCRegNo" value="@Model.BMDCRegNo"
+               class="form-control" maxlength="50" placeholder="e.g. A-12345" />
     </div>
 </div>
 
 <script>
     (function () {
-        // Only doctors need the Doctor Information card: toggle it from the Role dropdown
+        // Only doctors need the Doctor Information section: toggle it from the Role dropdown
         var role = document.getElementById('staffRole');
         function isDoctorRole() {
             if (!role) return false;
@@ -59,8 +54,12 @@
         function toggleRole() {
             var wrap = document.getElementById('doctorPickerWrap');
             if (!wrap || !role) return;
-            if (isDoctorRole()) wrap.classList.remove('d-none');
-            else wrap.classList.add('d-none');
+            if (isDoctorRole()) {
+                wrap.classList.remove('d-none');
+                wrap.classList.add('form-section');
+            } else {
+                wrap.classList.add('d-none');
+            }
         }
         if (role) role.addEventListener('change', toggleRole);
         toggleRole();

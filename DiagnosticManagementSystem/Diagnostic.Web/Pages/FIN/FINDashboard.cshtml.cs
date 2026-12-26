@@ -9,23 +9,35 @@ namespace Diagnostic.Web.Pages.FIN
     public class FINDashboardModel(IFINTransaction transMangr, IFINExpense expenseMangr, IDbLogger logger) : SecurityPage
     {
         protected override string ModuleKey => SecurityModules.Finance;
-        public FIN_DailySummaryDTO DailySummary { get; set; } = new();
-        public IList<FIN_ExpenseListDTO> TodayExpenses { get; set; } = new List<FIN_ExpenseListDTO>();
-        public IList<FIN_MonthlySummaryDTO> MonthlySummary { get; set; } = new List<FIN_MonthlySummaryDTO>();
-        public DateTime SelectedDate { get; set; } = DateTime.Today;
+        public FIN_RangeSummaryDTO Summary { get; set; } = new();
+        public IList<FIN_ExpenseListDTO> Expenses { get; set; } = new List<FIN_ExpenseListDTO>();
+        public IList<FIN_DailySummaryDTO> DailyBreakdown { get; set; } = new List<FIN_DailySummaryDTO>();
+        public DateTime FromDate { get; set; } = DateTime.Today.AddDays(-6);
+        public DateTime ToDate { get; set; } = DateTime.Today;
+        public int DayCount => (ToDate.Date - FromDate.Date).Days + 1;
 
         private readonly IFINTransaction m_Trans = transMangr;
         private readonly IFINExpense m_Expense = expenseMangr;
         private readonly IDbLogger m_Log = logger;
 
-        public void OnGet(DateTime? date)
+        public void OnGet(DateTime? fromDate, DateTime? toDate)
         {
             try
             {
-                SelectedDate = date ?? DateTime.Today;
-                DailySummary = m_Trans.GetDailySummary(SelectedDate);
-                TodayExpenses = m_Expense.GetExpenses_ByDate(SelectedDate);
-                MonthlySummary = m_Trans.GetMonthlySummary(SelectedDate.Month, SelectedDate.Year);
+                var today = DateTime.Today;
+                var to = (toDate ?? today).Date;
+                var from = (fromDate ?? to.AddDays(-6)).Date;
+                if (from > to)
+                {
+                    (from, to) = (to, from);
+                }
+
+                FromDate = from;
+                ToDate = to;
+
+                Summary = m_Trans.GetRangeSummary(FromDate, ToDate);
+                Expenses = m_Expense.GetExpenses_ByRange(FromDate, ToDate);
+                DailyBreakdown = m_Trans.GetDailySummaries(FromDate, ToDate);
             }
             catch (Exception ex)
             {

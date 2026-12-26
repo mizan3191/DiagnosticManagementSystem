@@ -68,82 +68,83 @@
 
         <div class="row g-3">
             <div class="col-lg-8">
-                <div class="card mb-3">
-                    <div class="card-header"><i class="bi bi-person-lines-fill me-2 text-primary"></i>Patient &amp; Doctor</div>
+                <div class="card form-card">
+                    <div class="card-header"><i class="bi bi-calendar-plus me-2 text-primary"></i>Appointment Details</div>
                     <div class="card-body">
-                        <div class="row g-3">
-                            <div class="col-md-6">
-                                <label class="form-label">Patient <span class="text-danger">*</span></label>
-                                <select asp-for="PatientId" class="form-select" required>
-                                    <option value="0">— Select Patient —</option>
-                                    @foreach (var pt in Model.PatientList)
-                                    {
-                                        <option value="@pt.Id">@pt.PatientCode — @pt.FullName (@pt.Phone)</option>
-                                    }
-                                </select>
-                            </div>
-                            <div class="col-md-6">
-                                <label class="form-label">Doctor <span class="text-danger">*</span></label>
-                                <select asp-for="DoctorId" id="doctorSelect" class="form-select" required>
-                                    <option value="0">— Select Doctor —</option>
-                                    @foreach (var doc in Model.DoctorList)
-                                    {
-                                        <option value="@doc.Id">Dr. @doc.FullName — @(doc.Specialization ?? "General")</option>
-                                    }
-                                </select>
-                            </div>
-                            <div class="col-md-5">
-                                <label class="form-label">Appointment Date <span class="text-danger">*</span></label>
-                                <input asp-for="AppointmentDate" id="dateInput" type="date" class="form-control" required min="@DateTime.Today.ToString("yyyy-MM-dd")" />
-                            </div>
-                            <div class="col-md-7">
-                                <label class="form-label">Booking Type</label>
-                                <div class="booking-type" id="bookingType">
-                                    <label id="lblSlot" class="@(Model.IsWalkIn ? "" : "active")">
-                                        <input type="radio" asp-for="IsWalkIn" value="false" id="typeSlot" />
-                                        <span>Fixed slot<small>Reserves one time slot</small></span>
-                                    </label>
-                                    <label id="lblWalkIn" class="@(Model.IsWalkIn ? "active" : "")">
-                                        <input type="radio" asp-for="IsWalkIn" value="true" id="typeWalkIn" />
-                                        <span>Without slot (walk-in)<small>No slot blocked, can be given to another patient</small></span>
-                                    </label>
+                        <div class="form-section">
+                            <div class="form-section-title"><i class="bi bi-person-lines-fill"></i>Patient &amp; Doctor</div>
+                            <div class="row g-3">
+                                <div class="col-md-6">
+                                    <label class="form-label">Patient <span class="text-danger">*</span></label>
+                                    <select asp-for="PatientId" class="form-select" required>
+                                        <option value="0">— Select Patient —</option>
+                                        @foreach (var pt in Model.PatientList)
+                                        {
+                                            <option value="@pt.Id">@pt.PatientCode — @pt.FullName (@pt.Phone)</option>
+                                        }
+                                    </select>
+                                </div>
+                                <div class="col-md-6">
+                                    <label class="form-label">Doctor <span class="text-danger">*</span></label>
+                                    <select asp-for="DoctorId" id="doctorSelect" class="form-select" required>
+                                        <option value="0">— Select Doctor —</option>
+                                        @foreach (var doc in Model.DoctorList)
+                                        {
+                                            <option value="@doc.Id">Dr. @doc.FullName — @(doc.Specialization ?? "General")</option>
+                                        }
+                                    </select>
+                                </div>
+                                <div class="col-md-5">
+                                    <label class="form-label">Appointment Date <span class="text-danger">*</span></label>
+                                    <input asp-for="AppointmentDate" id="dateInput" type="date" class="form-control" required min="@DateTime.Today.ToString("yyyy-MM-dd")" />
+                                </div>
+                                <div class="col-md-7">
+                                    <label class="form-label">Booking Type</label>
+                                    <div class="booking-type" id="bookingType">
+                                        <label id="lblSlot" class="@(Model.IsWalkIn ? "" : "active")">
+                                            <input type="radio" asp-for="IsWalkIn" value="false" id="typeSlot" />
+                                            <span>Fixed slot<small>Reserves one time slot</small></span>
+                                        </label>
+                                        <label id="lblWalkIn" class="@(Model.IsWalkIn ? "active" : "")">
+                                            <input type="radio" asp-for="IsWalkIn" value="true" id="typeWalkIn" />
+                                            <span>Without slot (walk-in)<small>No slot blocked, can be given to another patient</small></span>
+                                        </label>
+                                    </div>
+                                </div>
+                                <div class="col-12">
+                                    <label class="form-label">Notes</label>
+                                    <textarea asp-for="Notes" class="form-control" rows="2" placeholder="Chief complaint or any notes..."></textarea>
                                 </div>
                             </div>
-                            <div class="col-12">
-                                <label class="form-label">Notes</label>
-                                <textarea asp-for="Notes" class="form-control" rows="2" placeholder="Chief complaint or any notes..."></textarea>
+                        </div>
+
+                        <div class="form-section" id="slotCard">
+                            <div class="form-section-title">
+                                <i class="bi bi-clock-history"></i>Available Slots
+                                <span class="text-muted ms-auto" id="slotMeta" style="font-size:12px;font-weight:400;letter-spacing:0;text-transform:none;"></span>
+                            </div>
+                            <div class="slot-legend mb-3">
+                                <span><i style="background:#fff;border-color:#dbe3ec;"></i> Available</span>
+                                <span><i style="background:#2563eb;border-color:#2563eb;"></i> Selected</span>
+                                <span><i style="background:#fef2f2;border-color:#fecaca;"></i> Already booked</span>
+                                <span><i style="background:#f8fafc;border-color:#e2e8f0;"></i> Passed</span>
+                            </div>
+                            <div id="slotArea">
+                                <div class="text-muted small">Select a doctor and date to see the available slots.</div>
                             </div>
                         </div>
-                    </div>
-                </div>
 
-                <div class="card mb-3" id="slotCard">
-                    <div class="card-header d-flex justify-content-between align-items-center flex-wrap gap-2">
-                        <span><i class="bi bi-clock-history me-2 text-primary"></i>Available Slots</span>
-                        <span class="text-muted" id="slotMeta" style="font-size:12px;font-weight:400;"></span>
-                    </div>
-                    <div class="card-body">
-                        <div class="slot-legend mb-3">
-                            <span><i style="background:#fff;border-color:#dbe3ec;"></i> Available</span>
-                            <span><i style="background:#2563eb;border-color:#2563eb;"></i> Selected</span>
-                            <span><i style="background:#fef2f2;border-color:#fecaca;"></i> Already booked</span>
-                            <span><i style="background:#f8fafc;border-color:#e2e8f0;"></i> Passed</span>
-                        </div>
-                        <div id="slotArea">
-                            <div class="text-muted small">Select a doctor and date to see the available slots.</div>
+                        <div class="alert alert-info d-none mb-0" id="walkInInfo">
+                            <i class="bi bi-info-circle me-1"></i>
+                            <strong>Without slot (walk-in):</strong> no time slot is reserved for this patient, so every slot of the day stays
+                            open for other patients. Use this when the patient arrives late or without a fixed time.
                         </div>
                     </div>
-                </div>
-
-                <div class="alert alert-info d-none" id="walkInInfo">
-                    <i class="bi bi-info-circle me-1"></i>
-                    <strong>Without slot (walk-in):</strong> no time slot is reserved for this patient, so every slot of the day stays
-                    open for other patients. Use this when the patient arrives late or without a fixed time.
                 </div>
             </div>
 
             <div class="col-lg-4">
-                <div class="card mb-3">
+                <div class="card form-card">
                     <div class="card-header"><i class="bi bi-cash-coin me-2 text-success"></i>Appointment Fee</div>
                     <div class="card-body">
                         <div class="fee-row">
@@ -192,17 +193,15 @@
                         <div class="mt-2 d-none" id="freeBadge">
                             <span class="badge bg-success w-100 py-2" style="font-size:12.5px;"><i class="bi bi-heart-fill me-1"></i>FREE APPOINTMENT</span>
                         </div>
-                    </div>
-                </div>
 
-                <div class="card">
-                    <div class="card-body d-grid gap-2">
-                        <button type="submit" class="btn btn-primary" id="bookBtn">
-                            <i class="bi bi-check-circle me-1"></i>Book Appointment
-                        </button>
-                        <a href="/APT/APTAppointmentList" class="btn btn-outline-secondary">
-                            <i class="bi bi-x-circle me-1"></i>Cancel
-                        </a>
+                        <div class="form-actions-stack">
+                            <button type="submit" class="btn btn-primary" id="bookBtn">
+                                <i class="bi bi-check-circle me-1"></i>Book Appointment
+                            </button>
+                            <a href="/APT/APTAppointmentList" class="btn btn-outline-secondary">
+                                <i class="bi bi-x-circle me-1"></i>Cancel
+                            </a>
+                        </div>
                     </div>
                 </div>
             </div>

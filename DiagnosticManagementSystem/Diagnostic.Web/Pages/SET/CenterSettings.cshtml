@@ -27,88 +27,102 @@
         @Html.AntiForgeryToken()
         <div class="row g-3">
             <div class="col-lg-8">
-                <div class="card mb-3">
-                    <div class="card-header"><i class="bi bi-card-heading me-2 text-primary"></i>Letterhead Header</div>
+                <div class="card form-card">
+                    <div class="card-header"><i class="bi bi-building-gear me-2 text-primary"></i>Center Settings</div>
                     <div class="card-body">
-                        <div class="row g-3">
-                            <div class="col-md-7">
-                                <label class="form-label">Center Name <span class="text-danger">*</span></label>
-                                <input asp-for="Settings.CenterName" class="form-control" required placeholder="e.g. City Diagnostic Center" />
-                            </div>
-                            <div class="col-md-5">
-                                <label class="form-label">Tagline / Second Line</label>
-                                <input asp-for="Settings.Tagline" class="form-control" placeholder="e.g. Diagnostic &amp; Consultation Center" />
-                            </div>
-                            <div class="col-md-4">
-                                <label class="form-label">Regd. No.</label>
-                                <input asp-for="Settings.RegNo" class="form-control" placeholder="e.g. XXXX54826XX" />
-                            </div>
-                            <div class="col-md-8">
-                                <label class="form-label">Address</label>
-                                <input asp-for="Settings.Address" class="form-control" placeholder="e.g. 123, Main Road, Dhaka" />
-                            </div>
-                            <div class="col-md-4">
-                                <label class="form-label">Phone</label>
-                                <input asp-for="Settings.Phone" data-phone class="form-control" placeholder="01XXXXXXXXX" inputmode="numeric" maxlength="11" pattern="0[0-9]{10}" title="11 digits, starting with 0" autocomplete="off" />
-                            </div>
-                            <div class="col-md-4">
-                                <label class="form-label">Email</label>
-                                <input asp-for="Settings.Email" type="email" class="form-control" placeholder="e.g. info@yourcenter.com" />
-                            </div>
-                            <div class="col-md-4">
-                                <label class="form-label">Website</label>
-                                <input asp-for="Settings.Website" class="form-control" placeholder="e.g. www.yourcenter.com" />
+                        <div class="form-section">
+                            <div class="form-section-title"><i class="bi bi-card-heading"></i>Letterhead Header</div>
+                            <div class="row g-3">
+                                <div class="col-md-7">
+                                    <label class="form-label">Center Name <span class="text-danger">*</span></label>
+                                    <input asp-for="Settings.CenterName" class="form-control" required placeholder="e.g. City Diagnostic Center" />
+                                </div>
+                                <div class="col-md-5">
+                                    <label class="form-label">Tagline / Second Line</label>
+                                    <input asp-for="Settings.Tagline" class="form-control" placeholder="e.g. Diagnostic &amp; Consultation Center" />
+                                </div>
+                                <div class="col-md-4">
+                                    <label class="form-label">Regd. No.</label>
+                                    <input asp-for="Settings.RegNo" class="form-control" placeholder="e.g. XXXX54826XX" />
+                                </div>
+                                <div class="col-md-8">
+                                    <label class="form-label">Address</label>
+                                    <input asp-for="Settings.Address" class="form-control" placeholder="e.g. 123, Main Road, Dhaka" />
+                                </div>
+                                <div class="col-md-4">
+                                    <label class="form-label">Phone</label>
+                                    <input asp-for="Settings.Phone" data-phone class="form-control" placeholder="01XXXXXXXXX" inputmode="numeric" maxlength="11" pattern="0[0-9]{10}" title="11 digits, starting with 0" autocomplete="off" />
+                                </div>
+                                <div class="col-md-4">
+                                    <label class="form-label">Email</label>
+                                    <input asp-for="Settings.Email" type="email" class="form-control" placeholder="e.g. info@yourcenter.com" />
+                                </div>
+                                <div class="col-md-4">
+                                    <label class="form-label">Website</label>
+                                    <input asp-for="Settings.Website" class="form-control" placeholder="e.g. www.yourcenter.com" />
+                                </div>
                             </div>
                         </div>
-                    </div>
-                </div>
 
-                <div class="card mb-3">
-                    <div class="card-header"><i class="bi bi-pen me-2 text-primary"></i>Signatures (Report Footer)</div>
-                    <div class="card-body">
-                        <div class="row g-3">
-                            <div class="col-md-6">
-                                <label class="form-label">Lab Incharge — Name</label>
-                                <input asp-for="Settings.LabInchargeName" class="form-control" placeholder="e.g. Mr. Sachin Sharma" />
-                            </div>
-                            <div class="col-md-6">
-                                <label class="form-label">Lab Incharge — Designation / Qualification</label>
-                                <input asp-for="Settings.LabInchargeDesignation" class="form-control" placeholder="e.g. DMLT, Lab Incharge" />
-                            </div>
-                            <div class="col-md-6">
-                                <label class="form-label">Pathologist — Name</label>
-                                <input asp-for="Settings.PathologistName" class="form-control" placeholder="e.g. Dr. A. K. Asthana" />
-                            </div>
-                            <div class="col-md-6">
-                                <label class="form-label">Pathologist — Designation / Qualification</label>
-                                <input asp-for="Settings.PathologistDesignation" class="form-control" placeholder="e.g. MBBS, MD Pathologist" />
+                        <div class="form-section">
+                            <div class="form-section-title"><i class="bi bi-pen"></i>Signatures (Report Footer)</div>
+                            <div class="row g-3">
+                                <div class="col-md-6">
+                                    <label class="form-label">Lab Incharge — Name</label>
+                                    <input asp-for="Settings.LabInchargeName" class="form-control" placeholder="e.g. Mr. Sachin Sharma" />
+                                </div>
+                                <div class="col-md-6">
+                                    <label class="form-label">Lab Incharge — Designation / Qualification</label>
+                                    <input asp-for="Settings.LabInchargeDesignation" class="form-control" placeholder="e.g. DMLT, Lab Incharge" />
+                                </div>
+                                <div class="col-md-6">
+                                    <label class="form-label">Pathologist — Name</label>
+                                    <input asp-for="Settings.PathologistName" class="form-control" placeholder="e.g. Dr. A. K. Asthana" />
+                                </div>
+                                <div class="col-md-6">
+                                    <label class="form-label">Pathologist — Designation / Qualification</label>
+                                    <input asp-for="Settings.PathologistDesignation" class="form-control" placeholder="e.g. MBBS, MD Pathologist" />
+                                </div>
                             </div>
                         </div>
-                    </div>
-                </div>
 
-                <div class="card mb-3">
-                    <div class="card-header"><i class="bi bi-layout-text-window-reverse me-2 text-primary"></i>Page Footer</div>
-                    <div class="card-body">
-                        <div class="row g-3">
-                            <div class="col-md-6">
-                                <label class="form-label">Footer Note (bold line)</label>
-                                <input asp-for="Settings.FooterNote" class="form-control" placeholder="e.g. NOT VALID FOR MEDICO LEGAL PURPOSE" />
-                            </div>
-                            <div class="col-md-6">
-                                <label class="form-label">Work Timings</label>
-                                <input asp-for="Settings.WorkTimings" class="form-control" placeholder="e.g. Monday to Sunday, 8 am to 8 pm" />
-                            </div>
-                            <div class="col-12">
-                                <label class="form-label">Report Disclaimer</label>
-                                <textarea asp-for="Settings.Disclaimer" class="form-control" rows="3" placeholder="Small disclaimer text printed at the bottom of every page"></textarea>
-                            </div>
-                            <div class="col-12">
-                                <label class="form-label">Money Receipt Footer Text</label>
-                                <textarea asp-for="Settings.ReceiptNote" class="form-control" rows="2" placeholder="e.g. This is a computer generated money receipt. Please keep it for future reference."></textarea>
-                                <div class="form-text">Printed instead of the report disclaimer at the bottom of money receipts.</div>
+                        <div class="form-section">
+                            <div class="form-section-title"><i class="bi bi-layout-text-window-reverse"></i>Page Footer</div>
+                            <div class="row g-3">
+                                <div class="col-md-6">
+                                    <label class="form-label">Footer Note (bold line)</label>
+                                    <input asp-for="Settings.FooterNote" class="form-control" placeholder="e.g. NOT VALID FOR MEDICO LEGAL PURPOSE" />
+                                </div>
+                                <div class="col-md-6">
+                                    <label class="form-label">Work Timings</label>
+                                    <input asp-for="Settings.WorkTimings" class="form-control" placeholder="e.g. Monday to Sunday, 8 am to 8 pm" />
+                                </div>
+                                <div class="col-12">
+                                    <label class="form-label">Report Disclaimer</label>
+                                    <textarea asp-for="Settings.Disclaimer" class="form-control" rows="3" placeholder="Small disclaimer text printed at the bottom of every page"></textarea>
+                                </div>
+                                <div class="col-12">
+                                    <label class="form-label">Money Receipt Footer Text</label>
+                                    <textarea asp-for="Settings.ReceiptNote" class="form-control" rows="2" placeholder="e.g. This is a computer generated money receipt. Please keep it for future reference."></textarea>
+                                    <div class="form-text">Printed instead of the report disclaimer at the bottom of money receipts.</div>
+                                </div>
                             </div>
                         </div>
+
+                        <div class="form-actions">
+                            <button type="submit" class="btn btn-primary px-4">
+                                <i class="bi bi-check-circle me-1"></i>Save Settings
+                            </button>
+                            <a href="/" class="btn btn-outline-secondary px-4">
+                                <i class="bi bi-x-circle me-1"></i>Cancel
+                            </a>
+                        </div>
+                        @if (Model.Settings.UpdatedOn.HasValue)
+                        {
+                            <div class="text-muted mt-2" style="font-size:11.5px;">
+                                Last updated @Model.Settings.UpdatedOn.Value.ToString("dd MMM yyyy, hh:mm tt") by @Model.Settings.UpdatedBy
+                            </div>
+                        }
                     </div>
                 </div>
             </div>
@@ -151,16 +165,6 @@
                         <p class="mb-0 text-muted">Signature names, work timings, footer note and disclaimer are printed in the page footer.</p>
                     </div>
                 </div>
-
-                <button type="submit" class="btn btn-primary w-100">
-                    <i class="bi bi-check-circle me-1"></i>Save Settings
-                </button>
-                @if (Model.Settings.UpdatedOn.HasValue)
-                {
-                    <div class="text-muted text-center mt-2" style="font-size:11.5px;">
-                        Last updated @Model.Settings.UpdatedOn.Value.ToString("dd MMM yyyy, hh:mm tt") by @Model.Settings.UpdatedBy
-                    </div>
-                }
             </div>
         </div>
     </form>

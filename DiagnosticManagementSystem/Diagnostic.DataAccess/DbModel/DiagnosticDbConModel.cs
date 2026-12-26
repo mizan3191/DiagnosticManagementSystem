@@ -94,6 +94,7 @@ namespace Diagnostic.DataAccess
             modelBuilder.Entity<FIN_ExpenseListDTO>().HasNoKey().ToView("FIN_ExpenseListDTO");
             modelBuilder.Entity<FIN_DailySummaryDTO>().HasNoKey().ToView("FIN_DailySummaryDTO");
             modelBuilder.Entity<FIN_MonthlySummaryDTO>().HasNoKey().ToView("FIN_MonthlySummaryDTO");
+            modelBuilder.Entity<FIN_RangeSummaryDTO>().HasNoKey().ToView("FIN_RangeSummaryDTO");
             modelBuilder.Entity<PT_PatientCodeDTO>().HasNoKey().ToView("PT_PatientCodeDTO");
             modelBuilder.Entity<BIL_InvoiceNoDTO>().HasNoKey().ToView("BIL_InvoiceNoDTO");
             modelBuilder.Entity<LAB_OrderNoDTO>().HasNoKey().ToView("LAB_OrderNoDTO");

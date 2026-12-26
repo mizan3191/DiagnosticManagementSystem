@@ -138,10 +138,13 @@
                 <input type="hidden" asp-for="Report.Interpretation" id="reportInterpretationInput" />
 
                 <!-- Select Template -->
-                <div class="card mb-3">
-                    <div class="card-header"><i class="bi bi-clipboard me-2"></i>Select Patient, Test &amp; Template</div>
+                <div class="card form-card">
+                    <div class="card-header"><i class="bi bi-file-earmark-medical me-2 text-success"></i>Report Entry</div>
                     <div class="card-body">
-                        <div class="row g-3">
+                        <!-- Select Template -->
+                        <div class="form-section">
+                            <div class="form-section-title"><i class="bi bi-clipboard"></i>Select Patient, Test &amp; Template</div>
+                            <div class="row g-3">
                             <div class="col-md-6">
                                 <label class="form-label">Patient <span class="text-danger">*</span></label>
                                 <select asp-for="Report.PatientId" id="patientSelect" class="form-select" required onchange="applyPatientRanges()">
@@ -181,27 +184,23 @@
                                 <div id="patientInfoBox" class="text-muted" style="font-size:12.5px;"></div>
                             </div>
                         </div>
-                    </div>
-                </div>
-
-                <!-- Dynamic Fields -->
-                <div class="card mb-3" id="fieldsCard" style="display:none;">
-                    <div class="card-header"><i class="bi bi-input-cursor-text me-2"></i>Report Values</div>
-                    <div class="card-body">
-                        <div id="dynamicFields" class="row g-3">
-                            <!-- Populated by JS from template fields -->
                         </div>
-                    </div>
-                </div>
 
-                <!-- Interpretation / Comments -->
-                <div class="card mb-3" id="notesCard">
-                    <div class="card-header">
-                        <i class="bi bi-chat-left-text me-2"></i>Interpretation / Comments
-                        <small class="text-muted fw-normal ms-1">(optional — printed in the grey box under the result table)</small>
-                    </div>
-                    <div class="card-body">
-                        <div class="notes-toolbar" role="toolbar" aria-label="Text formatting">
+                        <!-- Dynamic Fields -->
+                        <div class="form-section" id="fieldsCard" style="display:none;">
+                            <div class="form-section-title"><i class="bi bi-input-cursor-text"></i>Report Values</div>
+                            <div id="dynamicFields" class="row g-3">
+                                <!-- Populated by JS from template fields -->
+                            </div>
+                        </div>
+
+                        <!-- Interpretation / Comments -->
+                        <div class="form-section" id="notesCard">
+                            <div class="form-section-title">
+                                <i class="bi bi-chat-left-text"></i>Interpretation / Comments
+                                <span class="text-muted fw-normal" style="font-size:12px;text-transform:none;letter-spacing:0;">(optional — printed in the grey box under the result table)</span>
+                            </div>
+                            <div class="notes-toolbar" role="toolbar" aria-label="Text formatting">
                             <button type="button" class="notes-tool" data-cmd="bold" title="Bold (Ctrl+B)"><i class="bi bi-type-bold"></i></button>
                             <button type="button" class="notes-tool" data-cmd="italic" title="Italic (Ctrl+I)"><i class="bi bi-type-italic"></i></button>
                             <button type="button" class="notes-tool" data-cmd="underline" title="Underline (Ctrl+U)"><i class="bi bi-type-underline"></i></button>
@@ -213,63 +212,62 @@
                         </div>
                         <div id="notesEditor" class="notes-editor" contenteditable="true" role="textbox" aria-multiline="true"
                              data-placeholder="Write interpretation / comments... e.g. a bold heading, then bullet points"></div>
-                        <div class="form-text mt-2">
-                            Use the toolbar (or Ctrl+B) for <strong>bold</strong> text and bullet / numbered lists.
-                            The template's default comments load here automatically — edit or replace them for this report.
-                            Leave empty to print no comments box.
-                        </div>
-                    </div>
-                </div>
-
-                <!-- Report Images (ultrasound, X-ray, scan ...) -->
-                <div class="card mb-3" id="imagesCard">
-                    <div class="card-header">
-                        <i class="bi bi-images me-2"></i>Report Images
-                        <small class="text-muted fw-normal ms-1">(optional — ultrasound, X-ray, scan images printed under the report)</small>
-                    </div>
-                    <div class="card-body">
-                        <div class="mb-2 fw-semibold" style="font-size:12.5px;color:#475569;">Attached images</div>
-                        <div id="existingImagesWrap" class="mb-3">
-                            @if (Model.ExistingImages.Count > 0)
-                            {
-                                <div class="image-preview-grid">
-                                    @foreach (var img in Model.ExistingImages)
-                                    {
-                                        <div class="image-tile">
-                                            <a href="/RPT/RPTReportImage/@img.Id" target="_blank">
-                                                <img src="/RPT/RPTReportImage/@img.Id" alt="@(string.IsNullOrWhiteSpace(img.Caption) ? img.OriginalName : img.Caption)" />
-                                            </a>
-                                            @if (!string.IsNullOrWhiteSpace(img.Caption))
-                                            {
-                                                <div class="image-caption">@img.Caption</div>
-                                            }
-                                            <label class="image-remove">
-                                                <input type="checkbox" name="RemoveImageIds" value="@img.Id" /> Remove on save
-                                            </label>
-                                        </div>
-                                    }
-                                </div>
-                            }
-                            else
-                            {
-                                <div class="text-muted small">No images attached yet.</div>
-                            }
+                            <div class="form-text mt-2">
+                                Use the toolbar (or Ctrl+B) for <strong>bold</strong> text and bullet / numbered lists.
+                                The template's default comments load here automatically — edit or replace them for this report.
+                                Leave empty to print no comments box.
+                            </div>
                         </div>
 
-                        <label class="form-label" for="imageFilesInput">Add images</label>
-                        <input type="file" id="imageFilesInput" name="ImageFiles" class="form-control" accept="image/*" multiple onchange="onImageFilesChange(this)" />
-                        <div class="form-text">
-                            JPG, PNG, WEBP, GIF or BMP — up to 10 MB per image. You can select several images at once.
-                        </div>
-                        <div id="imagePreview" class="image-preview-grid mt-3"></div>
-                    </div>
-                </div>
+                        <!-- Report Images (ultrasound, X-ray, scan ...) -->
+                        <div class="form-section" id="imagesCard">
+                            <div class="form-section-title">
+                                <i class="bi bi-images"></i>Report Images
+                                <span class="text-muted fw-normal" style="font-size:12px;text-transform:none;letter-spacing:0;">(optional — ultrasound, X-ray, scan images printed under the report)</span>
+                            </div>
+                            <div class="mb-2 fw-semibold" style="font-size:12.5px;color:#475569;">Attached images</div>
+                            <div id="existingImagesWrap" class="mb-3">
+                                @if (Model.ExistingImages.Count > 0)
+                                {
+                                    <div class="image-preview-grid">
+                                        @foreach (var img in Model.ExistingImages)
+                                        {
+                                            <div class="image-tile">
+                                                <a href="/RPT/RPTReportImage/@img.Id" target="_blank">
+                                                    <img src="/RPT/RPTReportImage/@img.Id" alt="@(string.IsNullOrWhiteSpace(img.Caption) ? img.OriginalName : img.Caption)" />
+                                                </a>
+                                                @if (!string.IsNullOrWhiteSpace(img.Caption))
+                                                {
+                                                    <div class="image-caption">@img.Caption</div>
+                                                }
+                                                <label class="image-remove">
+                                                    <input type="checkbox" name="RemoveImageIds" value="@img.Id" /> Remove on save
+                                                </label>
+                                            </div>
+                                        }
+                                    </div>
+                                }
+                                else
+                                {
+                                    <div class="text-muted small">No images attached yet.</div>
+                                }
+                            </div>
 
-                <div class="d-flex gap-2">
-                    <button type="submit" class="btn btn-success px-4" id="submitBtn" disabled>
-                        <i class="bi bi-check-circle me-1"></i>Save Report
-                    </button>
-                    <a href="/RPT/RPTReportList" class="btn btn-outline-secondary px-4">Cancel</a>
+                            <label class="form-label" for="imageFilesInput">Add images</label>
+                            <input type="file" id="imageFilesInput" name="ImageFiles" class="form-control" accept="image/*" multiple onchange="onImageFilesChange(this)" />
+                            <div class="form-text">
+                                JPG, PNG, WEBP, GIF or BMP — up to 10 MB per image. You can select several images at once.
+                            </div>
+                            <div id="imagePreview" class="image-preview-grid mt-3"></div>
+                        </div>
+
+                        <div class="form-actions">
+                            <button type="submit" class="btn btn-success px-4" id="submitBtn" disabled>
+                                <i class="bi bi-check-circle me-1"></i>Save Report
+                            </button>
+                            <a href="/RPT/RPTReportList" class="btn btn-outline-secondary px-4">Cancel</a>
+                        </div>
+                    </div>
                 </div>
             </form>
         </div>

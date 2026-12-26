@@ -46,72 +46,73 @@
                 <input type="hidden" asp-for="Template.FieldsJson" id="fieldsJsonInput" />
                 <input type="hidden" asp-for="Template.ReferenceRangesJson" />
 
-                <div class="card mb-3">
-                    <div class="card-header"><i class="bi bi-info-circle me-2"></i>Template Info</div>
+                <div class="card form-card">
+                    <div class="card-header"><i class="bi bi-file-earmark-medical me-2 text-primary"></i>Template Details</div>
                     <div class="card-body">
-                        <div class="row g-3">
-                            <div class="col-md-6">
-                                <label class="form-label">Template Name <span class="text-danger">*</span></label>
-                                <input asp-for="Template.TemplateName" class="form-control" required placeholder="e.g. Complete Blood Count (CBC)" />
+                        <div class="form-section">
+                            <div class="form-section-title"><i class="bi bi-info-circle"></i>Template Info</div>
+                            <div class="row g-3">
+                                <div class="col-md-6">
+                                    <label class="form-label">Template Name <span class="text-danger">*</span></label>
+                                    <input asp-for="Template.TemplateName" class="form-control" required placeholder="e.g. Complete Blood Count (CBC)" />
+                                </div>
+                                <div class="col-md-6">
+                                    <label class="form-label">Associated Test <span class="text-danger">*</span></label>
+                                    <select asp-for="Template.TestId" class="form-select" required>
+                                        <option value="">— Select Test —</option>
+                                        @foreach (var t in Model.TestList)
+                                        {
+                                            <option value="@t.Id">@t.TestName (@t.TestCode)</option>
+                                        }
+                                    </select>
+                                </div>
                             </div>
-                            <div class="col-md-6">
-                                <label class="form-label">Associated Test <span class="text-danger">*</span></label>
-                                <select asp-for="Template.TestId" class="form-select" required>
-                                    <option value="">— Select Test —</option>
-                                    @foreach (var t in Model.TestList)
-                                    {
-                                        <option value="@t.Id">@t.TestName (@t.TestCode)</option>
-                                    }
-                                </select>
+                        </div>
+
+                        <div class="form-section">
+                            <div class="form-section-title">
+                                <i class="bi bi-list-ul"></i>Report Parameters &amp; Reference Values
+                                <span class="form-section-actions">
+                                    <button type="button" class="btn btn-sm btn-primary" onclick="addField()">
+                                        <i class="bi bi-plus-circle me-1"></i>Add Parameter
+                                    </button>
+                                </span>
+                            </div>
+                            <p class="text-muted mb-3" style="font-size:12.5px;">
+                                Add every parameter of this report. For each parameter set the normal (reference) value for each
+                                <strong>age group</strong> and <strong>sex</strong> — e.g. <em>Male, 18–120: 13–17</em>;
+                                <em>Female, 18–120: 12–15.5</em>; <em>Any, 2–5: 11–14</em>.
+                                Age is in completed years and both limits are inclusive. For text results (e.g. <em>Negative</em>)
+                                use the <strong>Text</strong> column instead of Normal min/max.
+                            </p>
+                            <div id="fieldsContainer">
+                                <!-- Fields rendered by JS -->
+                            </div>
+                            <p id="noFieldsMsg" class="text-muted text-center py-2">No parameters added yet. Click "Add Parameter" to begin.</p>
+                        </div>
+
+                        <div class="form-section">
+                            <div class="form-section-title">
+                                <i class="bi bi-journal-text"></i>Interpretation / Comments
+                                <span class="text-muted fw-normal" style="font-size:12px;text-transform:none;letter-spacing:0;">(optional — printed in the grey box under the result table)</span>
+                            </div>
+                            <textarea asp-for="Template.Interpretation" class="form-control" rows="6"
+                                      placeholder="Example:&#10;**Physiological Basis**&#10;Bilirubin is the orange-yellow pigment derived from the breakdown of hemoglobin.&#10;**Interpretation**&#10;Increased in: Acute or chronic hepatitis, cirrhosis, biliary tract obstruction.&#10;- Bullet point line"></textarea>
+                            <div class="form-text">
+                                Start a line with <code>**</code> and end it with <code>**</code> to print it as a bold heading.
+                                Lines starting with <code>-</code> are printed as bullet points. Leave empty to hide this box on the report.
                             </div>
                         </div>
-                    </div>
-                </div>
 
-                <div class="card mb-3">
-                    <div class="card-header d-flex justify-content-between align-items-center">
-                        <span><i class="bi bi-list-ul me-2"></i>Report Parameters &amp; Reference Values</span>
-                        <button type="button" class="btn btn-sm btn-primary" onclick="addField()">
-                            <i class="bi bi-plus-circle me-1"></i>Add Parameter
-                        </button>
-                    </div>
-                    <div class="card-body">
-                        <p class="text-muted mb-3" style="font-size:12.5px;">
-                            Add every parameter of this report. For each parameter set the normal (reference) value for each
-                            <strong>age group</strong> and <strong>sex</strong> — e.g. <em>Male, 18–120: 13–17</em>;
-                            <em>Female, 18–120: 12–15.5</em>; <em>Any, 2–5: 11–14</em>.
-                            Age is in completed years and both limits are inclusive. For text results (e.g. <em>Negative</em>)
-                            use the <strong>Text</strong> column instead of Normal min/max.
-                        </p>
-                        <div id="fieldsContainer">
-                            <!-- Fields rendered by JS -->
-                        </div>
-                        <p id="noFieldsMsg" class="text-muted text-center py-2">No parameters added yet. Click "Add Parameter" to begin.</p>
-                    </div>
-                </div>
-
-                <div class="card mb-3">
-                    <div class="card-header">
-                        <i class="bi bi-journal-text me-2"></i>Interpretation / Comments
-                        <span class="text-muted fw-normal ms-1" style="font-size:12px;">(optional — printed in the grey box under the result table)</span>
-                    </div>
-                    <div class="card-body">
-                        <textarea asp-for="Template.Interpretation" class="form-control" rows="6"
-                                  placeholder="Example:&#10;**Physiological Basis**&#10;Bilirubin is the orange-yellow pigment derived from the breakdown of hemoglobin.&#10;**Interpretation**&#10;Increased in: Acute or chronic hepatitis, cirrhosis, biliary tract obstruction.&#10;- Bullet point line"></textarea>
-                        <div class="form-text">
-                            Start a line with <code>**</code> and end it with <code>**</code> to print it as a bold heading.
-                            Lines starting with <code>-</code> are printed as bullet points. Leave empty to hide this box on the report.
+                        <div class="form-actions">
+                            <button type="submit" class="btn btn-primary px-4">
+                                <i class="bi bi-check-circle me-1"></i>@(Model.IsEdit ? "Update Template" : "Save Template")
+                            </button>
+                            <a href="/RPT/RPTTemplateList" class="btn btn-outline-secondary px-4">
+                                <i class="bi bi-x-circle me-1"></i>Cancel
+                            </a>
                         </div>
                     </div>
-                </div>
-
-                <div class="d-flex gap-2 mt-2">
-                    <button type="submit" class="btn btn-primary px-4">
-                        <i class="bi bi-check-circle me-1"></i>@(Model.IsEdit ? "Update Template" : "Save Template")
-                    </button>
-                    <a href="/RPT/RPTTemplateList" class="btn btn-outline-secondary px-4">
-                        <i class="bi bi-x-circle me-1"></i>Cancel
-                    </a>
                 </div>
             </form>
         </div>

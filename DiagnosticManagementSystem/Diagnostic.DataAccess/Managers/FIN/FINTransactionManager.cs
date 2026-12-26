@@ -28,6 +28,25 @@ namespace Diagnostic.DataAccess.Managers.FIN
             catch (Exception ex) { Debug.WriteLine(ex.ToString()); throw; }
         }
 
+        public FIN_RangeSummaryDTO GetRangeSummary(DateTime fromDate, DateTime toDate)
+        {
+            try
+            {
+                var result = GetListData<FIN_RangeSummaryDTO>($"EXEC GetFINRangeSummary @fromDate='{fromDate:yyyy-MM-dd}', @toDate='{toDate:yyyy-MM-dd}'");
+                return result.FirstOrDefault() ?? new FIN_RangeSummaryDTO { FromDate = fromDate, ToDate = toDate };
+            }
+            catch (Exception ex) { Debug.WriteLine(ex.ToString()); throw; }
+        }
+
+        public IList<FIN_DailySummaryDTO> GetDailySummaries(DateTime fromDate, DateTime toDate)
+        {
+            try
+            {
+                return GetListData<FIN_DailySummaryDTO>($"EXEC GetFINDailySummaries @fromDate='{fromDate:yyyy-MM-dd}', @toDate='{toDate:yyyy-MM-dd}'");
+            }
+            catch (Exception ex) { Debug.WriteLine(ex.ToString()); throw; }
+        }
+
         public IList<FIN_MonthlySummaryDTO> GetMonthlySummary(int month, int year)
         {
             try
